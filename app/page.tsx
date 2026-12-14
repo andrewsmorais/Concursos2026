@@ -1,16 +1,52 @@
-'use client'
-import {useState} from 'react'
-export default function Home(){
- const [portal,go]=useState(false)
- const [goal,set]=useState('Enem')
- const [answer,choose]=useState('')
- return <><header><button onClick={()=>go(false)}>◒ Trilha da Prova</button><button onClick={()=>go(!portal)}>{portal?'Voltar ao site':'Acessar portal ↗'}</button></header>
- <main><section><small>DEMONSTRAÇÃO LOCAL</small>
- <h1>{portal?'Seu próximo passo':'Do edital ao dia da prova.'}</h1>
- <p>{portal?'Escolha uma trilha para experimentar uma questão.':'Organize as datas do Enem e dos concursos, treine com simulados e revise suas redações em um só lugar.'}</p>
- {portal?['Enem','Concursos'].map(x=><button key={x} aria-pressed={goal===x} onClick={()=>{set(x);choose('')}}>{x}</button>):<><button onClick={()=>go(true)}>Experimentar o portal →</button><p>7 dias grátis sem cartão. Depois, R$ 37,90/mês se você assinar.</p></>}
- </section><article><small>{portal?goal.toUpperCase()+'  /  MATEMÁTICA':'SEU PLANO DE ESTUDO'}</small>
- {portal?<><h2>{goal==='Enem'?'Você acertou 36 de 45 questões. Qual foi o percentual?':'Um edital prevê 120 vagas. Quantas correspondem a 20%?'}</h2>
- {(goal==='Enem'?['70%','80%','90%','95%','100%']:['12','20','24','30']).map(x=><button key={x} aria-pressed={answer===x} onClick={()=>choose(x)}>{x}</button>)}
- <p aria-live="polite">{answer&&((answer===(goal==='Enem'?'80%':'24')?'Acertou! ':'Revise o cálculo. ')+(goal==='Enem'?'36 ÷ 45 = 0,8 ou 80%.':'120 × 0,20 = 24 vagas.'))}</p><button onClick={()=>window.print()}>Imprimir / PDF</button></>:['Calendário e meus concursos','Simulados com correção','Redação e revisão com IA','Cadernos para imprimir'].map((x,i)=><h3 key={x}>0{i+1}　{x}</h3>)}</article></main><footer>Prévia do projeto • Sem cadastro, envio de e-mail ou cobrança. Recursos apresentados em desenvolvimento.</footer></>
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { brand, publicTracks, publicUrl } from '../lib/public-site'
+import SiteFooter from './institucional/site-footer'
+import PublicHeader from './public-header'
+import StructuredData from './structured-data'
+import styles from './public.module.css'
+
+const title = 'Estude para o Enem e concursos públicos'
+const description = 'Acesse provas anteriores, consulte a agenda de editais, pratique com simulados e revise suas redações na Trilha da Prova.'
+
+export const metadata: Metadata = {
+  title,
+  description,
+  alternates: { canonical: '/' },
+  openGraph: { title, description, url: '/', type: 'website', locale: 'pt_BR', siteName: brand },
+}
+
+export default function Home() {
+  return <>
+    <PublicHeader />
+    <StructuredData data={{
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: brand,
+      url: publicUrl('/'),
+      description,
+      inLanguage: 'pt-BR',
+    }} />
+    <main className={styles.home}>
+      <section className={styles.hero} aria-labelledby="inicio">
+        <h1 id="inicio">Prepare-se para o Enem e concursos</h1>
+        <p>Consulte a agenda de provas, pratique com simulados por tema e acompanhe o que você precisa melhorar nos seus estudos.</p>
+        <a className="portal-cta" href="#trilhas">Explorar trilhas <span aria-hidden="true">↓</span></a>
+      </section>
+      <section id="trilhas" className={styles.catalog} aria-labelledby="escolher-trilha">
+        <h2 id="escolher-trilha">Escolha sua trilha de estudo</h2>
+        <div className={styles.cards}>
+          {publicTracks.map(track => (
+            <article className={styles.card} key={track.slug}>
+              <h3><Link className={styles.cardLink} href={`/trilhas/${track.slug}`}>{track.name}</Link></h3>
+              <p>{track.description}</p>
+              <ul>{track.items.map(item => <li key={item}>{item}</li>)}</ul>
+              <span className={styles.cardAction} aria-hidden="true">Conhecer a trilha <span>↗</span></span>
+            </article>
+          ))}
+        </div>
+      </section>
+    </main>
+    <SiteFooter />
+  </>
 }
