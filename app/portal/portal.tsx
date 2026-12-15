@@ -316,7 +316,7 @@ export default function Portal({ providers }: { providers: { nvidia: boolean; op
       <Link className={styles.brand} href="/">Trilha da Prova</Link>
       <div className={styles.headerTools}>
         <button type="button" className={`${styles.themeButton} study-secondary`} aria-pressed={colorTheme === 'dark'}
-          onClick={toggleTheme}>Tema escuro</button>
+          disabled={!ready} onClick={toggleTheme}>Tema escuro</button>
         <Link href="/">Voltar ao site</Link>
       </div>
     </header>
