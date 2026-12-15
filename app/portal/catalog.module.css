@@ -1,0 +1,139 @@
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: .9rem;
+  margin: 1rem 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: .7rem;
+  min-width: 0;
+  padding: 1.15rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+}
+
+.card .cardHeading h3, .cardHeading p {
+  margin: 0;
+}
+
+.cardHeading h3 {
+  font-size: 1.2rem;
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+.cardHeading p, .detailHeader p {
+  margin-top: .3rem;
+  color: var(--muted);
+  font-size: .91rem;
+}
+
+.state {
+  width: fit-content;
+  margin: 0;
+  padding: .15rem .5rem;
+  border-radius: 5px;
+  background: var(--wash);
+  color: var(--accent);
+  font-size: .79rem;
+  font-weight: 650;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  align-content: start;
+  gap: .7rem;
+  margin: 0;
+  padding-block: .65rem;
+  border-block: 1px solid var(--line);
+}
+
+.facts dt {
+  color: var(--muted);
+  font-size: .8rem;
+}
+
+.facts dd {
+  margin: .15rem 0 0;
+  color: var(--ink);
+  font-size: .94rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.card .detailsButton {
+  justify-self: start;
+  padding: .44rem 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: .91rem;
+  text-decoration: underline;
+  text-underline-offset: .21em;
+}
+
+.card .detailsButton:hover {
+  color: var(--ink);
+}
+
+.card .detailsButton::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  content: '';
+}
+
+.card:has(.detailsButton:is(:hover, :focus-visible)) {
+  border-color: var(--accent);
+}
+
+.detailPanel {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(100%, 38rem);
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  border: 0;
+  background: var(--paper);
+  color: var(--ink);
+  overscroll-behavior: contain;
+}
+
+.detailPanel::backdrop { background: rgb(0 0 0 / 55%); }
+
+.detailHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .85rem;
+  padding: 1.35rem 1.5rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--wash);
+}
+
+.detailPanel .detailHeader h2, .detailHeader p { margin-bottom: 0; }
+.detailHeader button { flex-shrink: 0; padding: .5rem .75rem; }
+.detailContent { padding: .65rem 1.5rem 1.5rem; }
+.detailContent th { text-align: left; }
+.detailContent table { width: 100%; margin: 0 0 1rem; border-collapse: collapse; font-size: .9rem; }
+.detailContent :is(th, td) { padding: .45rem .25rem; border-bottom: 1px solid var(--line); }
+.detailContent output { display: block; margin-block: .65rem; }
+.bonus { padding: .85rem; background: var(--warning-bg); border-radius: 8px; color: var(--warning-ink); }
+
+@media (max-width: 550px) {
+  .detailPanel { inset: 0; }
+  .detailHeader, .detailContent { padding-inline: 1rem; }
+}

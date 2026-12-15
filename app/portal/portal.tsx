@@ -1,5 +1,6 @@
 'use client'
 
+import '@fontsource-variable/inter'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
@@ -8,7 +9,7 @@ import type { Topic, Track } from '../../lib/study'
 import { contests, enemEditions } from '../../lib/exam-catalog'
 import type { Contest } from '../../lib/exam-catalog'
 import { daysBetween, nearExamDays, studyDate } from '../../lib/study-plan'
-import type { ContestChange, StudyPlan, Syllabus } from '../../lib/study-plan'
+import type { ContestChange, StudyPlan, StudyProfile, Syllabus } from '../../lib/study-plan'
 import WritingReview from './writing-review'
 import Agenda, { contestViews } from './agenda'
 import type { ContestView } from './agenda'
@@ -20,10 +21,13 @@ import type { StudyResult } from './progress'
 import StudyMaterials from './study-materials'
 import StudyNews from './study-news'
 import StudyPlanner from './study-planner'
+import ProfileForm from './study-profile'
+import type { ProfileChoice } from './study-profile'
+import Sisu from './sisu'
 import styles from './portal.module.css'
 
 type Mode = 'written' | 'objective'
-type Section = 'agenda' | 'simulado' | 'redacao' | 'progresso' | 'plano' | 'noticias' | 'materiais' | ContestView
+type Section = 'agenda' | 'simulado' | 'redacao' | 'progresso' | 'plano' | 'perfil' | 'noticias' | 'materiais' | 'sisu' | ContestView
 type Answer = { result: string; reasoning: string }
 type Attempt = {
   track: Track; contestId?: string; topic: Topic; mode: Mode; count: number; index: number
@@ -39,16 +43,18 @@ type Study = {
   followedContests: string[]
   contestChange?: ContestChange
   plans: Record<string, StudyPlan>
+  profiles: Record<string, StudyProfile>
   syllabi: Record<string, Syllabus>
   drafts: Record<string, string | WritingBlock[]>
   history: FinishedAttempt[]
   essays: EssayVersion[]
 }
 const storageKey = 'trilha-da-prova:estudo:v1'
+const themeStorageKey = 'trilha-da-prova:tema'
 const emptyAnswer = { result: '', reasoning: '' }
-const emptyStudy: Study = { drafts: {}, history: [], essays: [], attempts: {}, plans: {}, syllabi: {}, followedContests: [] }
+const emptyStudy: Study = { drafts: {}, history: [], essays: [], attempts: {}, plans: {}, profiles: {}, syllabi: {}, followedContests: [] }
 const nav: [Section, string][] = [
-  ['agenda', 'Agenda'], ['plano', 'Plano de estudo'], ['simulado', 'Simulado'], ['redacao', 'Redação'],
+  ['agenda', 'Agenda'], ['perfil', 'Meu perfil'], ['plano', 'Plano de estudo'], ['simulado', 'Simulado'], ['redacao', 'Redação'],
   ['progresso', 'Meu progresso'], ['materiais', 'Materiais de estudo'], ['noticias', 'Notícias e avisos'],
 ]
 const preparationScope = (track: Track, contestId?: string) => contestId ? `concurso:${contestId}` : track
@@ -64,7 +70,8 @@ export default function Portal({ providers }: { providers: { nvidia: boolean; op
   const [study, setStudy] = useState<Study>(emptyStudy)
   const [ready, setReady] = useState(false)
   const [storageFailed, setStorageFailed] = useState(false)
-  const [section, setSection] = useState<Section>('simulado')
+  const [colorTheme, setColorTheme] = useState<'light' | 'dark'>('light')
+  const [section, setSection] = useState<Section>('progresso')
   const [topic, setTopic] = useState<Topic>('percentual')
   const [mode, setMode] = useState<Mode>('written')
   const [count, setCount] = useState(10)
@@ -79,6 +86,7 @@ export default function Portal({ providers }: { providers: { nvidia: boolean; op
 
   useEffect(() => {
     try {
+      if (localStorage.getItem(themeStorageKey) === 'dark') setColorTheme('dark')
       const saved = localStorage.getItem(storageKey)
       if (saved) {
         const previous: Partial<Study> = JSON.parse(saved)
@@ -109,6 +117,16 @@ export default function Portal({ providers }: { providers: { nvidia: boolean; op
     setReady(true)
   }, [])
 
+  function toggleTheme() {
+    const next = colorTheme === 'dark' ? 'light' : 'dark'
+    setColorTheme(next)
+    try {
+      localStorage.setItem(themeStorageKey, next)
+    } catch {
+      // The setting still applies for this visit when storage is unavailable.
+    }
+  }
+
   useEffect(() => {
     if (!ready) return
     try {
@@ -138,9 +156,13 @@ export default function Portal({ providers }: { providers: { nvidia: boolean; op
     return () => window.clearInterval(interval)
   }, [attempt?.started, attempt?.finished])
 
-  function selectTrack(next: Track) {
-    if (track !== next) setSection('agenda')
-    setStudy(previous => ({ ...previous, track: next }))
+  function resetStudyView() {
+    // The URL can set the initial track. Explicit selections take precedence on reload.
+    const url = new URL(window.location.href)
+    if (url.searchParams.has('trilha')) {
+      url.searchParams.delete('trilha')
+      window.history.replaceState(null, '', url)
+    }
     setThemeIndex(0)
     setReviewing(undefined)
     setMistakesOnly(false)
@@ -149,34 +171,64 @@ export default function Portal({ providers }: { providers: { nvidia: boolean; op
     setEssayStatus('')
   }
 
-  function selectContest(next: Contest) {
+  function selectTrack(next: Track) {
+    if (track !== next) setSection('agenda')
+    setStudy(previous => ({ ...previous, track: next }))
+    resetStudyView()
+  }
+
+  function confirmContestChange(next: Contest): ContestChange | false | undefined {
     const previous = contests.find(item => item.id === study.contestId)
-    if (previous?.id !== next.id) {
-      const today = studyDate()
-      const warnings = [previous, next].flatMap(item => {
-        if (!item) return []
-        const days = daysBetween(today, item.exam)
-        if (days < 0 && item.id === next.id) return [`A data da prova de ${item.organization} já passou.`]
-        if (days < 0 || days > nearExamDays) return []
-        return [days === 0 ? `A prova de ${item.organization} está prevista para hoje.`
-          : `A prova de ${item.organization} está prevista para daqui a ${days} ${days === 1 ? 'dia' : 'dias'}.`]
-      })
-      if (warnings.length && !window.confirm(`${warnings.join('\n')}\n\nConfirmar a seleção? Seu histórico ficará guardado.`)) return
-      setStudy(current => ({
-        ...current, track: 'concursos', contestId: next.id,
-        followedContests: [...new Set([...current.followedContests, next.id])],
-        contestChange: { from: previous?.id, to: next.id, at: Date.now(), warned: warnings.length > 0 },
-      }))
-    } else {
-      setStudy(current => ({ ...current, track: 'concursos' }))
-    }
-    setReviewing(undefined)
-    setMistakesOnly(false)
-    setThemeIndex(0)
-    setCheckedText('')
-    setFinishedEssay('')
-    setEssayStatus('')
+    if (previous?.id === next.id) return undefined
+    const today = studyDate()
+    const warnings = [previous, next].flatMap(item => {
+      if (!item) return []
+      const days = daysBetween(today, item.exam)
+      if (days < 0 && item.id === next.id) return [`A data da prova de ${item.organization} já passou.`]
+      if (days < 0 || days > nearExamDays) return []
+      return [days === 0 ? `A prova de ${item.organization} está prevista para hoje.`
+        : `A prova de ${item.organization} está prevista para daqui a ${days} ${days === 1 ? 'dia' : 'dias'}.`]
+    })
+    if (warnings.length && !window.confirm(`${warnings.join('\n')}\n\nConfirmar a seleção? Seu histórico ficará guardado.`)) return false
+    return { from: previous?.id, to: next.id, at: Date.now(), warned: warnings.length > 0 }
+  }
+
+  function selectContest(next: Contest) {
+    const change = confirmContestChange(next)
+    if (change === false) return
+    setStudy(current => ({
+      ...current, track: 'concursos', contestId: next.id,
+      followedContests: [...new Set([...current.followedContests, next.id])],
+      contestChange: change ?? current.contestChange,
+    }))
+    resetStudyView()
     setSection('plano')
+  }
+
+  function saveProfile(choice: ProfileChoice) {
+    const target = choice.track === 'concursos' ? contests.find(item => item.id === choice.contestId) : undefined
+    const change = target ? confirmContestChange(target) : undefined
+    if (change === false) return
+    const key = preparationScope(choice.track, target?.id)
+    const today = studyDate()
+    setStudy(current => {
+      const existing = current.plans[key]
+      const nextPlan = {
+        ...choice.availability, startsOn: existing?.startsOn ?? today, completed: existing?.completed ?? {},
+      }
+      return {
+        ...current,
+        track: choice.track,
+        contestId: choice.track === 'concursos' ? target?.id : current.contestId,
+        followedContests: target ? [...new Set([...current.followedContests, target.id])] : current.followedContests,
+        contestChange: change ?? current.contestChange,
+        profiles: { ...current.profiles, [key]: choice.profile },
+        plans: { ...current.plans, [key]: nextPlan },
+      }
+    })
+    resetStudyView()
+    setSection('plano')
+    requestAnimationFrame(() => document.getElementById('study-heading')?.focus())
   }
 
   function savePlan(next: StudyPlan) {
@@ -259,10 +311,14 @@ export default function Portal({ providers }: { providers: { nvidia: boolean; op
     setSection(next)
   }
 
-  return <div className={styles.portal}>
+  return <div className={styles.portal} data-study-portal data-theme={colorTheme}>
     <header className={styles.header}>
       <Link className={styles.brand} href="/">Trilha da Prova</Link>
-      <Link href="/">Voltar ao site</Link>
+      <div className={styles.headerTools}>
+        <button type="button" className={`${styles.themeButton} study-secondary`} aria-pressed={colorTheme === 'dark'}
+          onClick={toggleTheme}>Tema escuro</button>
+        <Link href="/">Voltar ao site</Link>
+      </div>
     </header>
     <div className={styles.layout}>
       <aside className={styles.sidebar} aria-label="Menu do portal">
@@ -275,6 +331,8 @@ export default function Portal({ providers }: { providers: { nvidia: boolean; op
         <nav className={styles.nav} aria-label="Áreas de estudo">
           {nav.map(([id, label]) => <button key={id} disabled={!ready}
             aria-current={track && section === id ? 'page' : undefined} onClick={() => navigate(id)}>{label}</button>)}
+          {track === 'enem' && <button type="button" aria-current={section === 'sisu' ? 'page' : undefined}
+            onClick={() => navigate('sisu')}>Cursos pelo Sisu</button>}
         </nav>
         <nav className={styles.nav} aria-label="Busca de concursos e provas">
           {Object.entries(contestViews).map(([id, label]) => <button key={id} disabled={!ready}
@@ -284,24 +342,33 @@ export default function Portal({ providers }: { providers: { nvidia: boolean; op
       <main className={styles.main} data-print-essay={printEssay ? '' : undefined}>
         <h1>Portal de estudos</h1>
       {storageFailed && <p role="status">O navegador não conseguiu salvar seus rascunhos. Mantenha esta página aberta durante o treino.</p>}
-      {ready && !track && <p>Escolha Enem ou Concursos para abrir a agenda da sua trilha.</p>}
+      {ready && !track && <>
+        <p>Escolha Enem ou Concursos para abrir a agenda da sua trilha, ou informe sua disponibilidade para montar um plano.</p>
+        <button type="button" onClick={() => navigate('perfil')}>Montar meu plano de estudo</button>
+      </>}
       {track && <>
-        {contest && <div className={styles.focusBanner}>
+        {contest && section !== 'progresso' && <div className={styles.focusBanner}>
           <span>Preparação para <strong>{contest.organization}</strong> · {contest.notice}</span>
           {contestDays !== undefined && contestDays >= 0 && contestDays <= nearExamDays &&
             <button className="study-secondary" onClick={() => navigate('noticias')}>
               {contestDays === 0 ? 'Prova hoje' : `Prova em ${contestDays} ${contestDays === 1 ? 'dia' : 'dias'}`}
             </button>}
         </div>}
-        <section className={styles.workspace} aria-labelledby="study-heading">
+        <section className={section === 'progresso' ? styles.progressWorkspace : styles.workspace} aria-labelledby="study-heading">
           {(section === 'agenda' || Object.hasOwn(contestViews, section)) && <Agenda key={`${track}-${section}`} track={track}
+            onSeeCourses={() => navigate('sisu')}
             selectedContestId={study.contestId} onSelectContest={selectContest}
             view={section === 'agenda' ? undefined : section as ContestView} onTrainEssay={theme => {
             chooseTheme(writingThemes[track].indexOf(theme))
             setSection('redacao')
           }} />}
 
-          {section === 'plano' && <StudyPlanner key={scope} plan={plan} contest={contest} syllabus={study.syllabi[scope]}
+          {section === 'sisu' && track === 'enem' && <Sisu />}
+
+          {section === 'perfil' && <ProfileForm key={scope} initialTrack={track} initialContestId={contest?.id}
+            profile={study.profiles[scope]} plan={plan} onSave={saveProfile} />}
+
+          {section === 'plano' && <StudyPlanner key={scope} plan={plan} contest={contest} syllabus={study.syllabi[scope]} profile={study.profiles[scope]}
             results={scopedHistory} savedContests={savedContests} provider={providers.nvidia} onSave={savePlan} onSelect={selectContest}
             onSimulate={() => navigate('simulado')} onAgenda={() => navigate('agenda')} onMaterials={() => navigate('materiais')}
             onGeneral={() => setStudy(previous => ({ ...previous, contestId: undefined }))} />}
@@ -313,8 +380,10 @@ export default function Portal({ providers }: { providers: { nvidia: boolean; op
             onSave={syllabus => setStudy(previous => ({ ...previous, syllabi: { ...previous.syllabi, [scope]: syllabus } }))}
             onAgenda={() => navigate('agenda')} />}
 
-          {section === 'progresso' && <Progress results={scopedHistory} focus={contest?.organization}
+          {section === 'progresso' && <Progress results={scopedHistory}
+            focus={contest?.organization ?? tracks[track]} exam={contest?.exam} plan={plan}
             essayCount={study.essays.filter(item => item.key.startsWith(`${scope}:`)).length}
+            onPlan={() => navigate('plano')} onAgenda={() => navigate('agenda')} onSimulate={() => navigate('simulado')}
             onReview={id => {
               setReviewing(study.history.find(item => item.started === id))
               setMistakesOnly(false)

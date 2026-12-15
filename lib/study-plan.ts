@@ -11,10 +11,10 @@ type Result = { topic: Topic; answered: number; correct: number }
 export type TopicPerformance = { topic: Topic; attempts: number; answered: number; correct: number }
 export type ContestChange = { from?: string; to: string; at: number; warned: boolean }
 export type Syllabus = { role: string; topics: string }
+export type StudyProfile = { strengths: string; priorities: string }
+export type StudyAvailability = Pick<StudyPlan, 'days' | 'minutes'>
 
-export const syllabusTopics = (syllabus?: Syllabus) => [...new Set(
-  syllabus?.topics.split('\n').map(item => item.trim()).filter(Boolean) ?? [],
-)]
+export const studySubjects = (text = '') => [...new Set(text.split('\n').map(item => item.trim()).filter(Boolean))]
 
 export const nearExamDays = 30
 export const planDurations = [15, 30, 45, 60, 90, 120, 150, 180, 240, 300, 360]

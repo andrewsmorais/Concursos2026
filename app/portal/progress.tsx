@@ -1,5 +1,9 @@
+import type { CSSProperties } from 'react'
 import { topics } from '../../lib/study'
 import type { Topic } from '../../lib/study'
+import { daysBetween, formatPlanDate, studyDate, studyDuration, studyWeek, summarizeResults } from '../../lib/study-plan'
+import type { StudyPlan } from '../../lib/study-plan'
+import dashboard from './progress.module.css'
 import styles from './portal.module.css'
 
 export type StudyResult = {
@@ -13,39 +17,142 @@ export type StudyResult = {
 }
 
 export const formatStudyDate = (value: number) => new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(value)
+const dayAndMonth = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' })
+const decimal = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
+const signed = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1, signDisplay: 'exceptZero' })
+const percent = (item: StudyResult) => item.count ? item.correct * 100 / item.count : 0
+const topicName = (item: StudyResult) => topics[item.topic]
+const assessmentMode = (item: StudyResult) => item.mode === 'written' ? 'Dissertativa' : 'Objetiva'
 
-export default function Progress({ results, essayCount, focus, onReview }: {
+export default function Progress({ results, essayCount, focus, exam, plan, onReview, onPlan, onAgenda, onSimulate }: {
   results: StudyResult[]
   essayCount: number
-  focus?: string
+  focus: string
+  exam?: string
+  plan?: StudyPlan
   onReview: (id: number) => void
+  onPlan: () => void
+  onAgenda: () => void
+  onSimulate: () => void
 }) {
+  const today = studyDate()
+  const daysLeft = exam ? daysBetween(today, exam) : undefined
+  const sessions = plan ? studyWeek(plan, today, exam) : []
+  const completed = sessions.filter(({ date }) => plan && Object.hasOwn(plan.completed, date))
+  const goalReached = sessions.length > 0 && completed.length === sessions.length
+  const progress = sessions.length ? Math.round(100 * completed.length / sessions.length) : 0
+  const loggedTime = completed.reduce((total, session) => total + (plan?.completed[session.date] ?? 0), 0)
+  const lastSession = completed.at(-1)
   const latest = results[0]
   const similar = latest && results.find((item, index) => index > 0 && item.topic === latest.topic && item.mode === latest.mode && item.count === latest.count)
-  const percent = (item: StudyResult) => item.correct * 100 / item.count
   const delta = similar ? percent(latest) - percent(similar) : undefined
-  const signedPercent = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1, signDisplay: 'exceptZero' })
+  const recent = results.slice(0, 6).reverse()
+  const gaps = summarizeResults(results.slice(0, 12)).filter(item => item.correct < item.answered)
 
-  return <>
-    <h2 id="study-heading">Meu progresso</h2>
-    {focus && <p><strong>{focus}</strong></p>}
-    <p>{results.length} simulados no histórico · {essayCount} versões de redação guardadas</p>
-    {!latest && <p>Conclua um simulado nesta trilha para começar seu histórico.</p>}
-    {latest && <>
-      <p><strong>Último resultado</strong> {latest.correct}/{latest.count} · {topics[latest.topic]}</p>
-      <p className="study-note">{delta === undefined
-        ? 'Faça outro simulado com o mesmo tema, modalidade e tamanho para comparar o resultado.'
-        : `Variação em relação ao simulado anterior comparável: ${signedPercent.format(delta)} pontos percentuais.`}</p>
-      <ul className={styles.list}>
+  return <div className={dashboard.dashboard}>
+    <div className={dashboard.heading}>
+      <div>
+        <h2 id="study-heading">Meu progresso</h2>
+        <p>{focus} · <time dateTime={today}>{formatPlanDate(today)}</time></p>
+      </div>
+      <div className={styles.actions}>
+        <button type="button" className="study-secondary" onClick={onAgenda}>Consultar agenda</button>
+        <button type="button" className="study-secondary" onClick={onPlan}>Ver plano de estudo</button>
+      </div>
+    </div>
+
+    <dl className={dashboard.metrics}>
+      <div className={dashboard.primaryMetric}>
+        <dt>Meta da semana</dt>
+        <dd>{sessions.length ? `${completed.length}/${sessions.length}` : '—'}</dd>
+        <dd>{goalReached && lastSession ? `Meta batida · ${formatPlanDate(lastSession.date)}`
+          : sessions.length ? 'Sessões concluídas' : plan ? 'Semana sem sessões previstas' : 'Crie seu plano para definir uma meta'}</dd>
+      </div>
+      <div>
+        <dt>Tempo estudado</dt>
+        <dd>{studyDuration(loggedTime)}</dd>
+        <dd>Registrado nesta semana</dd>
+      </div>
+      <div>
+        <dt>Último simulado</dt>
+        <dd>{latest ? `${decimal.format(percent(latest))}%` : '—'}</dd>
+        <dd>{latest ? topicName(latest) : 'Faça um simulado para começar'}</dd>
+      </div>
+      <div>
+        <dt>Próxima prova</dt>
+        <dd>{daysLeft === undefined ? '—' : daysLeft > 0 ? `${daysLeft} ${daysLeft === 1 ? 'dia' : 'dias'}` : daysLeft === 0 ? 'Hoje' : 'Data passada'}</dd>
+        <dd>{exam ? <time dateTime={exam}>{formatPlanDate(exam)}</time> : 'Data a confirmar na agenda'}</dd>
+      </div>
+    </dl>
+
+    <div className={dashboard.columns}>
+      <section className={dashboard.panel} aria-labelledby="study-results">
+        <h3 id="study-results">Evolução nos simulados</h3>
+        {latest ? <>
+          <p>{delta === undefined
+            ? 'Faça outra tentativa com o mesmo tema, modalidade e tamanho para medir a evolução.'
+            : <><strong data-trend={Math.sign(delta)}>{signed.format(delta)} p.p.</strong> na última tentativa comparável de {topicName(latest).toLowerCase()}.</>}</p>
+          <ol className={dashboard.chart} aria-label="Aproveitamento dos últimos simulados em ordem cronológica">
+            {recent.map(item => {
+              const score = `${decimal.format(percent(item))}%`
+              return <li key={item.started} style={{ '--score': `${percent(item)}%` } as CSSProperties}>
+                <button type="button" title={`${topicName(item)} · ${assessmentMode(item)} · ${item.correct}/${item.count}`}
+                  aria-label={`Rever ${topicName(item)} em ${formatStudyDate(item.finished)}, aproveitamento de ${score}`}
+                  onClick={() => onReview(item.started)}>
+                  <span>{score}</span>
+                  <i aria-hidden="true"><b /></i>
+                  <time dateTime={studyDate(item.finished)}>{dayAndMonth.format(item.finished)}</time>
+                </button>
+              </li>
+            })}
+          </ol>
+        </> : <div className={dashboard.empty}>
+          <p>As barras aparecem quando você conclui o primeiro simulado.</p>
+          <button type="button" className="study-secondary" onClick={onSimulate}>Abrir simulado</button>
+        </div>}
+      </section>
+
+      <section className={dashboard.panel} aria-labelledby="study-week-heading">
+        <h3 id="study-week-heading">Ritmo semanal</h3>
+        {sessions.length ? <>
+          <div className={dashboard.donut} style={{ '--progress': `${progress}%` } as CSSProperties} role="img"
+            aria-label={`${progress}% da meta semanal, ${completed.length} de ${sessions.length} sessões concluídas`}>
+            <span aria-hidden="true"><strong>{progress}%</strong><small>da meta</small></span>
+          </div>
+          <dl className={dashboard.legend}>
+            <div><dt>Concluídas</dt><dd>{completed.length}</dd></div>
+            <div><dt>Pendentes</dt><dd>{sessions.length - completed.length}</dd></div>
+          </dl>
+        </> : <div className={dashboard.empty}>
+          <p>{plan ? 'Sua agenda de estudo está sem sessões nesta semana.' : 'Escolha os dias de estudo no seu plano para acompanhar a meta.'}</p>
+          <button type="button" className="study-secondary" onClick={onPlan}>Abrir plano</button>
+        </div>}
+      </section>
+    </div>
+
+    <section className={dashboard.panel} aria-labelledby="study-priority-heading">
+      <h3 id="study-priority-heading">Onde melhorar</h3>
+      {gaps.length ? <ul className={styles.list}>
+        {gaps.map(item => <li key={item.topic}>
+          <strong>{topics[item.topic]}</strong> · {item.answered - item.correct} de {item.answered} respostas para revisar
+        </li>)}
+      </ul> : <p>{latest ? 'Os temas avaliados nas tentativas recentes estão em dia. Pratique outros assuntos para ampliar o diagnóstico.'
+        : 'O painel identifica temas para revisar à medida que você conclui simulados.'}</p>}
+      {gaps.length > 0 && <button type="button" className="study-secondary" onClick={onPlan}>Revisar no plano de estudo</button>}
+    </section>
+
+    <section className={dashboard.panel} aria-labelledby="study-history-heading">
+      <h3 id="study-history-heading">Histórico de estudo</h3>
+      <p>{results.length} {results.length === 1 ? 'simulado' : 'simulados'} · {essayCount} {essayCount === 1 ? 'versão de redação guardada' : 'versões de redação guardadas'}</p>
+      {latest && <ul className={styles.list}>
         {results.map(item => <li key={item.started} className={styles.historyRow}>
           <div>
-            <strong>{topics[item.topic]} · {item.correct}/{item.count}</strong>
-            <div className="study-note">{formatStudyDate(item.finished)} · {item.mode === 'written' ? 'Dissertativa' : 'Objetiva'} · {item.answered} respondidas</div>
+            <strong>{topicName(item)} · {item.correct}/{item.count}</strong>
+            <div className="study-note">{formatStudyDate(item.finished)} · {assessmentMode(item)} · {item.answered} respondidas</div>
           </div>
-          <button className="study-secondary" onClick={() => onReview(item.started)} aria-label={`Rever correção de ${topics[item.topic]}, ${formatStudyDate(item.finished)}`}>Rever correção</button>
+          <button type="button" className="study-secondary" onClick={() => onReview(item.started)} aria-label={`Rever correção de ${topicName(item)}, ${formatStudyDate(item.finished)}`}>Rever correção</button>
         </li>)}
-      </ul>
-      <p className="study-note">O histórico mostra resultados numéricos, incluindo exercícios repetidos. Use as justificativas e a revisão para avaliar se você entendeu o método.</p>
-    </>}
-  </>
+      </ul>}
+    </section>
+  </div>
 }

@@ -2,11 +2,12 @@ import { useState } from 'react'
 import type { Contest } from '../../lib/exam-catalog'
 import { topics } from '../../lib/study'
 import {
-  daysBetween, formatPlanDate, planDurations, sessionIndex, studyDate, studyDuration, studyWeek, summarizeResults, syllabusTopics, weekDays,
+  daysBetween, formatPlanDate, sessionIndex, studyDate, studyDuration, studySubjects, studyWeek, summarizeResults,
 } from '../../lib/study-plan'
-import type { StudyPlan, Syllabus } from '../../lib/study-plan'
+import type { StudyAvailability, StudyPlan, StudyProfile, Syllabus } from '../../lib/study-plan'
 import Feedback from './feedback'
 import type { StudyResult } from './progress'
+import StudyAvailabilityFields from './study-availability'
 import styles from './portal.module.css'
 
 const habit = [
@@ -15,10 +16,11 @@ const habit = [
   'Refaça questões com erro e compare seu raciocínio com a resolução.',
 ]
 
-export default function StudyPlanner({ plan, contest, syllabus, results, savedContests, provider, onSave, onSelect, onSimulate, onAgenda, onGeneral, onMaterials }: {
+export default function StudyPlanner({ plan, contest, syllabus, profile, results, savedContests, provider, onSave, onSelect, onSimulate, onAgenda, onGeneral, onMaterials }: {
   plan?: StudyPlan
   contest?: Contest
   syllabus?: Syllabus
+  profile?: StudyProfile
   results: StudyResult[]
   savedContests: Contest[]
   provider: boolean
@@ -29,8 +31,7 @@ export default function StudyPlanner({ plan, contest, syllabus, results, savedCo
   onGeneral: () => void
   onMaterials: () => void
 }) {
-  const [days, setDays] = useState(plan?.days ?? [1, 3, 5])
-  const [minutes, setMinutes] = useState(plan?.minutes ?? 120)
+  const [availability, setAvailability] = useState<StudyAvailability>(plan ?? { days: [1, 3, 5], minutes: 120 })
   const [saved, setSaved] = useState(false)
   const today = studyDate()
   const remaining = contest ? daysBetween(today, contest.exam) : undefined
@@ -38,12 +39,15 @@ export default function StudyPlanner({ plan, contest, syllabus, results, savedCo
   const done = sessions.filter(session => plan && Object.hasOwn(plan.completed, session.date)).length
   const performance = summarizeResults(results.slice(0, 12))
   const priority = performance.find(item => item.correct < item.answered)
-  const examTopics = syllabusTopics(syllabus)
+  const examTopics = studySubjects(syllabus?.topics)
+  const priorities = studySubjects(profile?.priorities)
+  const strengths = studySubjects(profile?.strengths)
+  const weekTopics = [...new Set([...priorities, ...examTopics, ...strengths])]
   const allocated = plan ? sessions.reduce((total, { date }) => total + (plan.completed[date] ?? plan.minutes), 0) : 0
   const totalLogged = plan ? Object.values(plan.completed).reduce((total, minutes) => total + minutes, 0) : 0
 
   return <>
-    <h2 id="study-heading">Plano de estudo</h2>
+    <h2 id="study-heading" tabIndex={-1}>Plano de estudo</h2>
     {contest && <p><strong>{contest.organization}</strong> · {syllabus?.role && <>{syllabus.role} · </>}{contest.notice} · Prova no cronograma em {formatPlanDate(contest.exam)}</p>}
     {savedContests.length > 0 && <div className={styles.actions} aria-label="Concursos acompanhados">
       {savedContests.map(item => <button key={item.id} type="button" className="study-secondary" aria-pressed={item.id === contest?.id}
@@ -54,26 +58,12 @@ export default function StudyPlanner({ plan, contest, syllabus, results, savedCo
     {remaining !== undefined && remaining <= 0 ? <p>A rotina deste concurso foi encerrada na data da prova. Você ainda pode consultar seu histórico.</p> : <form className={styles.plannerForm}
       onSubmit={event => {
         event.preventDefault()
-        if (!days.length) return
-        onSave({ days, minutes, startsOn: plan?.startsOn ?? today, completed: plan?.completed ?? {} })
+        if (!availability.days.length) return
+        onSave({ ...availability, startsOn: plan?.startsOn ?? today, completed: plan?.completed ?? {} })
         setSaved(true)
       }}>
-      <fieldset className={styles.planDays}>
-        <legend>Em quais dias você pode estudar?</legend>
-        {weekDays.map(([index, label]) => <label key={index}>
-          <input type="checkbox" checked={days.includes(index)} onChange={() => {
-            setDays(current => current.includes(index) ? current.filter(day => day !== index) : [...current, index])
-            setSaved(false)
-          }} />
-          {label}
-        </label>)}
-      </fieldset>
-      <label htmlFor="daily-study-time">Quanto tempo por dia?</label>
-      <select id="daily-study-time" value={minutes} onChange={event => { setMinutes(Number(event.target.value)); setSaved(false) }}>
-        {planDurations.map(value => <option key={value} value={value}>{studyDuration(value)}</option>)}
-      </select>
-      <p>{days.length} {days.length === 1 ? 'dia' : 'dias'} por semana · {studyDuration(days.length * minutes)}</p>
-      <button type="submit" disabled={days.length === 0}>{plan ? 'Atualizar plano' : 'Criar meu plano'}</button>
+      <StudyAvailabilityFields availability={availability} onChange={next => { setAvailability(next); setSaved(false) }} />
+      <button type="submit" disabled={availability.days.length === 0}>{plan ? 'Atualizar plano' : 'Criar meu plano'}</button>
       {saved && <p role="status">Plano guardado neste navegador.</p>}
     </form>}
     {plan && <>
@@ -88,7 +78,7 @@ export default function StudyPlanner({ plan, contest, syllabus, results, savedCo
           return <li className={styles.historyRow} key={date}>
             <div>
               <strong>{label}, {formatPlanDate(date)}</strong>
-              {examTopics.length > 0 && <div>{examTopics[index % examTopics.length]}</div>}
+              {weekTopics.length > 0 && <div>{weekTopics[index % weekTopics.length]}</div>}
               <div>{studyDuration(plan.completed[date] ?? plan.minutes)} · {habit[index % habit.length]}</div>
             </div>
             <button type="button" className="study-secondary" disabled={date > today} aria-pressed={complete}
@@ -104,6 +94,8 @@ export default function StudyPlanner({ plan, contest, syllabus, results, savedCo
       </ul>
     </>}
     <h3>O que priorizar</h3>
+    {priorities.length > 0 && <p><strong>Assuntos para desenvolver</strong> · {priorities.join(', ')}</p>}
+    {strengths.length > 0 && <p><strong>Assuntos para manter em revisão</strong> · {strengths.join(', ')}</p>}
     {contest && <p><button className="study-secondary" onClick={onMaterials}>
       {examTopics.length ? 'Revisar assuntos do edital' : 'Adicionar assuntos do edital'}
     </button></p>}

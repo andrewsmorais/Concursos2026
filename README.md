@@ -35,11 +35,15 @@ Com o acesso comercial confirmado, conecte o endpoint MCP autorizado no servidor
 
 Nesta versão, tentativas concluídas e versões guardadas da redação ficam neste navegador. O progresso compara simulados de mesmo tema, tamanho e modalidade. A checagem de português usa regras locais para casos comuns.
 
-No menu do portal, as buscas de concursos, cidade, cargo e provas usam o catálogo local. O caderno permite alternar o bloco entre texto, H1, H2 e H3 e imprime a versão formatada. O simulado libera a correção das novas tentativas depois que todas as respostas forem preenchidas.
+No menu do portal, as buscas de concursos, cidade e provas usam o catálogo local. A busca geral também encontra os cargos cadastrados. O caderno permite alternar o bloco entre texto, H1, H2 e H3 e imprime a versão formatada. O simulado libera a correção das novas tentativas depois que todas as respostas forem preenchidas.
 
 No caderno, selecione um trecho para aplicar negrito, mudar a caixa das letras ou apagar. Use **Nova folha** e **Imprimir esta folha** para imprimir uma folha A4 pautada. **Checar português** consulta o dicionário brasileiro VERO no servidor, sem chamada de IA. **Terminei** guarda a versão e libera o botão de correção pela OpenAI quando configurada. O dicionário está disponível sob [LGPL 3.0 ou MPL 2.0](https://github.com/wooorm/dictionaries/blob/main/dictionaries/pt/license).
 
 ## Preparação por concurso
+
+Em **Meu perfil**, escolha Enem ou um concurso do catálogo, indique o que quer melhorar e o que já domina, e marque os dias e o tempo disponível. O portal salva o perfil neste navegador e monta a primeira rotina sem chamar um provedor de IA. A rotina preserva as sessões já registradas quando o perfil é atualizado.
+
+Em **Meu progresso**, o gráfico circular mostra a proporção de sessões concluídas na semana. As barras mostram o aproveitamento das últimas tentativas, com acesso à correção. A variação compara tentativas do mesmo tema, modalidade e quantidade de questões. A contagem até a prova usa a data do concurso selecionado no catálogo.
 
 Abra um edital na agenda e selecione **Focar neste concurso**. A preparação guarda o simulado atual, tentativas concluídas, redações, rotina e assuntos do edital pelo identificador do concurso. Em **Plano de estudo**, escolha os dias da semana e a duração por dia. Registre sessões concluídas para acompanhar o progresso. Os avisos ficam dentro do portal. A seleção de um concurso que envolva uma prova dentro dos próximos 30 dias pede confirmação, preservando o histórico dos concursos.
 
