@@ -3,7 +3,7 @@ body{background:#f6f6ee;color:#123b37;font:18px/1.5 system-ui;margin:0 auto;padd
 .portal-cta:hover{background:#bded82;color:#123b37}
 .portal-cta:focus-visible{outline:2px solid #287054;outline-offset:4px}
 
-body:has([data-study-portal]) { background: #f2f3fb; }
+body:has([data-study-portal]) { background: #f6f7fb; }
 @media screen {
   body:has([data-study-portal][data-theme='dark']) { background: #080808; }
 }

@@ -1,0 +1,88 @@
+import type { Lesson } from './visual-lessons'
+
+export const humanities: Record<string, Lesson> = {
+  persuadir: {
+    subject:'Filosofia', title:'Persuasão', focus:'Avaliar a força de um argumento',
+    intro:'Um auditório aplaude um discurso. Isso prova que o orador tem razão? Para responder, separe a reação do público das razões apresentadas.',
+    branches:[
+      ['Tese',['afirmação','posição','conclusão'],'Identifique a afirmação que o orador quer que você aceite. Em “todos elogiam o plano, por isso devemos adotá-lo”, a conclusão é a recomendação de adoção.'],
+      ['Premissa',['razão','apoio','teste'],'A premissa é o elogio recebido. Mesmo que seja verdade, ela informa a opinião de um grupo. Ainda falta mostrar o que o plano resolve.'],
+      ['Retórica',['voz','imagem','emoção'],'Ritmo, metáforas e exemplos mobilizam o público. Essas escolhas podem ajudar a explicar uma ideia ou esconder uma lacuna no raciocínio.'],
+      ['Platão',['aparência','crença','saber'],'No Górgias, o diálogo entre Sócrates e o orador distingue a capacidade de produzir crença e a de ensinar. Pergunte o que o ouvinte aprendeu a justificar.'],
+      ['Hume',['relato','evidência','crença'],'Ao avaliar relatos, considere a confiabilidade da testemunha. Uma plateia disposta a acreditar pode incentivar o narrador a exagerar.'],
+      ['Contraprova',['exemplo','limite','objeção'],'Imagine um plano popular que fracassou. O exemplo mostra por que a popularidade, sozinha, é insuficiente para garantir bons resultados.'],
+    ],
+    exercise:['Uma proposta recebeu mais curtidas. Isso demonstra que seu custo será menor?','A contagem mede a reação do público. Para comparar custos, seria preciso examinar recursos, prazo e despesas de cada proposta.'],
+    tip:'Circule a conclusão e sublinhe os motivos. Confira se eles sustentam exatamente o que se conclui.',
+  },
+  mobilidade: {
+    subject:'Sociologia', title:'Migração', focus:'Quem tem condições de se deslocar?',
+    intro:'Após entrevistar famílias que trabalham a distância, uma reportagem afirma que todos estão trocando a capital pelo interior. Quem ficou fora da reportagem?',
+    branches:[
+      ['Movimento',['origem','destino','período'],'Migração envolve mudança de residência. Diferencie quem se mudou de quem apenas viaja para trabalhar e volta no fim do dia.'],
+      ['Recorte',['amostra','grupo','limites'],'A pesquisa ouviu pessoas em trabalho remoto. Se a conclusão inclui todos os trabalhadores, seu alcance excede o universo observado.'],
+      ['Recursos',['renda','moradia','conexão'],'A mudança exige meios materiais. Custos de transporte, disponibilidade de internet e acesso à moradia podem favorecer certos grupos.'],
+      ['Ocupação',['presencial','remota','autonomia'],'Uma pessoa que atende em um balcão precisa estar no local. Outra que trabalha pela internet pode manter o emprego depois da mudança.'],
+      ['Redes',['família','apoio','informação'],'Parentes e amigos no destino podem ajudar a encontrar casa ou trabalho. A ausência dessa rede também pesa na decisão.'],
+      ['Comparação',['taxa','população','tempo'],'Compare proporções no mesmo intervalo. Se 40 de 200 e 60 de 600 pessoas se mudam, o primeiro grupo tem a maior taxa, 20% contra 10%.'],
+    ],
+    exercise:['Um bairro recebeu novos moradores com renda alta. É possível afirmar que toda a cidade enriqueceu?','Faltam dados dos demais bairros e dos antigos moradores. O perfil de quem chega não representa necessariamente a população total.'],
+    tip:'Ao ler uma generalização, anote a população estudada e a população sobre a qual se afirma algo.',
+  },
+  retrato: {
+    subject:'Artes', title:'Retrato', focus:'Entender escolhas de representação',
+    intro:'Quem aparece nas paredes de um museu? A escolha de uma pessoa para um retrato também participa da construção da memória coletiva.',
+    branches:[
+      ['Gênero',['figura','identidade','memória'],'O retrato apresenta alguém por meio de escolhas do artista. Mesmo uma imagem realista seleciona poses, objetos e enquadramentos.'],
+      ['Composição',['centro','escala','luz'],'Localize o ponto de maior contraste. Uma figura central e iluminada costuma receber atenção antes dos elementos ao fundo.'],
+      ['Olhar',['gesto','pose','distância'],'Um olhar frontal pode estabelecer contato com o observador. Verifique como a postura e a expressão reforçam ou alteram essa hipótese.'],
+      ['Legenda',['nome','data','autoria'],'Nomear uma pessoa permite relacionar sua imagem à sua trajetória. Uma legenda genérica pode ocultar essa história individual.'],
+      ['Contexto',['encomenda','acervo','poder'],'Pergunte quem pôde encomendar retratos e quais obras foram preservadas. Essas condições ajudam a explicar ausências em um acervo.'],
+      ['Releitura',['visibilidade','reparação','presença'],'Ao retratar sujeitos antes ausentes de galerias, uma obra pode questionar quem foi reconhecido como protagonista da história.'],
+    ],
+    exercise:['Uma série nomeia trabalhadores antes apresentados apenas como multidão. Que mudança isso produz?','Dar rosto e nome individualiza os retratados e torna visíveis trajetórias que a representação coletiva podia apagar.'],
+    tip:'Relacione uma escolha visual a seu efeito antes de buscar uma alternativa.',
+  },
+  esporte: {
+    subject:'Educação Física', title:'Esporte', focus:'Interpretar a experiência de competir',
+    intro:'Uma atleta fala sobre o treino, o medo de falhar e o apoio da equipe. Uma questão pode pedir a ideia comum a vários relatos de atletas.',
+    branches:[
+      ['Contexto',['competição','treino','pressão'],'Identifique se o trecho aborda lazer, competição ou prática escolar. Uma cobrança típica do alto rendimento pode não aparecer no lazer.'],
+      ['Técnica',['gesto','precisão','rotina'],'A preparação técnica trabalha a execução de movimentos. Distingua uma descrição do gesto de um relato sobre o que a pessoa sentiu ao executá-lo.'],
+      ['Emoções',['medo','confiança','atenção'],'Relatos sobre a pressão por resultados mostram uma dimensão emocional da prática esportiva. Procure as palavras usadas para caracterizá-la.'],
+      ['Coletivo',['equipe','escuta','apoio'],'Mesmo em provas individuais, a preparação pode envolver treinadores, colegas e outros profissionais. Identifique o papel de cada um no relato.'],
+      ['Mídia',['vitória','narrativa','expectativa'],'Uma manchete sobre medalhas seleciona parte da experiência. Compare o destaque da manchete com o que os atletas dizem sobre o processo.'],
+      ['Síntese',['recorrência','diferença','exagero'],'Dar importância a um aspecto não estabelece que ele seja superior a todos os outros. Cuidado com alternativas que inventam hierarquias.'],
+    ],
+    exercise:['Duas atletas citam apoio emocional. Podemos concluir que consideram o treino físico dispensável?','O ponto compartilhado é a valorização do apoio emocional. A conclusão sobre dispensar o treino vai além dos depoimentos.'],
+    tip:'Procure uma afirmação que todos os depoimentos sustentem.',
+  },
+  ingles: {
+    subject:'Inglês', title:'Purpose', focus:'Reconhecer o objetivo de um texto',
+    intro:'“A library matters when it reaches the people who need it.” Mesmo sem traduzir tudo, podemos identificar a condição que o autor valoriza.',
+    branches:[
+      ['Assunto',['library','people','need'],'Localize os substantivos centrais. Biblioteca e pessoas delimitam o assunto. O verbo need acrescenta a ideia de necessidade.'],
+      ['Posição',['matters','relevant','important'],'Matters funciona aqui como verbo e indica importância. O autor avalia o que torna uma biblioteca relevante.'],
+      ['Condição',['when','if','unless'],'When significa quando. Neste caso, associa o valor da biblioteca à situação em que ela alcança quem precisa.'],
+      ['Retomada',['it','who','referente'],'O primeiro it retoma a biblioteca. Who introduz uma informação sobre as pessoas. Teste as referências substituindo os pronomes pelos nomes.'],
+      ['Propósito',['inform','argue','invite'],'O enunciado defende um critério de relevância social. Uma frase com horário de funcionamento, por outro lado, teria função informativa.'],
+      ['Limite',['some','all','only'],'Verifique se a resposta acrescenta uma exclusividade ausente. A frase não propõe fechar bibliotecas nem restringir seu público.'],
+    ],
+    exercise:['Em “Education matters if it changes lives”, qual relação o autor estabelece?','If introduz uma condição. O autor relaciona a importância da educação à transformação da vida das pessoas.'],
+    tip:'Localize verbos de avaliação e conectores antes de traduzir palavra por palavra.',
+  },
+  espanhol: {
+    subject:'Espanhol', title:'Contato', focus:'Reconhecer empréstimos linguísticos',
+    intro:'Uma língua pode incorporar palavras de outra. A origem da palavra, seu significado atual e o lugar em que é usada são pistas diferentes.',
+    branches:[
+      ['Origem',['origen','procede de','proviene de'],'Expressões como proviene de introduzem uma informação sobre procedência. Identifique o idioma ou a região que aparece depois.'],
+      ['Contato',['povos','trocas','convivência'],'Migrações, comércio e convivência cotidiana põem falantes em contato. Uma comunidade pode adotar um termo de outra para nomear algo familiar.'],
+      ['Empréstimo',['adoção','uso','adaptação'],'O termo incorporado pode sofrer mudanças de pronúncia e grafia. O empréstimo não obriga a comunidade a abandonar sua própria língua.'],
+      ['Variação',['região','contexto','sentido'],'Uma palavra pode ter sentidos distintos entre países. Use a situação descrita para escolher a interpretação adequada ao trecho.'],
+      ['Hipótese',['quizá','tal vez','dúvida'],'Quando o texto apresenta duas origens possíveis, talvez não seja necessário decidir qual é a verdadeira. Procure o fenômeno comum às duas explicações.'],
+      ['Comando',['destacar','explicar','comparar'],'Se a pergunta é sobre o fenômeno destacado, uma opção que apenas identifica um lugar ou reproduz um exemplo pode ser incompleta.'],
+    ],
+    exercise:['“La palabra pasó de una lengua a otra y hoy es común en la región.” Que processo é descrito?','Trata-se de empréstimo linguístico. A pista é a passagem entre línguas seguida do uso frequente pela comunidade.'],
+    tip:'Sublinhe as expressões de origem e separe-as das pistas sobre o uso atual.',
+  },
+}

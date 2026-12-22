@@ -13,10 +13,11 @@ export function enemPdf(year: number, day: 1 | 2, kind: 'PV' | 'GB') {
   return `https://download.inep.gov.br/enem/provas_e_gabaritos/${year}_${kind}_impresso_D${day}_CD${day === 1 ? 1 : 7}.pdf`
 }
 
-export const catalogChecked = '14/12/2026'
+export const catalogChecked = '15/12/2026'
 export type Contest = {
   id: string
   organization: string
+  logo?: string
   title: string
   notice: string
   state: string
@@ -36,7 +37,83 @@ export type Contest = {
   archive?: string
 }
 
+export const examFormats: Record<string, { objective: string; writing: string; source: string }> = {
+  tjsp2607: {
+    objective: '70 questões de cinco alternativas. Português (16), Direito (30), Atualidades (4), Matemática (4), Informática (9) e Raciocínio Lógico (7).',
+    writing: 'A objetiva e a redação dissertativo-argumentativa são aplicadas juntas, em até 5 horas. Na objetiva, o edital exige ao menos 8 acertos em Português, 15 em Direito e 35 no total.',
+    source: 'https://www.vunesp.com.br/TJSP2607',
+  },
+  pmes2603: {
+    objective: '60 questões de cinco alternativas. Português (20), Matemática (15), Conhecimentos Gerais (15), Informática (5) e Administração Pública (5).',
+    writing: 'A redação dissertativo-argumentativa tem até 30 linhas. O tempo total para a objetiva e a redação é de 5 horas.',
+    source: 'https://www.vunesp.com.br/pmes2603',
+  },
+  'seap-pe-26': {
+    objective: '60 questões de cinco alternativas. Conhecimentos gerais (20) e específicos (40). Cada acerto vale 1 ponto. Questões incorretas ou em branco valem zero.',
+    writing: 'A discursiva pede um texto de atualidades de até 30 linhas. A objetiva e a discursiva têm duração total de 4 horas e 30 minutos.',
+    source: 'https://www.cebraspe.org.br/concursos/SEAP_PE_26',
+  },
+  'ipa-sp-2026': {
+    objective: '60 questões de cinco alternativas. São 5 de Interpretação de Texto, 5 de Administração Pública, 5 de Informática e 45 de Conhecimentos Específicos da especialidade.',
+    writing: 'A dissertativa tem três questões técnicas da especialidade. As duas provas são aplicadas simultaneamente, com duração de até 5 horas.',
+    source: 'https://www.vunesp.com.br/SEAB2601',
+  },
+}
+
 export const contests: Contest[] = [
+  {
+    id: 'ipa-sp-2026', organization: 'IPA-SP', title: 'Pesquisador Científico I A',
+    logo: '/instituicoes/seduc-sp-01-2026.png', notice: 'CPRTI/CECP 01/2026 e retificações',
+    state: 'SP', board: 'Vunesp', roles: ['Pesquisador Científico I A'],
+    registration: ['2026-11-18', '2026-12-22'], exam: '2027-02-14',
+    positions: '98 vagas distribuídas entre as especialidades. Consulte no edital a formação exigida para sua área.',
+    vacancySummary: '98 vagas', pay: 'Subsídio inicial de R$ 9.052,47. Jornada de 40 horas em dedicação exclusiva.',
+    paySummary: 'R$ 9.052,47', fee: 'R$ 150,00',
+    details: 'A prova objetiva tem 60 questões, sendo 15 de conhecimentos gerais e 45 de conhecimentos específicos. A dissertativa tem três questões técnicas da especialidade. Consulte o Anexo II para o programa da sua área.',
+    official: 'https://www.vunesp.com.br/SEAB2601', apply: 'https://www.vunesp.com.br/SEAB2601',
+  },
+  {
+    id: 'pmes2603', organization: 'PM-SP', title: 'Aluno-Soldado · Polícia Militar de São Paulo',
+    notice: 'DP-4/321/26 · Comunicado DP-34/321/26', state: 'SP', board: 'Vunesp',
+    roles: ['Aluno-Soldado PM', 'Soldado PMESP'],
+    registration: ['2026-11-09', '2027-01-07'], exam: '2027-02-28',
+    positions: '2.000 vagas. Ensino médio completo e CNH de B a E. Confira idade, altura e demais requisitos no edital.',
+    vacancySummary: '2.000 vagas', pay: 'R$ 5.482,51 de remuneração básica inicial', paySummary: 'R$ 5.482,51',
+    fee: 'R$ 110,00',
+    details: 'Prazo prorrogado. A prova tem 60 questões objetivas e uma redação dissertativo-argumentativa de até 30 linhas. O tempo total é de 5 horas.',
+    official: 'https://www.vunesp.com.br/pmes2603', apply: 'https://www.vunesp.com.br/pmes2603',
+    archive: 'https://www.vunesp.com.br/PMES2601',
+  },
+  {
+    id: 'seap-pe-26', organization: 'SEAP-PE', title: 'Policial Penal · Polícia Penal de Pernambuco',
+    logo: '/instituicoes/seap-pe-26.jpg', notice: '1 · SAD-SEAP/PE · 2026', state: 'PE', board: 'Cebraspe',
+    roles: ['Policial Penal'], registration: ['2026-11-12', '2027-01-04'], exam: '2027-03-21',
+    positions: '700 vagas. Exige curso superior em qualquer área e CNH de categoria B ou superior.',
+    vacancySummary: '700 vagas', pay: 'R$ 5.667,92, incluindo a gratificação de risco', paySummary: 'R$ 5.667,92',
+    fee: 'R$ 250,00',
+    details: 'Provas objetivas e texto dissertativo de atualidades com até 30 linhas. Aplicação em Arcoverde, Caruaru, Petrolina e Recife.',
+    official: 'https://www.cebraspe.org.br/concursos/SEAP_PE_26', apply: 'https://www.cebraspe.org.br/concursos/SEAP_PE_26',
+    archive: 'https://www.cebraspe.org.br/concursos/SERES_PE_21',
+  },
+  {
+    id: 'tjsp2607', organization: 'TJSP', title: 'Escrevente Técnico Judiciário · Interior',
+    notice: '02/2026', state: 'SP', roles: ['Escrevente Técnico Judiciário'],
+    registration: ['2026-10-28','2026-12-10'], exam: '2027-03-14', board: 'Vunesp',
+    positions: 'Cadastro de reserva em nove regiões administrativas do interior de São Paulo.',
+    vacancySummary: 'Cadastro de reserva', pay: 'R$ 6.782,54 mais auxílios', paySummary: 'R$ 6.782,54', fee: 'R$ 81,00',
+    official: 'https://www.vunesp.com.br/TJSP2607', archive: 'https://www.vunesp.com.br/TJSP2503',
+  },
+  {
+    id:'spaguas26', organization:'SP Águas', title:'Regulação e fiscalização de recursos hídricos',
+    notice:'01/2026', state:'SP', board:'FGV',
+    roles:['Especialista em Regulação e Fiscalização de Recursos Hídricos I','Analista de Suporte à Regulação de Recursos Hídricos I'],
+    registration:['2026-11-17','2026-12-17'], exam:'2027-01-31',
+    positions:'190 vagas de nível superior. São 170 para especialista e 20 para analista.',
+    vacancySummary:'190 vagas', paySummary:'R$ 10.366,00 a R$ 12.070,00',
+    pay:'Analista · R$ 10.366,00. Especialista · R$ 12.070,00. Jornada de 40 horas semanais.',
+    fee:'R$ 110,00', details:'Inscrição até 18h de 17/12. Provas objetiva e discursiva na cidade de São Paulo.',
+    official:'https://conhecimento.fgv.br/concursos/spaguas26', apply:'https://conhecimento.fgv.br/concursos/spaguas26',
+  },
   {
     id: 'iffar-406',
     organization: 'Instituto Federal Farroupilha',

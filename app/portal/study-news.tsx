@@ -1,31 +1,35 @@
-import { catalogChecked, contests } from '../../lib/exam-catalog'
+import { enemCalendar } from '../../lib/exam-catalog'
 import type { Contest } from '../../lib/exam-catalog'
-import { daysBetween, formatPlanDate, nearExamDays, studyDate, studyWeek } from '../../lib/study-plan'
-import type { ContestChange, StudyPlan } from '../../lib/study-plan'
+import { daysBetween, formatPlanDate, nearExamDays, studyDate } from '../../lib/study-plan'
+import { studyNotices } from '../../lib/study-news'
+import type { Track } from '../../lib/study'
 import styles from './portal.module.css'
 
-export default function StudyNews({ contest, change, plan, onPlan }: {
+export default function StudyNews({ track, contest, followed }: {
+  track: Track
   contest?: Contest
-  change?: ContestChange
-  plan?: StudyPlan
-  onPlan: () => void
+  followed: string[]
 }) {
   const today = studyDate()
-  const previous = contests.find(item => item.id === change?.from)
-  const current = contests.find(item => item.id === change?.to)
   const days = contest ? daysBetween(today, contest.exam) : undefined
   const registration = contest ? daysBetween(today, contest.registration[1]) : undefined
-  const sessions = plan ? studyWeek(plan, today, contest?.exam) : []
-  const missed = sessions.filter(({ date }) => date < today && plan && !Object.hasOwn(plan.completed, date)).length
-  const pending = sessions.some(({ date }) => date === today && plan && !Object.hasOwn(plan.completed, date))
+  const notices = studyNotices.filter(item => item.published <= today && Boolean(item.contestId) === (track === 'concursos'))
+    .sort((a, b) => {
+      const follows = (id?: string) => Number(Boolean(id && (id === contest?.id || followed.includes(id))))
+      return follows(b.contestId) - follows(a.contestId) || b.published.localeCompare(a.published)
+    })
 
   return <>
     <h2 id="study-heading">Notícias e avisos</h2>
-    <h3>Sua rotina</h3>
-    {pending && <p>Seu plano tem uma sessão para hoje.</p>}
-    {missed > 0 && <p>{missed === 1 ? 'Uma sessão desta semana ficou sem registro.' : `${missed} sessões desta semana ficaram sem registro.`} Abra o plano para retomar o estudo ou registrar uma sessão feita.</p>}
-    {!pending && missed === 0 && <p>{plan ? 'Seu plano está em dia com a programação desta semana.' : 'Crie seu plano para acompanhar as próximas sessões.'}</p>}
-    <button className="study-secondary" onClick={onPlan}>Ver plano de estudo</button>
+    <p>Comunicados publicados pelo órgão, pela banca ou pelo Inep, conferidos pela equipe.</p>
+    {notices.length ? <ul className={styles.list}>{notices.map(item => <li key={item.id}>
+      <time className="study-note" dateTime={item.published}>{formatPlanDate(item.published)}</time>
+      <h3>{item.title}</h3>
+      <p>{item.summary}</p>
+      <a href={item.source}>Abrir publicação oficial</a>
+      {item.contestId && followed.includes(item.contestId) && <span className={styles.correctMark}>Concurso acompanhado</span>}
+    </li>)}</ul> : <p>Ainda não há comunicados cadastrados para esta trilha.</p>}
+    {track === 'enem' && <p><a href={enemCalendar}>Conferir cronograma oficial do Enem</a></p>}
     {contest && <>
       <h3>{contest.organization} · {contest.notice}</h3>
       <ul className={styles.list}>
@@ -35,8 +39,5 @@ export default function StudyNews({ contest, change, plan, onPlan }: {
         <li>Prova no cronograma em {formatPlanDate(contest.exam)}. <a href={contest.official}>Conferir edital e retificações</a></li>
       </ul>
     </>}
-    {change && current && <p><strong>{change.warned ? 'Seleção com aviso de prazo' : 'Concurso selecionado'}</strong> · {formatPlanDate(studyDate(change.at))}.
-      {' '}{previous ? `Você mudou de ${previous.organization} para ${current.organization}. Seu histórico continua acessível no plano de cada concurso.` : `Você selecionou ${current.organization}.`}</p>}
-    <p className="study-note">Os avisos aparecem no portal com base na rotina salva neste navegador e no catálogo consultado em {catalogChecked}. Para atualizações, confira a fonte oficial.</p>
   </>
 }

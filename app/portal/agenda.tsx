@@ -1,11 +1,14 @@
 'use client'
 
+import { programs } from '../../lib/study-library'
+
 import { useState } from 'react'
-import { catalogChecked, contests, enemCalendar, enemEditions, enemParticipant, enemPdf, essayGuide, inepArchive } from '../../lib/exam-catalog'
+import { catalogChecked, contests, enemCalendar, enemEditions, enemParticipant, essayGuide, inepArchive } from '../../lib/exam-catalog'
 import type { Contest } from '../../lib/exam-catalog'
 import type { Track } from '../../lib/study'
 import { studyDate } from '../../lib/study-plan'
 import CatalogCard from './catalog-card'
+import PaperLibrary, { EnemFiles } from './paper-library'
 import catalog from './catalog.module.css'
 import styles from './portal.module.css'
 
@@ -14,21 +17,36 @@ const formatDate = (iso: string) => date.format(new Date(iso))
 const normalize = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 const contestYears = [...new Set(contests.map(contest => Number(contest.exam.slice(0, 4))))].sort((a, b) => b - a)
 export const contestViews = {
-  listar: 'Listar concursos',
   pesquisar: 'Pesquisar concursos',
-  cidade: 'Buscar por cidade',
   provas: 'Pesquisar provas',
 } as const
 export type ContestView = keyof typeof contestViews
 
-function ContestDetails({ contest, selected, onSelect }: { contest: Contest; selected: boolean; onSelect: () => void }) {
-  const today = studyDate()
-  const [registrationStart, registrationEnd] = contest.registration
-  const status = today < registrationStart ? 'Inscrições previstas'
-    : today <= registrationEnd ? 'Inscrições abertas no cronograma'
-    : today <= contest.exam ? 'Inscrições encerradas' : 'Data da prova já passou'
+const registrationLabels = {
+  upcoming: 'Inscrições previstas',
+  open: 'Inscrições abertas',
+  closed: 'Inscrições encerradas',
+  past: 'Data da prova já passou',
+} as const
+type RegistrationStatus = keyof typeof registrationLabels
 
-  return <CatalogCard title={contest.organization} subtitle={`${contest.title} · ${contest.state}`}
+function registrationStatus(contest: Contest, today: string): RegistrationStatus {
+  const [registrationStart, registrationEnd] = contest.registration
+  return today < registrationStart ? 'upcoming'
+    : today <= registrationEnd ? 'open'
+    : today <= contest.exam ? 'closed' : 'past'
+}
+
+function ContestDetails({ contest, status, selected, onSelect, onAgenda }: {
+  contest: Contest
+  status: string
+  selected: boolean
+  onSelect: () => void
+  onAgenda: () => void
+}) {
+
+  const book = programs[contest.id]
+  return <CatalogCard logo={contest.logo ?? '/instituicoes/'+contest.id+'.png'} title={contest.organization} subtitle={`${contest.title} · ${contest.state}`}
     status={selected ? 'Seu concurso' : status}
     facts={[
       { label: 'Prova prevista no edital', value: formatDate(contest.exam) },
@@ -37,6 +55,9 @@ function ContestDetails({ contest, selected, onSelect }: { contest: Contest; sel
     ]}>
     <dl className={styles.dates}>
       <div><dt>Situação no cronograma</dt><dd>{status}</dd></div>
+      <div><dt>Apostila digital</dt><dd>{book
+        ? book.subtitle + ' · ' + book.preset.length + ' capítulos de revisão. ' + (contest.id === 'tjsp2607' ? 'Guia de todos os blocos do Anexo VIII e fontes para leitura integral.' : 'Cobertura parcial do edital.')
+        : 'Acervo histórico, sem edição própria.'}</dd></div>
       <div><dt>Edital</dt><dd>{contest.notice}</dd></div>
       <div><dt>Inscrições publicadas</dt><dd>{contest.registration.map(formatDate).join(' a ')}</dd></div>
       <div><dt>Data da prova no cronograma</dt><dd>{formatDate(contest.exam)}</dd></div>
@@ -48,6 +69,7 @@ function ContestDetails({ contest, selected, onSelect }: { contest: Contest; sel
     </dl>
     {contest.details && <p>{contest.details}</p>}
     <button type="button" className="study-secondary" onClick={onSelect}>{selected ? 'Ver meu plano neste concurso' : 'Focar neste concurso'}</button>
+    <button type="button" className="study-secondary" onClick={onAgenda}>{selected ? 'Ver minha agenda' : 'Abrir na minha agenda'}</button>
     <div className={styles.links}>
       <a href={contest.official} target="_blank" rel="noreferrer">Edital e retificações</a>
       {contest.archive && <a href={contest.archive} target="_blank" rel="noreferrer">Provas e gabaritos na banca</a>}
@@ -60,17 +82,21 @@ function ContestDetails({ contest, selected, onSelect }: { contest: Contest; sel
   </CatalogCard>
 }
 
-export default function Agenda({ track, view, selectedContestId, onSelectContest, onTrainEssay, onSeeCourses }: {
+export default function Agenda({ track, view, selectedContestId, onSelectContest, onContestAgenda, onTrainEssay, onSeeCourses }: {
   track: Track
   view?: ContestView
   selectedContestId?: string
   onSelectContest: (contest: Contest) => void
+  onContestAgenda: (contest: Contest) => void
   onTrainEssay: (theme: string) => void
   onSeeCourses: () => void
 }) {
   const [year, setYear] = useState(view ? 0 : 2027)
   const [state, setState] = useState('')
   const [query, setQuery] = useState('')
+  const [allPapers, setAllPapers] = useState(false)
+  const [city, setCity] = useState('')
+  const [statusFilter, setStatusFilter] = useState<RegistrationStatus | ''>('')
 
   if (track === 'enem' && !view) return <>
     <h2 id="study-heading">Agenda do Enem</h2>
@@ -90,7 +116,7 @@ export default function Agenda({ track, view, selectedContestId, onSelectContest
         <div className={styles.links}>
           <a href={enemParticipant} target="_blank" rel="noreferrer">Página do Participante no Inep</a>
           <a href={enemCalendar} target="_blank" rel="noreferrer">Cronograma oficial</a>
-          <a href={`${inepArchive}/2026`} target="_blank" rel="noreferrer">Provas e gabaritos de 2026</a>
+          <a href="#provas-enem">Provas e gabaritos de 2026</a>
         </div>
       </CatalogCard>
       <CatalogCard title="Enem 2027" subtitle="Instituto Nacional de Estudos e Pesquisas Educacionais Anísio Teixeira" status="Aguardando cronograma"
@@ -98,28 +124,20 @@ export default function Agenda({ track, view, selectedContestId, onSelectContest
         <p>O portal exibirá as datas da edição de 2027 assim que o cronograma oficial for publicado e conferido.</p>
         <div className={styles.links}>
           <a href={enemCalendar} target="_blank" rel="noreferrer">Acompanhar o cronograma no Inep</a>
-          <a href={inepArchive} target="_blank" rel="noreferrer">Estudar com provas anteriores</a>
+          <a href="#provas-enem">Estudar com provas anteriores</a>
         </div>
       </CatalogCard>
     </ul>
     <div className={styles.actions}>
       <button type="button" className="study-secondary" onClick={onSeeCourses}>Ver cursos e notas de corte no Sisu</button>
     </div>
-    <h3>Provas e redações anteriores</h3>
+    <h3 id="provas-enem">Provas e redações anteriores</h3>
     <p><a href={essayGuide}>Cartilha do Inep com critérios e redações comentadas</a></p>
     <div className={styles.review}>
       {enemEditions.map(edition => <details key={edition.year} open={edition.year === enemEditions[0].year ? true : undefined}>
         <summary>Enem {edition.year} · Aplicação regular</summary>
         <p><strong>Tema da redação</strong><br />{edition.theme}</p>
-        <ul className={styles.list}>
-          {([1, 2] as const).map(day => <li key={day}>
-            <span>{day}º dia · Caderno azul</span>
-            <div className={styles.links}>
-              <a href={enemPdf(edition.year, day, 'PV')} target="_blank" rel="noreferrer">Prova em PDF</a>
-              <a href={enemPdf(edition.year, day, 'GB')} target="_blank" rel="noreferrer">Gabarito em PDF</a>
-            </div>
-          </li>)}
-        </ul>
+        <EnemFiles year={edition.year} />
         <div className={styles.actions}>
           <button className="study-secondary" onClick={() => onTrainEssay(edition.theme)}>Treinar este tema</button>
           <a href={`${inepArchive}/${edition.year}`}>Todas as versões desta edição</a>
@@ -129,39 +147,71 @@ export default function Agenda({ track, view, selectedContestId, onSelectContest
     <a href={inepArchive}>Ver o acervo completo do Inep</a>
   </>
 
-  const byYear = contests.filter(contest => (!year || Number(contest.exam.slice(0, 4)) === year)
-    && (view !== 'provas' || contest.archive)
-    && (view !== 'cidade' || contest.city))
-  const states = [...new Set(byYear.map(contest => contest.state))].sort()
-  const tokens = normalize(query.trim()).split(/\s+/).filter(Boolean)
+  if (view === 'provas') return <>
+    <h2 id="study-heading">{contestViews.provas}</h2>
+    <button type="button" className="study-secondary" aria-pressed={allPapers} onClick={() => setAllPapers(!allPapers)}>
+      {allPapers ? 'Voltar à minha trilha' : 'Pesquisar em todas as trilhas'}
+    </button>
+    <PaperLibrary key={String(allPapers)} track={allPapers ? undefined : track} contestId={selectedContestId}/>
+  </>
+
+  const isContestSearch = view === 'pesquisar'
+  const today = studyDate()
+  const byYear = contests.filter(contest => (!year || Number(contest.exam.slice(0, 4)) === year))
+  const states = [...new Set((isContestSearch ? contests : byYear).map(contest => contest.state))].sort()
+  const tokens = normalize(query).split(/\s+/).filter(Boolean)
+  const cityTokens = normalize(city).split(/\s+/).filter(Boolean)
+  const cityOptions = [...new Set(byYear.flatMap(contest =>
+    contest.city && (!state || contest.state === state) ? [contest.city] : []
+  ))].sort()
   const matches = byYear.filter(contest => {
     if (state && contest.state !== state) return false
+    if (statusFilter && registrationStatus(contest, today) !== statusFilter) return false
+    if (!cityTokens.every(token => normalize(contest.city ?? '').includes(token))) return false
     const roles = contest.roles?.join(' ') ?? contest.title
-    const searchable = view === 'cidade' ? contest.city ?? ''
-      : `${contest.organization} ${contest.title} ${contest.positions} ${contest.board} ${contest.notice} ${roles} ${contest.city ?? ''} ${contest.state} ${contest.exam.slice(0, 4)}`
-    return tokens.every(token => normalize(searchable).includes(token))
-  }).sort((a, b) => a.exam.localeCompare(b.exam))
-  const editions = view === 'provas' && !state
-    ? enemEditions.filter(item => (!year || item.year === year) && tokens.every(token => normalize(`enem inep ${item.year} ${item.theme}`).includes(token)))
-    : []
-  const total = matches.length + editions.length
-  const searchLabel = view === 'cidade' ? 'Nome da cidade'
-    : view === 'provas' ? 'Prova, órgão, banca ou ano' : 'Pesquisar órgão, cargo ou banca'
+    const searchable = normalize(`${contest.organization} ${contest.title} ${contest.positions} ${contest.board} ${contest.notice} ${roles} ${contest.city ?? ''} ${contest.state} ${contest.exam.slice(0, 4)}`)
+    return tokens.every(token => searchable.includes(token))
+  }).sort((a,b)=>{
+    const rank=(c:Contest)=>c.exam<today?3:c.registration[1]<today?2:c.registration[0]>today?1:0
+    return rank(a)-rank(b) || (rank(a)===0?a.registration[1].localeCompare(b.registration[1]):
+      rank(a)===3?b.exam.localeCompare(a.exam):a.exam.localeCompare(b.exam))
+  })
+  const total = matches.length
+  const searchLabel = 'Nome, órgão, cargo ou banca'
+  const hasFilters = Boolean(query || city || year || state || statusFilter)
+
+  function clearFilters() {
+    setQuery('')
+    setCity('')
+    setYear(0)
+    setState('')
+    setStatusFilter('')
+  }
 
   return <>
     <h2 id="study-heading">{view ? contestViews[view] : 'Agenda de concursos'}</h2>
     <p className="study-note">Seleção de editais oficiais conferida em {catalogChecked}. As datas seguem os cronogramas publicados e podem mudar por retificação.</p>
-    {view === 'cidade' && <p>Este filtro considera o município cadastrado no concurso. Consulte o edital para confirmar onde será a prova.</p>}
-    <div className={styles.fields}>
-      <div>
+    <div className={isContestSearch ? styles.contestFilters : styles.fields} role={isContestSearch ? 'search' : undefined}
+      aria-label={isContestSearch ? 'Filtros de concursos' : undefined}>
+      <div className={isContestSearch ? styles.contestQuery : undefined}>
         <label htmlFor="contest-search">{searchLabel}</label>
         <input id="contest-search" type="search" value={query} onChange={event => setQuery(event.target.value)} />
       </div>
+      {isContestSearch && <div>
+        <label htmlFor="contest-city">Cidade</label>
+        <input id="contest-city" type="text" list="contest-city-options" value={city}
+          aria-describedby={cityTokens.length ? 'contest-city-help' : undefined}
+          onChange={event => setCity(event.target.value)} />
+        <datalist id="contest-city-options">{cityOptions.map(item => <option key={item} value={item} />)}</datalist>
+      </div>}
       <div>
         <label htmlFor="contest-year">Ano da prova</label>
-        <select id="contest-year" value={year} onChange={event => { setYear(Number(event.target.value)); setState('') }}>
+        <select id="contest-year" value={year} onChange={event => {
+          setYear(Number(event.target.value))
+          if (!isContestSearch) setState('')
+        }}>
           <option value={0}>Todos</option>
-          {(view === 'provas' ? [...new Set([...contestYears, ...enemEditions.map(item => item.year)])].sort((a, b) => b - a) : contestYears).map(item => <option key={item}>{item}</option>)}
+          {contestYears.map(item => <option key={item}>{item}</option>)}
         </select>
       </div>
       <div>
@@ -171,16 +221,24 @@ export default function Agenda({ track, view, selectedContestId, onSelectContest
           {states.map(item => <option key={item}>{item}</option>)}
         </select>
       </div>
+      {isContestSearch && <div>
+        <label htmlFor="contest-registration">Situação no cronograma</label>
+        <select id="contest-registration" value={statusFilter} onChange={event => setStatusFilter(event.target.value as RegistrationStatus | '')}>
+          <option value="">Todas</option>
+          {Object.entries(registrationLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+      </div>}
     </div>
-    <p role="status">{total === 1 ? '1 resultado encontrado' : `${total} resultados encontrados`}</p>
-    {view === 'provas' && total > 0 && <ul className={styles.list}>
-      {editions.map(item => <li key={item.year}><strong>Enem {item.year}</strong> · <a href={`${inepArchive}/${item.year}`}>Provas e gabaritos no Inep</a></li>)}
-      {matches.map(item => <li key={item.id}><strong>{item.organization} · {item.exam.slice(0, 4)}</strong><p>{item.title}</p><a href={item.archive}>Provas e gabaritos na banca {item.board}</a></li>)}
-    </ul>}
-    {view !== 'provas' && matches.length > 0 && <ul className={catalog.cards}>{matches.map(contest => <ContestDetails key={contest.id}
-      contest={contest} selected={contest.id === selectedContestId} onSelect={() => onSelectContest(contest)} />)}</ul>}
-    {total === 0 && <p>Nenhum registro do catálogo corresponde aos filtros. Tente outro termo, ano ou UF.</p>}
-    {view === 'provas' && <p><a href={inepArchive}>Consultar todas as edições do Enem no Inep</a></p>}
+    {cityTokens.length > 0 && <p id="contest-city-help" className="study-note">O filtro usa o município cadastrado. Consulte o edital para confirmar onde será a prova.</p>}
+    <div className={isContestSearch ? styles.contestResults : undefined}>
+      <p role="status">{total === 1 ? '1 resultado encontrado' : `${total} resultados encontrados`}</p>
+      {isContestSearch && <button type="button" className="study-secondary" onClick={clearFilters} disabled={!hasFilters}>Limpar filtros</button>}
+    </div>
+    {matches.length > 0 && <ul className={catalog.cards}>{matches.map(contest => <ContestDetails key={contest.id}
+      contest={contest} status={registrationLabels[registrationStatus(contest, today)]}
+      selected={contest.id === selectedContestId} onSelect={() => onSelectContest(contest)}
+      onAgenda={() => onContestAgenda(contest)} />)}</ul>}
+    {total === 0 && <p>Nenhum registro do catálogo corresponde à busca. Ajuste os filtros ou consulte o Diário Oficial.</p>}
     <a href="https://www.in.gov.br/consulta">Pesquisar mais editais no Diário Oficial da União</a>
   </>
 }

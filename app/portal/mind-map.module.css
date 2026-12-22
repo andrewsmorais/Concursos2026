@@ -1,0 +1,62 @@
+.sheet { color:#101934; background:white; padding:clamp(.65rem,2vw,1.5rem); border:1px solid #d9dce8; border-radius:15px; font-family:'Nunito Variable',sans-serif; }
+.title { display:flex; align-items:center; justify-content:center; gap:clamp(.45rem,3vw,2rem); text-align:center; font:800 clamp(2.2rem,5vw,4.8rem)/1 'Barlow Condensed',sans-serif; text-transform:uppercase; }
+.title strong { font-weight:800; }
+.title small { font-size:.34em; letter-spacing:.06em; display:block; }
+.title svg:first-child { transform:rotate(-16deg); }
+.title svg:last-child { transform:rotate(14deg); }
+.ribbon { text-align:center; background:#096940; color:white; margin:.65rem auto; width:fit-content; padding:.28rem 2rem; font-weight:850; text-transform:uppercase; clip-path:polygon(0 0,100% 0,97% 50%,100% 100%,0 100%,3% 50%); }
+.sheet .hint { text-align:center; color:#47546e; margin:.8rem auto .3rem; font-size:.9rem; }
+.canvas { overflow-x:auto; margin:.35rem 0; }
+.canvas > svg { min-width:780px; display:block; }
+.branch { cursor:pointer; }
+.branch:hover rect, .branch:focus rect { opacity:.15; }
+.detail, .tip { border:1px solid; padding:.9rem 1rem; border-radius:.65rem; margin-top:1rem; }
+.detail { border-left-width:6px; }
+.detail strong, .tip { display:flex; align-items:center; gap:.6rem; font-size:1.06rem; font-weight:850; }
+.detail p { color:#161f34; margin:.3rem 0 0; max-width:none; }
+.tip { font-size:.97rem; background:#fff9df; border:1px dashed #cfa424; }
+.tip svg { flex:none; }
+.chips { display:none; }
+.toolbar, .tools { display:flex; gap:.55rem; flex-wrap:wrap; align-items:center; margin:1rem 0; }
+.tools select { flex:1 1 205px; }
+.tools button { display:inline-flex; align-items:center; gap:.4rem; }
+.reading { width:auto; background:transparent; padding:0; border-radius:0; max-width:70ch; margin:1.8rem auto; line-height:1.75; font-size:1.07rem; }
+.reading section { break-inside:avoid; }
+.reading small { letter-spacing:.018em; }
+@media print { .reading section, .reading { display:block; } }
+.reading h4 { margin:.9rem 0 .25rem; font-size:1.15rem; color:var(--heading); }
+.reading p { margin-top:.3rem; }
+.contents { margin:1rem 0; border:1px solid var(--line); padding:.8rem 1rem; border-radius:12px; }
+.contents summary { cursor:pointer; font-weight:700; }
+.contents li { margin:.45rem 0; }
+@media(max-width:1150px) {
+  .chips { display:flex; flex-wrap:wrap; gap:.35rem; margin-top:.6rem; }
+  .sheet .chips button { padding:.35rem .55rem; border:2px solid; font-size:.83rem; background:white; color:#121934; }
+  .sheet .chips button[aria-pressed=true] { background:#101934; color:white; }
+  .title svg { width:clamp(24px,6vw,52px); }
+  .ribbon { font-size:.83rem; }
+}
+@media print {
+  .noPrint, .chips, .hint, .tools, .toolbar { display:none; }
+  .sheet { print-color-adjust:exact; break-inside:avoid; }
+  .canvas > svg { min-width:0; }
+}
+
+.cover { background:linear-gradient(115deg,#142252,#3e43b4); color:white; padding:clamp(1.1rem,4vw,2rem); border-radius:1rem; }
+.cover small { display:flex; align-items:center; gap:.4rem; color:#ffe59b; font-weight:700; }
+.reading .cover h3 { color:white; margin:.7rem 0; font:800 clamp(2.2rem,5vw,3.5rem)/1 'Barlow Condensed',sans-serif; }
+.reading .cover p { color:white; margin:0; }
+.reading section { border:none; padding:1rem 0 1.2rem; }
+.reading h4 { display:flex; align-items:center; gap:.8rem; font-size:1.25rem; margin-top:0; }
+.reading h4 span { background:var(--tone); color:white; padding:.1rem .55rem; font-size:1rem; border-radius:.55rem; }
+.reading section p { margin:.85rem 0; }
+.reading mark { background:linear-gradient(transparent 25%,color-mix(in srgb,var(--tone) 23%,transparent) 25%); color:inherit; font-weight:650; }
+.words { display:flex; flex-wrap:wrap; gap:.4rem; }
+.words small { border:1px solid color-mix(in srgb,var(--tone) 55%,var(--line)); border-radius:10rem; padding:.1rem .7rem; font-weight:600; font-size:.8rem; }
+.help, .remember { border-radius:1rem; background:var(--wash); padding:1.2rem; border-left:5px solid var(--accent); }
+.help blockquote { margin:.55rem 0; font-style:italic; }
+.help button { margin:0 .5rem .5rem 0; }
+.remember { border-color:#efad24; }
+.remember svg { vertical-align:middle; color:#ce8b00; margin-right:.6rem; }
+.remember p { margin:.5rem 0 0; }
+@media print { .help {display:none} .reading {print-color-adjust:exact} }

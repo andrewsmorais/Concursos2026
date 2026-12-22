@@ -1,28 +1,20 @@
-const expectedToken = process.env.ASAAS_WEBHOOK_TOKEN
+import { timingSafeEqual } from 'node:crypto'
+import { billingEvent } from '../../../../lib/billing.server'
 
 export async function POST(request: Request) {
-  if (!expectedToken) {
-    return Response.json({ error: 'Webhook is not configured' }, { status: 500 })
-  }
-
-  const receivedToken = request.headers.get('asaas-access-token')
-  if (!receivedToken || receivedToken !== expectedToken) {
+  const expected = Buffer.from(process.env.ASAAS_WEBHOOK_TOKEN ?? '')
+  const received = Buffer.from(request.headers.get('asaas-access-token') ?? '')
+  if (!expected.length || received.length !== expected.length || !timingSafeEqual(expected, received)) {
     return Response.json({ error: 'Unauthorized' }, { status: 401 })
   }
-
+  const body = await request.json().catch(() => null)
+  if (typeof body?.id !== 'string' || !body.id || typeof body?.event !== 'string' || !body.event) {
+    return Response.json({ error: 'Invalid event' }, { status: 400 })
+  }
   try {
-    const payload = await request.json()
-
-    // Persistence and idempotent payment processing will be added with Supabase.
-    // Keep this endpoint fast so Asaas receives HTTP 200 before its timeout.
-    console.info('[asaas webhook]', {
-      id: payload?.id,
-      event: payload?.event,
-      paymentId: payload?.payment?.id,
-    })
-
+    await billingEvent(body)
     return Response.json({ received: true })
   } catch {
-    return Response.json({ error: 'Invalid JSON payload' }, { status: 400 })
+    return Response.json({ received: false }, { status: 503 })
   }
 }

@@ -1,8 +1,8 @@
 import type { CSSProperties } from 'react'
-import { topics } from '../../lib/study'
+import { attemptLabel, topicLabels as topics } from '../../lib/study'
 import type { Topic } from '../../lib/study'
-import { daysBetween, formatPlanDate, studyDate, studyDuration, studyWeek, summarizeResults } from '../../lib/study-plan'
-import type { StudyPlan } from '../../lib/study-plan'
+import { daysBetween, formatPlanDate, studyDate, studyDuration, studyWeek, calendarWeek, goalMet, recordedMinutes } from '../../lib/study-plan'
+import type { StudyPlan, StudyLogEntry, TopicPerformance } from '../../lib/study-plan'
 import dashboard from './progress.module.css'
 import styles from './portal.module.css'
 
@@ -10,6 +10,7 @@ export type StudyResult = {
   started: number
   finished: number
   mode: 'written' | 'objective'
+  ids?: string[]
   topic: Topic
   count: number
   correct: number
@@ -21,10 +22,12 @@ const dayAndMonth = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2
 const decimal = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
 const signed = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1, signDisplay: 'exceptZero' })
 const percent = (item: StudyResult) => item.count ? item.correct * 100 / item.count : 0
-const topicName = (item: StudyResult) => topics[item.topic]
+const topicName = attemptLabel
 const assessmentMode = (item: StudyResult) => item.mode === 'written' ? 'Dissertativa' : 'Objetiva'
 
-export default function Progress({ results, essayCount, focus, exam, plan, onReview, onPlan, onAgenda, onSimulate }: {
+export default function Progress({ entries, performance, results, essayCount, focus, exam, plan, onReview, onPlan, onAgenda, onSimulate }: {
+  entries: StudyLogEntry[]
+  performance: TopicPerformance[]
   results: StudyResult[]
   essayCount: number
   focus: string
@@ -38,16 +41,16 @@ export default function Progress({ results, essayCount, focus, exam, plan, onRev
   const today = studyDate()
   const daysLeft = exam ? daysBetween(today, exam) : undefined
   const sessions = plan ? studyWeek(plan, today, exam) : []
-  const completed = sessions.filter(({ date }) => plan && Object.hasOwn(plan.completed, date))
+  const completed = sessions.filter(({ date }) => goalMet(date,plan,entries))
   const goalReached = sessions.length > 0 && completed.length === sessions.length
   const progress = sessions.length ? Math.round(100 * completed.length / sessions.length) : 0
-  const loggedTime = completed.reduce((total, session) => total + (plan?.completed[session.date] ?? 0), 0)
+  const loggedTime = calendarWeek(today).reduce((total, {date}) => total + recordedMinutes(date, plan, entries), 0)
   const lastSession = completed.at(-1)
   const latest = results[0]
-  const similar = latest && results.find((item, index) => index > 0 && item.topic === latest.topic && item.mode === latest.mode && item.count === latest.count)
+  const similar = latest && results.find((item, index) => index > 0 && topicName(item) === topicName(latest) && (!/^(inep|book)-/.test(latest.ids?.[0] ?? '') || item.ids?.join() === latest.ids?.join()) && item.mode === latest.mode && item.count === latest.count)
   const delta = similar ? percent(latest) - percent(similar) : undefined
   const recent = results.slice(0, 6).reverse()
-  const gaps = summarizeResults(results.slice(0, 12)).filter(item => item.correct < item.answered)
+  const gaps = performance.filter(item => item.correct < item.answered)
 
   return <div className={dashboard.dashboard}>
     <div className={dashboard.heading}>
@@ -56,8 +59,7 @@ export default function Progress({ results, essayCount, focus, exam, plan, onRev
         <p>{focus} · <time dateTime={today}>{formatPlanDate(today)}</time></p>
       </div>
       <div className={styles.actions}>
-        <button type="button" className="study-secondary" onClick={onAgenda}>Consultar agenda</button>
-        <button type="button" className="study-secondary" onClick={onPlan}>Ver plano de estudo</button>
+        <button type="button" className="study-secondary" onClick={onAgenda}>Minha rotina</button>
       </div>
     </div>
 

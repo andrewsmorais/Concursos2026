@@ -3,7 +3,7 @@ Instale Node.js 24 LTS. Extraia o ZIP e abra a pasta trilhadaprova no VS Code.
 No terminal dessa pasta, execute npm ci e depois npm run dev.
 Abra http://localhost:3000. Encerre com Ctrl+C.
 
-O portal em `/portal` funciona sem chaves. As tentativas e os rascunhos ficam no armazenamento deste navegador. O portal ainda não usa conta de aluno nem realiza cobranças.
+O portal em `/portal` funciona como prévia sem conta. Em `/entrar`, o Supabase Auth permite cadastro e acesso por e-mail e senha, recuperação de senha e login via Google quando habilitado no projeto. A prévia usa armazenamento local. A conta sincroniza estudos com o Supabase e inicia sete dias gratuitos. O pagamento é simulado no Asaas Sandbox.
 O arquivo .env.local vem com campos vazios. Se necessário, copie .env.example para .env.local.
 Somente NEXT_PUBLIC_ pode ficar exposto ao navegador. Não adicione esse prefixo a segredos.
 Ao inserir chaves do Asaas, escape cada dólar com uma barra invertida (\$) no .env.local.
@@ -11,11 +11,15 @@ Use somente o Sandbox para desenvolvimento. Reinicie o servidor após editar var
 Não envie .env.local, a pasta preenchida ou capturas das chaves ao GitHub ou ao chat.
 Para implantação, configure as variáveis separadamente na Vercel.
 
+Para autenticar, use `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Em Authentication → URL Configuration no Supabase, informe `https://www.trilhadaprova.com.br` como Site URL e autorize `/auth/callback` no domínio de produção e nos endereços de desenvolvimento usados. Para recuperação, autorize também a variante `/auth/callback?mode=recovery` em cada ambiente. No Google Cloud, o redirecionamento OAuth permitido é o endereço `/auth/v1/callback` exibido no provedor Google do Supabase. Cadastre as credenciais do Google no painel do Supabase.
+
+Para reproduzir a prévia da porta 3217, execute `npm run dev -- --hostname 127.0.0.1 --port 3217 --webpack`. Os retornos dessa sessão são `http://127.0.0.1:3217/auth/callback` e `http://127.0.0.1:3217/auth/callback?mode=recovery`. Abra o link do e-mail no mesmo navegador e perfil em que iniciou o fluxo. O botão do Google fica indisponível enquanto o provedor estiver desativado ou se o servidor não conseguir confirmar sua disponibilidade.
+
 ## Treino e revisão
 
-No portal, escolha Enem ou Concursos e abra o Simulado. Cada tema de matemática oferece 10, 20 ou 30 exercícios. No modo dissertativo, o código confere o resultado numérico e mostra a resolução junto da justificativa. Em Redação, selecione o tema e siga o roteiro da trilha.
+No portal, escolha Enem ou Concursos e abra o Simulado. Selecione Português, História, Geografia, Matemática ou uma combinação das quatro, com 10, 15, 20 ou 30 exercícios. O caderno de erros agenda as revisões pelo TS-FSRS. As questões aparecem juntas e o cronômetro pode ser iniciado e pausado durante o treino. No modo dissertativo, o código confere o resultado numérico e mostra a resolução junto da justificativa. Em Redação, escolha um tema de edição do Enem, um tema do acervo de concursos ou informe o seu.
 
-Para testar feedback com IA, defina `STUDY_AI_LOCAL=true` no `.env.local` e execute `npm run dev -- --hostname 127.0.0.1`. A NVIDIA usa o `NVIDIA_MODEL` já configurado para a revisão de uma justificativa por vez. A OpenAI usa `OPENAI_STUDY_MODEL` (padrão `gpt-6.1-terra`) para a redação. Os provedores são chamados somente quando você solicita feedback. Use textos fictícios sem dados pessoais. A rota de IA fica desativada fora do modo de desenvolvimento. Para disponibilizá-la a alunos, implemente autenticação e cotas por conta.
+Para testar feedback com IA, defina `STUDY_AI_LOCAL=true` no `.env.local` e execute `npm run dev -- --hostname 127.0.0.1`. A NVIDIA usa o `NVIDIA_MODEL` para justificativas e como primeira opção para redação. A revisão adicional pela OpenAI usa `OPENAI_STUDY_MODEL` (padrão `gpt-6.1-terra`). Os provedores são chamados somente quando você solicita feedback. Use textos fictícios sem dados pessoais. A rota de IA fica desativada fora do modo de desenvolvimento. Para disponibilizá-la a alunos, implemente autenticação, cotas por conta e use um plano de inferência autorizado para produção.
 
 ## Agenda e fontes
 
@@ -30,25 +34,55 @@ Com o acesso comercial confirmado, conecte o endpoint MCP autorizado no servidor
 
 1. **Catálogo e provas.** Ampliar a cobertura com diários, órgãos e bancas, por esfera e UF. Publicar o alcance da busca. Guardar o edital, retificações, data da conferência e prazos por cargo. Manter estágios distintos para autorizado, edital publicado, inscrição aberta, suspenso e encerrado. Confirmar com a PCI por escrito as permissões de consulta comercial, exibição de campos, links, retenção, frequência e acesso a provas. O MCP público filtra os concursos por inscrições abertas e a busca de provas devolve links do acervo. A agenda futura e o histórico precisam de fontes próprias.
 2. **Conta do aluno.** Levar tentativas, versões de redação e preferências para o Supabase com autenticação e políticas de acesso por aluno. Preservar os rascunhos locais via importação explícita. Adicionar backup, exportação e exclusão pelo titular.
-3. **Aprendizagem.** Ampliar o banco próprio ou autorizado por disciplina e dificuldade. Priorizar revisão dos erros e repetir a habilidade com enunciados novos. Guardar feedback de redação junto da versão corrigida e acompanhar evolução por critério. Revalidar a OpenAI com saldo de API e testar a qualidade em amostras.
+3. **Aprendizagem.** Ampliar o banco próprio ou autorizado por disciplina e dificuldade. Priorizar revisão dos erros e repetir a habilidade com enunciados novos. Acompanhar a evolução da redação por critério. Revalidar a OpenAI com saldo de API e testar a qualidade em amostras.
 4. **Acompanhamento.** Adicionar concursos salvos e alertas de inscrição, retificação e prova, com preferência do aluno. Solicitar dados de inscrição somente no site oficial do órgão ou da banca.
 
-Nesta versão, tentativas concluídas e versões guardadas da redação ficam neste navegador. O progresso compara simulados de mesmo tema, tamanho e modalidade. A checagem de português usa regras locais para casos comuns.
+O progresso compara simulados de mesmo tema, tamanho e modalidade. A checagem de português usa regras locais para casos comuns.
 
-No menu do portal, as buscas de concursos, cidade e provas usam o catálogo local. A busca geral também encontra os cargos cadastrados. O caderno permite alternar o bloco entre texto, H1, H2 e H3 e imprime a versão formatada. O simulado libera a correção das novas tentativas depois que todas as respostas forem preenchidas.
+Em **Pesquisar concursos**, a lista pode ser filtrada por nome, órgão, cargo, banca, cidade, UF, ano da prova e situação no cronograma. **Pesquisar provas** abre o acervo de provas e gabaritos. As duas buscas usam o catálogo local. O caderno permite alternar o bloco entre texto, H1, H2 e H3 e imprime a versão formatada. O simulado libera a correção das novas tentativas depois que todas as respostas forem preenchidas.
 
-No caderno, selecione um trecho para aplicar negrito, mudar a caixa das letras ou apagar. Use **Nova folha** e **Imprimir esta folha** para imprimir uma folha A4 pautada. **Checar português** consulta o dicionário brasileiro VERO no servidor, sem chamada de IA. **Terminei** guarda a versão e libera o botão de correção pela OpenAI quando configurada. O dicionário está disponível sob [LGPL 3.0 ou MPL 2.0](https://github.com/wooorm/dictionaries/blob/main/dictionaries/pt/license).
+### Caderno de redação
+
+Em `/portal?secao=redacao`, abra **Escolher tema** e selecione uma edição do Enem, um concurso ou um tema seu. **Meus textos** recupera os rascunhos da preparação atual. Há um rascunho por tema e por objetivo, com várias versões.
+
+Use **Aa** para títulos, formatação, listas, marca-texto e borracha. Selecione um trecho para mudar maiúsculas e minúsculas ou apagar. A barra também tem checklist, tabela, desfazer, refazer e modo foco. Em **Mais opções**, use **Nova folha**, **Imprimir esta folha** ou **Ocultar linhas**. O limite de 6.000 caracteres vale para o conjunto das folhas. A impressão é em A4 com 30 pautas por folha. Confira quebras de textos longos na prévia de impressão.
+
+**Checar português** consulta o dicionário brasileiro VERO no servidor, sem chamada de IA. **Terminei** guarda a versão e libera a solicitação de correção. Cada comentário recebido fica na versão correspondente na conta ou na prévia local. Reabra a versão em **Minhas versões deste tema** sem uma nova chamada de IA. O editor usa [Tiptap](https://github.com/ueberdosis/tiptap) localmente. O dicionário está disponível sob [LGPL 3.0 ou MPL 2.0](https://github.com/wooorm/dictionaries/blob/main/dictionaries/pt/license).
 
 ## Preparação por concurso
 
-Em **Meu perfil**, escolha Enem ou um concurso do catálogo, indique o que quer melhorar e o que já domina, e marque os dias e o tempo disponível. O portal salva o perfil neste navegador e monta a primeira rotina sem chamar um provedor de IA. A rotina preserva as sessões já registradas quando o perfil é atualizado.
+Em **Plano de estudo**, escolha Enem ou um concurso do catálogo, indique o que quer melhorar e o que já domina, e marque os dias e o tempo disponível. O portal monta a primeira rotina sem chamar um provedor de IA e preserva as sessões já registradas quando o plano é atualizado.
+
+Em **Configurações**, abra **Meu perfil**, **Consultar histórico** ou **Instalar aplicativo**. Agenda e plano ficam na barra lateral. Na Agenda, escolha uma semana e registre estudo, redações e simulados com assunto, quantidade e tempo. O simulado corrigido e a redação guardada também podem ser registrados pelas respectivas telas. O tutor opcional do perfil usa o histórico local para sugerir um tema. Em **Calendário do Enem** e **Pesquisar provas**, os cadernos azuis e gabaritos de 2024 a 2026 podem ser abertos no leitor do portal quando o navegador aceita o PDF incorporado da fonte.
+
+O perfil é opcional. A assinatura mensal custa R$ 37,90. A renovação simulada exige adesão ao fim do período gratuito.
 
 Em **Meu progresso**, o gráfico circular mostra a proporção de sessões concluídas na semana. As barras mostram o aproveitamento das últimas tentativas, com acesso à correção. A variação compara tentativas do mesmo tema, modalidade e quantidade de questões. A contagem até a prova usa a data do concurso selecionado no catálogo.
 
 Abra um edital na agenda e selecione **Focar neste concurso**. A preparação guarda o simulado atual, tentativas concluídas, redações, rotina e assuntos do edital pelo identificador do concurso. Em **Plano de estudo**, escolha os dias da semana e a duração por dia. Registre sessões concluídas para acompanhar o progresso. Os avisos ficam dentro do portal. A seleção de um concurso que envolva uma prova dentro dos próximos 30 dias pede confirmação, preservando o histórico dos concursos.
 
-Em **Materiais de estudo**, registre o cargo e os assuntos consultados no edital e nas suas retificações. O plano percorre esses assuntos nas sessões semanais. O portal oferece um primeiro texto de Direito Administrativo com exercício e links para fontes oficiais. O diagnóstico local prioriza os temas com menor aproveitamento entre as últimas tentativas. Quando a NVIDIA está habilitada para teste local, a análise opcional usa o resumo numérico e a disponibilidade, sem enviar o texto do edital ou das redações.
+## Apostilas e fontes
+
+Em **Apostila digital**, o seletor de livro abre uma consulta temporária. **Usar como foco** muda a preparação do aluno. O filtro **Matéria** navega entre capítulos. **Escolher matérias e capítulos** salva a seleção por preparação e determina o conteúdo do PDF A4 e do treino da apostila. O modo foco, o zoom e o papel branco, creme ou escuro também funcionam em Notas e Redação. Os exercícios e mapas são autorais. Cada PDF tem links para consulta online, sem incorporar os arquivos das bancas. Os grifos e textos pessoais ficam no portal.
+
+O acervo é uma seleção editorial de revisão e tem cobertura parcial. No Enem, confira o [índice de editais do Inep](https://www.gov.br/inep/pt-br/centrais-de-conteudo/legislacao/enem/), a matriz e os cadernos oficiais. Em concursos, confira o cargo, o edital e as retificações na banca. Se o aluno informar outro programa, os tópicos que não tiverem correspondência são identificados. A amostra do TJSP usa o [edital de 2026](https://documento.vunesp.com.br/documento/stream/NzkyMDQ1Nw==#page=61) e indica o [acervo de 2025](https://www.vunesp.com.br/TJSP2503) separadamente.
+
+Para ampliar o acervo, atualize o calendário em `lib/exam-catalog.ts`, a seleção por cargo e os documentos em `lib/study-library.ts`, as lições em `lib/visual-lessons.ts` e os ícones em `app/portal/mind-map.tsx`. Registre o exercício autoral em `lib/chapter-quiz.ts`. Mantenha os IDs de capítulos, questões e propostas já publicados para preservar as tentativas e as anotações. Use um novo ID para alterações incompatíveis.
+
+O treino de questões oficiais abre a página do caderno azul no leitor do portal. Os vínculos de ano, aplicação, caderno, língua, página e gabarito ficam em `lib/exam-history.ts`. Confira cada item contra seu gabarito, inclusive anulações. As propostas de escrita ficam em `lib/writing-topics.ts`. Rode `npm test` e `npm run build` antes de publicar.
+
+A montagem, a leitura, o PDF, a correção objetiva e a revisão programada funcionam sem chamada de IA. No ambiente de teste com NVIDIA, a Lumi explica trechos ou a página completa quando solicitada. A rota valida o texto contra os capítulos e não envia as anotações pessoais.
+
+**Notícias e avisos** mostra comunicados conferidos pelo responsável do portal. A prévia lê os avisos cadastrados em `lib/study-news.ts`, com data, resumo e URL oficial. A trilha de concursos destaca avisos dos certames acompanhados. Cadastre novas publicações no arquivo ao atualizar o portal.
 
 ## Página pública
 
 O catálogo em `/` leva aos guias `/trilhas/enem` e `/trilhas/concursos`. Essas páginas são geradas como HTML e constam em `/sitemap.xml`. O `/robots.txt` permite o Google e o OAI-SearchBot. Após publicar no domínio oficial, envie o sitemap pelo Google Search Console e confira o rastreamento. O fluxo `/assinar` mostra o plano e o estado atual do checkout.
+
+## Sincronização e assinatura
+
+Aplique a migração em `supabase/migrations` antes do primeiro login. Configure `SUPABASE_SECRET_KEY` apenas no servidor. A rota `/api/study/sync` usa a identidade da sessão e revisões condicionais. O limite do retrato completo é 3,5 MB. A versão de visitante permanece local e separada da conta. Se houver conflito entre aparelhos, o portal oferece uma cópia dos dados preteridos em JSON.
+
+O checkout usa exclusivamente o Sandbox do Asaas. Configure `ASAAS_API_KEY` e `ASAAS_WEBHOOK_TOKEN` no servidor. Aponte a fila para o endereço HTTPS do deploy seguido de `/api/webhooks/asaas`, sem redirecionamento. Inclua os eventos de cobrança, reembolso, cancelamento e assinatura. Confira a entrega nos logs do Sandbox. O retorno da página de pagamento nunca concede o plano. O botão Atualizar situação em `/assinar` consulta os pagamentos junto ao provedor.
+
+A Lumi recomenda exercícios localmente. O botão de explicação usa a NVIDIA somente para trechos da apostila. Mapas, apostilas e PDFs usam o conteúdo de `lib/visual-lessons.ts`. O download do capítulo é gerado no navegador. A experiência instalada requer internet, mas os arquivos baixados são independentes.

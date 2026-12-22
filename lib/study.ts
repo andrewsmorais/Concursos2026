@@ -1,12 +1,26 @@
+import { chapterQuestions } from './chapter-quiz'
+import { pmesObjective } from './pmes-simulation'
+import { tjspObjective } from './tjsp-simulation'
+import { additional, enemAreas, professional, pastQuestions, sciences, type ExamReference, type ExamSubject } from './exam-history'
+import { fullEnemQuestions } from './enem-booklets'
+import { disciplines, textQuestions, type Discipline } from './question-bank'
 import { enemEditions } from './exam-catalog'
 
 export const tracks = { enem: 'Enem', concursos: 'Concursos' } as const
 export type Track = keyof typeof tracks
-export type Topic = 'percentual' | 'proporcao'
+export type Topic = 'percentual' | 'proporcao' | Discipline | 'misto'
+export type Question = {
+  chapter?: string; number?: number; subject: ExamSubject; exam?: ExamReference; id: string; prompt: string; result: string | number
+  options: (string | number)[]; explanation: string; tip: string
+}
 export const topics: Record<Topic, string> = {
+  misto: 'Matérias misturadas', ...disciplines,
   percentual: 'Porcentagem',
   proporcao: 'Razão e proporção',
 }
+
+export const topicLabels = { ...topics, ...sciences, ...additional, ...professional, ...enemAreas }
+export type PerformanceTopic = keyof typeof topicLabels
 
 const settings = [
   { enem: 'uma feira escolar', concursos: 'uma biblioteca municipal', item: 'livros' },
@@ -17,7 +31,7 @@ const settings = [
 ]
 const number = new Intl.NumberFormat('pt-BR')
 
-export function makeQuestions(track: Track, topic: Topic) {
+function mathQuestions(track: Track, topic: 'percentual' | 'proporcao'): Question[] {
   return settings.flatMap((setting, index) => {
     const total = 120 + 40 * index
     const part = total * 0.2
@@ -42,7 +56,7 @@ export function makeQuestions(track: Track, topic: Topic) {
     ]
     return questions.map(([prompt, result, explanation, tip], exercise) => ({
       id: `${track}-${topic}-${index}-${exercise}`,
-      prompt,
+      subject: 'matematica' as const, prompt,
       result,
       explanation,
       tip,
@@ -52,13 +66,49 @@ export function makeQuestions(track: Track, topic: Topic) {
   })
 }
 
-export function matchesAnswer(value: string, expected: number) {
+export function makeQuestions(track: Track, topic: Topic): Question[] {
+  if (topic === 'misto') return (Object.keys(disciplines) as Discipline[]).flatMap(key => makeQuestions(track, key))
+  if (topic === 'matematica') return [...mathQuestions(track, 'percentual'), ...mathQuestions(track, 'proporcao')]
+  if (topic === 'percentual' || topic === 'proporcao') return mathQuestions(track, topic)
+  return textQuestions(track, topic)
+}
+
+// Save the draw on the attempt so that reloads and reviews replay the same questions.
+export function draw(track: Track, topic: Topic, count: number) {
+  function shuffle<T>(list: T[]) {
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1))
+      const item = list[i]
+      list[i] = list[j]
+      list[j] = item
+    }
+    return list
+  }
+  const groups = topic === 'misto' ? shuffle(Object.keys(disciplines) as Discipline[]) : [topic]
+  const pools = groups.map(key => shuffle(makeQuestions(track, key)))
+  return Array.from({ length: count }, (_, i) => pools[i % pools.length][Math.floor(i / pools.length)].id)
+}
+
+export function attemptItems(attempt: { track: Track; topic: Topic; count: number; ids?: string[] }) {
+  const pool = makeQuestions(attempt.track, attempt.topic)
+  if (!attempt.ids) return pool.slice(0, attempt.count)
+  if (attempt.ids.some(id => id.startsWith('book-'))) pool.push(...chapterQuestions)
+  if (attempt.track === 'concursos' && attempt.ids.some(id => id.startsWith('pmes2603-'))) pool.push(...pmesObjective)
+  if (attempt.track === 'concursos' && attempt.ids.some(id => id.startsWith('tjsp2607-v1-'))) pool.push(...tjspObjective)
+  if (attempt.track === 'enem' && attempt.ids.some(id => id.startsWith('inep-'))) pool.push(...pastQuestions)
+  if (attempt.track === 'enem' && attempt.ids.some(id => id.startsWith('inep-caderno-'))) pool.push(...fullEnemQuestions)
+  const byId = new Map(pool.map(item => [item.id, item]))
+  return attempt.ids.map(id => byId.get(id)).filter((item): item is Question => !!item)
+}
+
+export function matchesAnswer(value: string, expected: number | string) {
+  if (typeof expected === 'string') return value === expected
   const trimmed = value.trim()
   return /^-?\d+(?:[.,]\d+)?%?$/.test(trimmed)
     && Number(trimmed.replace('%', '').replace(',', '.')) === expected
 }
 
-export const formatNumber = (value: number) => number.format(value)
+export const formatNumber = (value: number | string) => typeof value === 'number' ? number.format(value) : value
 
 export const writingThemes = {
   enem: [
@@ -75,4 +125,34 @@ export const writingThemes = {
 export const writingGuide = {
   enem: ['Defina uma tese que responda ao tema.', 'Desenvolva dois argumentos com exemplos pertinentes.', 'Proponha uma intervenção com responsável, ação, meio e finalidade.'],
   concursos: ['Responda diretamente ao tema e delimite sua tese.', 'Explique causas, impactos ou alternativas com exemplos.', 'Retome a tese na conclusão e confira a rubrica da banca escolhida.'],
+}
+
+export const revisionCriteria = {
+  enem: [
+    ['Escrita formal', 'Conferi ortografia, pontuação e concordância, inclusive nos períodos mais longos?'],
+    ['Tema e repertório', 'Respondi ao recorte da proposta com uma tese e relacionei meus exemplos ao tema?'],
+    ['Argumentação', 'Expliquei como os fatos e exemplos de cada parágrafo sustentam minha posição?'],
+    ['Coesão', 'As frases e os parágrafos se conectam com clareza, sem saltos de uma ideia para outra?'],
+    ['Intervenção', 'Detalhei uma ação, quem a executa, como e com qual finalidade, respeitando os direitos humanos?'],
+  ],
+  concursos: [
+    ['Comando da questão', 'Respondi a todos os itens pedidos no enunciado e segui o gênero solicitado?'],
+    ['Conteúdo', 'Conferi os conceitos e fatos usados na resposta com o material de referência?'],
+    ['Organização', 'Apresentei o raciocínio em uma sequência clara e justifiquei minhas conclusões?'],
+    ['Linguagem', 'Revisei termos técnicos, concordância, ortografia e pontuação?'],
+    ['Regras da banca', 'Verifiquei o limite de linhas e os critérios do edital e do caderno de prova?'],
+  ],
+} as const
+
+export function attemptLabel(attempt: { topic:Topic; ids?:string[] }) {
+  const first = attempt.ids?.[0]
+  if (first?.startsWith('inep-caderno-')) {
+    const [, , year, day] = first.split('-')
+    return `Enem ${year} · Caderno azul · Dia ${day}`
+  }
+  if (first?.startsWith('inep-')) return 'Provas anteriores · Enem'
+  if (first?.startsWith('book-')) return 'Treino da apostila'
+  if (first?.startsWith('pmes2603-')) return 'PM-SP · Simulado objetivo'
+  if (first?.startsWith('tjsp2607-v1-')) return 'TJSP · Simulado de Escrevente'
+  return topics[attempt.topic]
 }

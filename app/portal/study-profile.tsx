@@ -1,78 +1,132 @@
+import PhotoPicker from './photo-picker'
+import InstallGuide from './install-guide'
+import { labels, type Membership } from '../../lib/subscription'
 import { useState } from 'react'
-import { contests } from '../../lib/exam-catalog'
-import type { Track } from '../../lib/study'
-import { formatPlanDate, studyDate } from '../../lib/study-plan'
-import type { StudyAvailability, StudyProfile } from '../../lib/study-plan'
-import StudyAvailabilityFields from './study-availability'
+import type { FormEvent } from 'react'
+import Link from 'next/link'
+import { plan } from '../../lib/public-site'
+import { portalLanguages, portalText } from './portal-language'
+import type { PortalLanguage } from './portal-language'
 import styles from './portal.module.css'
 
-export type ProfileChoice = {
-  track: Track
-  contestId?: string
-  profile: StudyProfile
-  availability: StudyAvailability
+export type PersonalProfile = { photo?: string; name: string; age: string; email: string; phone: string; studySupport?: boolean }
+
+export default function StudyProfile({ access, profile, onSave, onSettings }: {
+  access?: Membership
+  profile: PersonalProfile
+  onSave: (profile: PersonalProfile) => void
+  onSettings: () => void
+}) {
+  const [saved, setSaved] = useState(false)
+  const [photo,setPhoto] = useState(profile.photo)
+  const [busy,setBusy] = useState(false)
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const data = new FormData(event.currentTarget)
+    const value = (field: string) => String(data.get(field) ?? '').trim()
+    if (busy) return
+    onSave({ photo, name: value('name'), age: value('age'), email: value('email'), phone: value('phone'),
+      studySupport: data.has('studySupport') })
+    setSaved(true)
+  }
+  return <>
+    <h3>Meu perfil</h3>
+    <form className={styles.plannerForm} onSubmit={submit} onChange={() => setSaved(false)}>
+      <PhotoPicker photo={photo} onBusy={setBusy} onChange={src=>{setPhoto(src);setSaved(false)}}/>
+      <div className={styles.fields}>
+        <div><label htmlFor="personal-name">Nome</label>
+          <input id="personal-name" name="name" autoComplete="name" maxLength={120} defaultValue={profile.name} /></div>
+        <div><label htmlFor="personal-age">Idade</label>
+          <input id="personal-age" name="age" type="number" min={1} max={120} defaultValue={profile.age} /></div>
+        <div><label htmlFor="personal-email">E-mail</label>
+          <input id="personal-email" name="email" type="email" autoComplete="email" maxLength={254} defaultValue={profile.email} /></div>
+        <div><label htmlFor="personal-phone">Telefone</label>
+          <input id="personal-phone" name="phone" type="tel" autoComplete="tel" maxLength={30} defaultValue={profile.phone} /></div>
+      </div>
+      <label className={styles.studySupportOption}>
+        <input name="studySupport" type="checkbox" defaultChecked={profile.studySupport ?? false} />
+        Quero receber sugestões do tutor de estudos
+      </label>
+      <p className="study-note">Campos opcionais. {access ? 'Seu perfil é sincronizado com a conta.' : 'Os dados desta prévia ficam neste navegador.'}</p>
+      <button type="submit" disabled={busy || access?.status === 'unavailable'}>Salvar perfil</button>
+      {saved && <p role="status">Perfil atualizado.</p>}
+    </form>
+    <h3>Seu plano</h3>
+    <p>{access ? labels[access.status] : 'Prévia local'} · {access?.trialDays ? access.trialDays + ' dia(s) de teste restantes' : plan.price + ' por mês'}</p>
+    <button type="button" className="study-secondary" onClick={onSettings}>Ver assinatura e pagamento</button>
+  </>
 }
 
-export default function ProfileForm({ initialTrack, initialContestId, profile, plan, onSave }: {
-  initialTrack: Track
-  initialContestId?: string
-  profile?: StudyProfile
-  plan?: StudyAvailability
-  onSave: (choice: ProfileChoice) => void
-}) {
-  const [track, setTrack] = useState(initialTrack)
-  const [contestId, setContestId] = useState(initialContestId ?? '')
-  const [strengths, setStrengths] = useState(profile?.strengths ?? '')
-  const [priorities, setPriorities] = useState(profile?.priorities ?? '')
-  const [availability, setAvailability] = useState<StudyAvailability>(plan ?? { days: [], minutes: 120 })
-  const today = studyDate()
-  const selectable = contests.filter(item => item.exam >= today || item.id === initialContestId)
-    .sort((a, b) => a.exam.localeCompare(b.exam))
-  const contest = selectable.find(item => item.id === contestId)
+type SettingsTab = 'install' | 'profile' | 'history' | 'preferences' | 'billing' | 'privacy' | 'guide'
+const settingsTabs: SettingsTab[] = ['profile', 'history', 'preferences', 'billing', 'privacy', 'install', 'guide']
 
-  return <>
-    <h2 id="study-heading">Meu perfil de estudo</h2>
-    <p>Diga onde quer chegar e quanto tempo tem na semana. O portal monta sua rotina com base nas prioridades que você escolher.</p>
-    <form className={styles.plannerForm} onSubmit={event => {
-      event.preventDefault()
-      if (!availability.days.length) return
-      onSave({
-        track, contestId: track === 'concursos' ? contest?.id : undefined,
-        profile: { strengths: strengths.trim(), priorities: priorities.trim() },
-        availability,
-      })
-    }}>
-      <label htmlFor="profile-track">Qual é seu objetivo de estudo?</label>
-      <select id="profile-track" value={track} onChange={event => setTrack(event.target.value as Track)}>
-        <option value="enem">Enem</option>
-        <option value="concursos">Concurso público</option>
-      </select>
-      {track === 'concursos' && <>
-        <label htmlFor="profile-contest">Qual concurso você quer prestar?</label>
-        <select id="profile-contest" value={contestId} onChange={event => setContestId(event.target.value)}>
-          <option value="">Estudo geral · Ainda vou escolher</option>
-          {selectable.map(item => <option key={item.id} value={item.id}>{item.organization} · {item.notice}</option>)}
-        </select>
-        {contest && <p className="study-note">Prova no cronograma em <strong>{formatPlanDate(contest.exam)}</strong>. <a href={contest.official} target="_blank" rel="noreferrer">Conferir edital e retificações</a>.</p>}
-      </>}
-      <div className={styles.profileTopics}>
-        <div>
-          <label htmlFor="profile-priorities">O que você quer melhorar?</label>
-          <textarea id="profile-priorities" value={priorities} onChange={event => setPriorities(event.target.value)}
-            placeholder={'Ex. Porcentagem\nArgumentação na redação'} rows={3} maxLength={400}
-            aria-describedby="profile-topic-hint" />
+export function PortalSettings({ access, profilePanel, historyPanel, hasProfile, onClear, language, onLanguage, theme, onTheme, initialTab }: {
+  access?: Membership
+  profilePanel: (openBilling: () => void) => React.ReactNode
+  historyPanel: React.ReactNode
+  hasProfile: boolean
+  onClear: () => void
+  language: PortalLanguage
+  onLanguage: (language: PortalLanguage) => void
+  theme: 'light' | 'dark'
+  onTheme: (theme: 'light' | 'dark') => void
+  initialTab: SettingsTab
+}) {
+  const [cleared, setCleared] = useState(false)
+  const [tab, setTab] = useState(initialTab)
+  const copy = portalText[language]
+  return <div lang={language}>
+    <h2 id="study-heading">{copy.settings}</h2>
+    <nav className={styles.profileTabs} aria-label={copy.settings}>
+      {settingsTabs.map(item => <button type="button" key={item} className="study-secondary"
+        aria-current={tab === item ? 'page' : undefined} onClick={() => setTab(item)}>{copy[item]}</button>)}
+    </nav>
+    {tab === 'profile' && profilePanel(() => setTab('billing'))}
+    {tab === 'history' && historyPanel}
+    {tab === 'preferences' && <>
+      <h3>{copy.preferences}</h3>
+      <div className={styles.fields}>
+        <div><label htmlFor="portal-language">{copy.language}</label>
+          <select id="portal-language" value={language} onChange={event => onLanguage(event.target.value as PortalLanguage)}>
+            {Object.entries(portalLanguages).map(([value, label]) => <option key={value} value={value} lang={value}>{label}</option>)}
+          </select>
         </div>
-        <div>
-          <label htmlFor="profile-strengths">Em que você já tem facilidade?</label>
-          <textarea id="profile-strengths" value={strengths} onChange={event => setStrengths(event.target.value)}
-            placeholder={'Ex. Interpretação de texto\nLeitura de gráficos'} rows={3} maxLength={400}
-            aria-describedby="profile-topic-hint" />
+        <div><label htmlFor="portal-theme">{copy.theme}</label>
+          <select id="portal-theme" value={theme} onChange={event => onTheme(event.target.value as 'light' | 'dark')}>
+            <option value="light">{copy.light}</option><option value="dark">{copy.dark}</option>
+          </select>
         </div>
       </div>
-      <p className="study-note" id="profile-topic-hint">Informe um assunto por linha. Você pode pular esses campos e preenchê-los mais tarde.</p>
-      <StudyAvailabilityFields availability={availability} onChange={setAvailability} />
-      <button type="submit" disabled={availability.days.length === 0}>{plan ? 'Salvar perfil e atualizar plano' : 'Criar meu plano de estudo'}</button>
-      <p className="study-note">O perfil e o plano são salvos neste navegador.</p>
-    </form>
-  </>
+      <p className="study-note">{copy.languageNote}</p>
+    </>}
+    {tab === 'billing' && <>
+      <h3>{copy.billing}</h3>
+    <dl className={styles.dates}>
+      <div><dt>{copy.status}</dt><dd>{access ? labels[access.status] : copy.preview}</dd></div>
+      <div><dt>{copy.trial}</dt><dd>{access?.trialEnd ? 'Até ' + new Date(access.trialEnd).toLocaleString('pt-BR') : copy.trialStatus(plan.trialDays)}</dd></div>
+      <div><dt>{copy.price}</dt><dd>{plan.price} {copy.perMonth}</dd></div>
+      <div><dt>{copy.renewal}</dt><dd>{access?.status === 'paid' && access.paidUntil ? access.paidUntil.split('-').reverse().join('/') : copy.noneScheduled}</dd></div>
+      <div><dt>{copy.payment}</dt><dd>{access && ['paid','overdue'].includes(access.status) ? 'Cartão · Asaas Sandbox' : copy.noneRegistered}</dd></div>
+    </dl>
+      <p><Link href="/assinar">{copy.offer}</Link></p>
+      <p><Link href="/institucional/pagamentos">{copy.methods}</Link> · <Link href="/institucional/reembolso">{copy.refunds}</Link></p>
+    </>}
+    {tab === 'privacy' && <>
+      <h3>{copy.privacy}</h3>
+      <p>{access ? 'O perfil e os estudos são sincronizados no Supabase. Remover os dados do perfil também limpa os campos sincronizados após a próxima atualização.' : copy.storage}</p>
+      <p><Link href="/institucional/privacidade">{copy.privacyPolicy}</Link> · <Link href="/institucional/cookies">{copy.cookies}</Link> · <Link href="/institucional/termos-de-uso">{copy.terms}</Link></p>
+      {hasProfile && access?.status !== 'unavailable' && <button type="button" className="study-secondary" onClick={() => {
+        if (!window.confirm(access ? 'Limpar os campos do perfil nesta conta?' : copy.confirm)) return
+        onClear()
+        setCleared(true)
+      }}>{access ? 'Remover dados do perfil' : copy.delete}</button>}
+      {cleared && <p role="status">{copy.removed}</p>}
+    </>}
+    <div hidden={tab !== 'install'}><InstallGuide /></div>
+    {tab === 'guide' && <>
+      <h3>{copy.guide}</h3>
+      <ol className={styles.guide}>{copy.help.map(([title, description]) =>
+        <li key={title}><strong>{title}</strong><p>{description}</p></li>)}</ol>
+    </>}
+  </div>
 }

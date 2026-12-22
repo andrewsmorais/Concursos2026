@@ -1,0 +1,117 @@
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { Highlighter, MessageCircle, NotebookPen, Sparkles, X } from 'lucide-react'
+import { captureSelection, extract, pageText, type Anchor, type Fragment, type PageView } from '../../lib/annotations'
+import { lessons } from '../../lib/visual-lessons'
+import type { Edition } from '../../lib/study-library'
+import type { StudyNote } from './notes'
+import { createNote, NoteSource } from './notes'
+import { NotebookText } from './notebook'
+import Feedback from './feedback'
+import styles from './portal.module.css'
+import css from './book.module.css'
+
+const Context = createContext<{ notes: StudyNote[]; show: (note: StudyNote) => void }>({ notes: [], show: () => {} })
+
+// Keep offsets relative to the original passage even when automatic emphasis splits a text node.
+export function Passage({ part, text, accent = '' }: { part: string; text: string; accent?: string }) {
+  const {notes,show} = useContext(Context)
+  const hits = notes.flatMap(note => (note.anchor?.fragments ?? []).filter(f => f.part === part
+    && text.slice(f.start,f.start+f.text.length) === f.text).map(f => ({ note, start: f.start, end: f.start+f.text.length })))
+  const start = accent ? text.toLocaleLowerCase().indexOf(accent.toLocaleLowerCase()) : -1
+  const cuts = [...new Set([0,text.length,...(start < 0 ? [] : [start,start+accent.length]),
+    ...hits.flatMap(h => [h.start,h.end])])].sort((a,b) => a-b)
+  return <span data-passage={part}>{cuts.slice(0,-1).map((offset,i) => {
+    const word = text.slice(offset,cuts[i+1])
+    const matches = hits.filter(h => h.start <= offset && h.end > offset)
+    if (matches.length) return <mark role="button" tabIndex={0} key={offset} className={css.highlight}
+      title="Ver anotação" onClick={() => { if (window.getSelection()?.isCollapsed) show(matches[0].note) }}
+      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') {e.preventDefault(); show(matches[0].note)} }}>{word}</mark>
+    return offset >= start && offset < start + accent.length ? <mark key={offset}>{word}</mark> : word
+  })}</span>
+}
+
+export default function Annotations({ edition, chapter, view, notes, nvidia, save, edit, children }: {
+  edition: Edition; chapter: string; view: PageView; notes: StudyNote[]; nvidia: boolean
+  save: (note: StudyNote, open: boolean) => void; edit: (note: StudyNote) => void; children: React.ReactNode
+}) {
+  const root = useRef<HTMLDivElement>(null)
+  const [pieces,setPieces] = useState<Fragment[]>([])
+  const [opened,setOpened] = useState(false)
+  const [preview,setPreview] = useState<StudyNote>()
+  const [response,setResponse] = useState('')
+  const lesson = lessons[chapter]
+  const related = notes.filter(n => n.anchor?.scope === edition.scope && n.anchor.chapter === chapter)
+  const quote = extract(lesson, pieces) || pageText(lesson, view)
+  const anchor: Anchor = { book: edition.title, scope: edition.scope, chapter, view, quote, fragments: pieces }
+  function show(note?: StudyNote) {
+    setPreview(note)
+    setOpened(true)
+  }
+  function close() {
+    setOpened(false); setPreview(undefined); setPieces([]); setResponse('')
+    window.getSelection()?.removeAllRanges()
+  }
+  useEffect(() => {
+    function capture() {
+      const selection = window.getSelection()
+      if (!selection?.rangeCount || selection.isCollapsed || !root.current) return
+      const range = selection.getRangeAt(0)
+      if (!root.current.contains(range.commonAncestorContainer)) return
+      const selected = captureSelection(root.current,range)
+      if (extract(lesson,selected)) {
+        setPieces(selected); setResponse(''); setPreview(undefined); setOpened(true)
+      }
+    }
+    document.addEventListener('selectionchange',capture)
+    return () => document.removeEventListener('selectionchange',capture)
+  }, [lesson])
+  function add(open: boolean) {
+    const current = related.find(n => n.anchor?.quote === quote && n.anchor.view === view &&
+      JSON.stringify(n.anchor.fragments) === JSON.stringify(pieces))
+    const note = current ? {...current, explanation: response || current.explanation} : createNote(anchor, response || undefined)
+    save(note,open)
+    close()
+  }
+  const data = preview?.anchor ?? anchor
+  return <>
+    <Context.Provider value={{notes: related,show}}>
+      <div ref={root}>{children}</div>
+    </Context.Provider>
+    <div className={css.interaction}>
+      {related.length > 0 && <details className={css.edition}>
+        <summary>Minhas anotações neste capítulo · {related.length}</summary>
+        {related.map(n => <button className="study-secondary" key={n.id} onClick={() => show(n)}>{n.title} · {n.anchor?.quote.slice(0,40)}…</button>)}
+      </details>}
+      <button className={css.lumi} aria-expanded={opened} aria-label="Anotar e grifar" onClick={() => opened ? close() : show()}>
+        {opened ? <X size={19}/> : <Sparkles size={19}/>} Anotar
+      </button>
+      {opened && <aside className={css.popover} aria-label="Lumi e anotações" onKeyDown={e => { if (e.key === 'Escape') close() }}>
+        <div className={css.heading}><strong>{preview ? 'Minha anotação' : pieces.length ? 'Trecho selecionado' : 'Página atual'} · {lesson.title}</strong>
+          <button aria-label="Fechar anotações" className="study-secondary" onClick={close}><X size={17}/></button>
+        </div>
+        {preview ? <>
+          <NoteSource note={preview}/>
+          <NotebookText blocks={preview.blocks}/>
+          <button onClick={() => edit(preview)}>Editar em Notas</button>
+        </> : <>
+          <div className={css.quote}><blockquote>{quote}</blockquote></div>
+          <div className={styles.actions}>
+            <button onClick={() => add(true)}><NotebookPen size={16}/> {pieces.length ? 'Anotar' : 'Levar página para Notas'}</button>
+            <button className="study-secondary" onClick={() => add(false)}><Highlighter size={16}/> {pieces.length ? 'Grifar e salvar' : 'Salvar página'}</button>
+            {pieces.length > 0 && <button className="study-secondary" onClick={() => {setPieces([]);setResponse('');window.getSelection()?.removeAllRanges()}}>Usar página inteira</button>}
+          </div>
+        </>}
+        <h3><MessageCircle size={16}/> Perguntar à Lumi</h3>
+        {nvidia ? <Feedback key={JSON.stringify([data,preview?.id])} label="NVIDIA" actionLabel={data.fragments.length ? 'Explicar trecho' : 'Explicar página'}
+          payload={{ kind:'lesson', lesson: chapter, track: edition.scope === 'enem' ? 'enem' : 'concursos', answer:data.quote,
+            page:data.fragments.length ? undefined : data.view, fragments:data.fragments }}
+          notice="A NVIDIA receberá o conteúdo da apostila. Suas anotações ficam de fora." onFeedback={setResponse}/>
+          : <p>Explicações com NVIDIA indisponíveis neste ambiente. Você pode salvar e revisar o conteúdo em Notas.</p>}
+        {response && <button onClick={() => {
+          if (preview) { save({...preview,explanation:response,updated:Date.now()},true); close() }
+          else add(true)
+        }}>Guardar explicação em Notas</button>}
+      </aside>}
+    </div>
+  </>
+}

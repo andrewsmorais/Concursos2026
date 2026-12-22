@@ -16,6 +16,7 @@
 }
 
 .brand {
+  display:flex; align-items:center; gap:.55rem;
   color: inherit;
   font: bold clamp(1.3rem, 3vw, 1.65rem)/1.1 Georgia, serif;
   letter-spacing: -.035em;

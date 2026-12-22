@@ -1,0 +1,55 @@
+import type { ExamSubject } from './exam-history'
+import type { Question } from './study'
+import { lessons } from './visual-lessons'
+import { enemExtraQuestions } from './enem-lessons-extra'
+
+// Keep the IDs and alternatives stable for saved attempts and scheduled reviews.
+function quiz(chapter: string, subject: ExamSubject, options: string[], answer: number, context = ''): Question {
+  const lesson = lessons[chapter]
+  return {
+    chapter, subject, id:'book-v1-' + chapter, options, result:options[answer],
+    prompt:context + lesson.exercise[0], explanation:lesson.exercise[1], tip:lesson.tip,
+  }
+}
+
+export const chapterQuestions = [
+  ...enemExtraQuestions,
+  quiz('tjGramatica','portugues',['União da preposição a com o artigo a.','Marca de sujeito oculto.','Acento obrigatório antes de toda palavra feminina.','Marca de concordância verbal.'],0),
+  quiz('tjPenal','direito',['Prometer','Receber','Exigir','Desviar'],2),
+  quiz('tjProcessualPenal','direito',['Sim, em qualquer caso.','Não, a defesa técnica é obrigatória.','Sim, quando houver apenas uma testemunha.','Sim, desde que haja acusação escrita.'],1),
+  quiz('tjProcessualCivil','direito',['Trânsito em julgado e liquidação.','Citação em cartório e prova técnica.','Concordância do réu e revelia.','Probabilidade do direito e perigo de dano ou risco ao resultado útil.'],3),
+  quiz('tjJuizados','direito',['20 salários mínimos','40 salários mínimos','60 salários mínimos','120 salários mínimos'],2),
+  quiz('tjConstitucional','direito',['Habeas corpus','Habeas data','Mandado de injunção','Ação popular'],0),
+  quiz('tjAdministrativo','direito',['Culpa simples','Descuido em tese','Dolo','Responsabilidade objetiva'],2),
+  quiz('tjCorregedoria','direito',['I, IV e V','II, III e XI','V, VI e VIII','VIII, X e XII'],1),
+  quiz('tjMatematica','matematica',['R$ 24','R$ 60','R$ 102','R$ 120'],3),
+  quiz('tjInformatica','informatica',['As duas coordenadas permanecem fixas.','Somente a coluna muda.','Somente a linha muda.','As duas coordenadas mudam.'],0),
+  quiz('tjAtualidades','atualidades',['Sim, a lei vale só após a contratação.','Não, a proteção alcança recrutamento e contratação.','Sim, no emprego privado.','Sim, salvo trabalho voluntário.'],1),
+  quiz('inclusao','direito',['Sim, em todos os atos.','Não, a lei preserva a plena capacidade civil.','Sim, até laudo em contrário.','Sim, sempre que houver apoio de acompanhante.'],1),
+  quiz('processoCivil','direito',['Todos os dias corridos','Somente os dias úteis','Apenas os dias de expediente reduzido','Apenas as segundas-feiras'],1),
+  quiz('processoPenal','direito',['Pode fazê-lo apenas de ofício.','Pode fazê-lo a pedido do investigado.','O CPP veda essa providência.','Pode fazê-lo depois de ouvir testemunhas.'],2),
+  quiz('execucaoPenal','direito',['Assistência educacional','Assistência eleitoral','Assistência aduaneira','Assistência cambial'],0),
+  quiz('acessoInformacao','direito',['Sim, em todo pedido.','Sim, se a informação for coletiva.','Sim, depois de 20 dias.','Não, a lei veda a exigência.'],3),
+  quiz('evidencias','matematica',['A, com 12 por 100','B, com 15 por 100','A, com 20 por 100','Empate, com 27 por 100'],2),
+  quiz('fotossintese','biologia',['Gás carbônico','Oxigênio molecular','Nitrogênio','Metano'],1),
+  quiz('inferencia','portugues',['Sim, pois a fila era extensa.','Sim, pois ele tinha uma senha.','Não, só sabemos que ele saiu.','Sim, pois ele saiu imediatamente.'],2),
+  quiz('conectivos','portugues',['Sim, expressa uma causa.','Sim, indica uma consequência.','Sim, traz uma condição obrigatória.','Não, indica concessão.'],3),
+  quiz('tese','escrita',['O horário restrito','O longo deslocamento','A localização da biblioteca','A duração do trajeto'],0,'A tese afirma que horários restritos e longos deslocamentos dificultam o acesso às bibliotecas. '),
+  quiz('porcentagem','matematica',['R$ 18','R$ 105','R$ 102','R$ 138'],2),
+  quiz('proporcao','matematica',['15 minutos','5 minutos','10 minutos','30 minutos'],1),
+  quiz('escala','geografia',['2 km','20 km','200 m','8 km'],0),
+  quiz('fontes','historia',['Sim, a data garante continuidade.','Sim, uma imagem comprova a rotina.','Sim, se o fotógrafo era funcionário.','Não, é necessário comparar épocas.'],3),
+  quiz('energia','fisica',['20 kWh','2 kWh','0,2 kWh','200 kWh'],1),
+  quiz('solucoes','quimica',['3 g','30 g','12 g','120 g'],2),
+  quiz('persuadir','filosofia',['Não, popularidade e custo são medidas distintas.','Sim, apoio implica menor gasto.','Sim, quando o público é grande.','Sim, se a votação for pública.'],0),
+  quiz('mobilidade','sociologia',['Sim, basta uma família.','Sim, se o bairro estiver no centro.','Não, faltam dados representativos do conjunto.','Sim, renda e população são equivalentes.'],2),
+  quiz('retrato','artes',['Oculta suas trajetórias.','Reconhece identidades individuais.','Elimina o contexto social.','Confirma a renda dos retratados.'],1),
+  quiz('esporte','edfisica',['Sim, porque ambas competem.','Sim, porque o treino é individual.','Sim, pois o apoio substitui a técnica.','Não, valorizar um aspecto não elimina os outros.'],3),
+  quiz('ingles','ingles',['A educação transforma pouca gente.','A relevância depende do impacto na vida das pessoas.','O autor questiona o valor da mudança.','O texto anuncia o horário de uma escola.'],1),
+  quiz('espanhol','espanhol',['Empréstimo linguístico','Desaparecimento da língua','Proibição de um dialeto','Tradução literal de um texto'],0),
+  quiz('artigo37','direito',['Eficiência','Publicidade','Impessoalidade','Economicidade'],2),
+  quiz('oficio','oficio',['Verificar os itens quando possível.','Solicito a conferência da planilha de estoque anexa até 8 de junho.','Solicito providências urgentes sobre isso.','Queira verificar o assunto oportunamente.'],1),
+  quiz('estoque','administracao',['8 caixas','24 caixas','18 caixas','32 caixas'],3),
+  quiz('logica','logica',['23','33','10','43'],0,'Em uma turma de 40, 25 estudam Português, 18 estudam Matemática e 10 estudam ambas. '),
+  quiz('planilhas','informatica',['=B4*$E$1','=C4*$E$1','=C4*$F$2','=C3*$E$1'],1),
+]

@@ -1,0 +1,317 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { registerHooks } from 'node:module'
+import { Rating } from 'ts-fsrs'
+
+// Run the portal's pure TypeScript modules on Node 22.15+ with native type stripping.
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier.startsWith('./') && !specifier.includes('.ts') && context.parentURL?.includes('/lib/') && context.parentURL.endsWith('.ts')) {
+      return nextResolve(specifier + '.ts', context)
+    }
+    return nextResolve(specifier, context)
+  },
+})
+const { attemptItems, draw, makeQuestions, matchesAnswer, topics } = await import('../lib/study.ts')
+const { registerErrors, performanceBySubject, rate } = await import('../lib/reviews.ts')
+const { cycleSubjects, dayBlocks, studyWeek, updateDay } = await import('../lib/study-plan.ts')
+const { paidThrough } = await import('../lib/subscription.ts')
+const { availableBooks, chapterPlan, chapterReferences } = await import('../lib/study-library.ts')
+const { pastQuestions } = await import('../lib/exam-history.ts')
+const { chapterQuestions } = await import('../lib/chapter-quiz.ts')
+const { lessons } = await import('../lib/visual-lessons.ts')
+const { extract, pageText } = await import('../lib/annotations.ts')
+const { writingTopics } = await import('../lib/writing-topics.ts')
+
+test('cada capítulo tem seis ramos, exercício, referência e revisão recuperável', () => {
+  const books = availableBooks('2026-12-15')
+  const found = new Set()
+  for (const book of books) {
+    const track = book.scope === 'enem' ? 'enem' : 'concursos'
+    const { selected, ids } = chapterPlan(track === 'concursos',undefined,undefined,book.preset)
+    assert.deepEqual(selected,book.preset)
+    assert.deepEqual(ids,book.preset)
+    for (const id of ids) {
+      found.add(id)
+      assert.equal(lessons[id].branches.length,6)
+      const refs = chapterReferences(book,id)
+      assert.ok(refs.length && refs.every(ref => ref.url.startsWith('https://')), book.scope+' '+id)
+      const quiz = chapterQuestions.filter(q => q.chapter === id)
+      assert.equal(quiz.length,1)
+      assert.equal(new Set(quiz[0].options).size,4)
+      assert.ok(quiz[0].options.includes(quiz[0].result))
+      const attempt = {track,topic:'misto',count:1,ids:[quiz[0].id]}
+      assert.deepEqual(attemptItems(attempt),quiz)
+    }
+  }
+  assert.deepEqual(found,new Set(Object.keys(lessons)))
+})
+
+test('seleção e capítulos de edital ficam restritos ao objetivo', () => {
+  const tjsp = availableBooks('2026-12-15').find(b => b.scope === 'concurso:tjsp2607')
+  assert.equal(tjsp.contest.exam,'2027-03-14')
+  assert.deepEqual(chapterPlan(true,undefined,['fotossintese','planilhas'],tjsp.preset).selected,['planilhas'])
+  const plan = chapterPlan(true,{topics:'Excel\nMatéria ainda não cadastrada'},undefined,tjsp.preset)
+  assert.deepEqual(plan.selected,['planilhas'])
+  assert.equal(plan.coverage[1].matches.length,0)
+  assert.deepEqual(chapterPlan(false,undefined,['fontes','porcentagem']).selected,['porcentagem','fontes'])
+})
+
+test('edições e gabaritos do Enem sobrevivem à retomada e geram revisões por matéria', async () => {
+  const ids = pastQuestions.map(q => q.id)
+  assert.equal(ids.length,16)
+  assert.equal(new Set(ids).size,16)
+  const attempt = {track:'enem',topic:'misto',ids,count:ids.length,answers:{},finished:Date.now()}
+  assert.deepEqual(attemptItems(JSON.parse(JSON.stringify(attempt))),pastQuestions)
+  for (const q of pastQuestions) {
+    assert.match(q.exam.url,/^https:\/\/download\.inep\.gov\.br\/.+_PV_.+\.pdf#page=\d+$/)
+    assert.equal(q.exam.key,q.exam.url.split('#')[0].replace('_PV_','_GB_'))
+    assert.equal(q.options.length,5)
+    assert.ok(q.options.includes(q.result))
+    attempt.answers[q.id] = {result:q.result}
+  }
+  const bio = pastQuestions.find(q => q.subject === 'biologia')
+  assert.equal(bio.result,'C')
+  attempt.answers[bio.id].result = 'A'
+  assert.deepEqual(Object.keys(registerErrors({},attempt)),[bio.id])
+  assert.equal(performanceBySubject([attempt])[0].topic,'biologia')
+  assert.equal(attemptItems({...attempt,track:'concursos'}).length,0)
+  assert.deepEqual(writingTopics('enem','',[]).filter(t => t.source).map(t => t.year),[2026,2025,2024])
+  const { tjsp2025 } = await import('../lib/exam-history-sources.ts')
+  assert.equal(writingTopics('concursos','tjsp2607',[])[0].source,tjsp2025.paper + '#page=24')
+})
+
+test('Enem inclui propostas guiadas e mantém os temas históricos e personalizados', () => {
+  const topics = writingTopics('enem','',['Meu tema'])
+  assert.deepEqual(topics.filter(topic => topic.source).map(topic => topic.id),['2','3','4'])
+  assert.equal(topics.filter(topic => topic.guide?.length === 3).length,3)
+  assert.equal(topics.at(-1).id,'custom:Meu tema')
+  assert.ok(writingTopics('concursos','tjsp2607',[]).every(topic => !topic.guide))
+})
+
+test('pontuação do Enem aceita zero e compara somente versões da mesma origem', async () => {
+  const { compareEssayVersions, enemCompetencies, essayAssessmentTotal, parseEssayAssessment } = await import('../lib/enem-writing.ts')
+  const form = new FormData()
+  form.set('assessment-source','self')
+  for (const {code} of enemCompetencies) form.set(code,'160')
+  form.set('C5','0')
+  const first = parseEssayAssessment(form)
+  assert.ok(first)
+  assert.equal(first.scores.C5,0)
+  assert.equal(essayAssessmentTotal(first),640)
+  form.set('C5','120')
+  const latest = parseEssayAssessment(form)
+  assert.equal(essayAssessmentTotal(latest),760)
+  form.set('C5','119')
+  assert.equal(parseEssayAssessment(form),undefined)
+  form.delete('C5')
+  assert.equal(parseEssayAssessment(form),undefined)
+  const versions = [
+    {id:1,assessment:first},
+    {id:4},
+    {id:3,assessment:latest},
+    {id:2,assessment:{...first,source:'reviewer'}},
+  ]
+  const restored = JSON.parse(JSON.stringify(versions))
+  assert.deepEqual(compareEssayVersions(restored),{current:versions[2],previous:versions[0]})
+  assert.equal(compareEssayVersions([versions[1]]),undefined)
+})
+
+test('grifo exige correspondência exata e explicação usa o texto editorial', () => {
+  const lesson = lessons.fotossintese
+  const fragment = {part:'intro', start:0, text:lesson.intro.slice(0,8)}
+  assert.equal(extract(lesson,[fragment]),fragment.text)
+  assert.equal(extract(lesson,[{...fragment,start:1}]),'')
+  assert.equal(extract(lesson,[{...fragment,text:'texto do usuário'}]),'')
+  assert.ok(pageText(lesson,'text').includes(lesson.branches[0][2]))
+  assert.ok(pageText(lesson,'map').includes(lesson.branches[0][1].join(' · ')))
+})
+
+test('banco completo, respostas únicas e ordem persistida', () => {
+  for (const track of ['enem', 'concursos']) {
+    const bank = makeQuestions(track, 'misto')
+    assert.equal(bank.length, 150)
+    assert.equal(new Set(bank.map(q => q.id)).size, bank.length)
+    for (const q of bank) {
+      assert.equal(new Set(q.options).size, 4)
+      assert.equal(q.options.filter(option => matchesAnswer(String(option), q.result)).length, 1)
+    }
+    for (const topic of Object.keys(topics)) for (const count of [10,15,20,30]) {
+      const ids = draw(track,topic,count)
+      assert.equal(new Set(ids).size, count)
+      const actual = attemptItems({track,topic,count,ids})
+      assert.deepEqual(actual.map(q => q.id), ids)
+      if (topic === 'misto') {
+        const counts = ['matematica','portugues','historia','geografia'].map(key => actual.filter(q => q.subject === key).length)
+        assert.ok(Math.max(...counts) - Math.min(...counts) <= 1)
+      }
+    }
+  }
+})
+
+test('um erro gera uma revisão e a persistência JSON conserva o agendamento', () => {
+  const exam = { track:'enem', topic:'misto', ids:draw('enem','misto',10), count:10, finished:Date.now(), answers:{} }
+  const items = attemptItems(exam)
+  for (const q of items.slice(1)) exam.answers[q.id] = {result:String(q.result)}
+  const cards = registerErrors({},exam)
+  assert.deepEqual(Object.keys(cards), [items[0].id])
+  const card = JSON.parse(JSON.stringify(cards))[items[0].id]
+  assert.ok(+new Date(card.due) > exam.finished)
+  const next = rate(card, Rating.Good, new Date(card.due))
+  assert.ok(+next.due > +new Date(card.due))
+  assert.equal(performanceBySubject([exam])[0].topic, items[0].subject)
+  assert.equal(Object.keys(registerErrors(cards, exam)).length,1)
+})
+
+test('ciclo alterna disciplinas, respeita a prova e registra os blocos', () => {
+  const plan = {startsOn:'2026-12-14',days:[1,2,3],minutes:90,completed:{}}
+  const groups = cycleSubjects('concursos',{topics:'Direito | Legislação\nPortuguês | Regência\nDireito | Atos\nGestão | Equipes'})
+  const sessions = studyWeek(plan,'2026-12-15','2026-12-16')
+  assert.equal(sessions.length,2)
+  const first = dayBlocks(plan, sessions[0].date,groups)
+  assert.equal(first.reduce((sum,b) => sum + b.minutes,0),90)
+  assert.equal(dayBlocks(plan,sessions[1].date,groups)[0].title,'Direito · Atos')
+  const saved = updateDay(plan,sessions[0].date,first.map(b=>({...b,done:true})))
+  assert.equal(saved.completed[plan.startsOn],90)
+  assert.equal(updateDay(saved,plan.startsOn,first).completed[plan.startsOn],undefined)
+})
+
+test('período pago por assinatura, valor, vencimento e status', () => {
+  const paid = { status:'CONFIRMED',subscription:'one',value:37.90,dueDate:'2028-01-31' }
+  assert.equal(paidThrough([paid,{...paid,status:'RECEIVED'}],'one'),'2028-02-29')
+  assert.equal(paidThrough([paid],'two'),null)
+  for(const change of [{value:1},{deleted:true},{status:'PENDING'},{status:'REFUNDED'},{status:'OVERDUE'}]) {
+    assert.equal(paidThrough([{...paid,...change}],'one'),null)
+  }
+})
+
+const { localHelp } = await import('../lib/lumi.ts')
+const { contests } = await import('../lib/exam-catalog.ts')
+const { goalMet, recordedMinutes } = await import('../lib/study-plan.ts')
+const { chargeSnapshot, usageCost, reportDates, summarize } = await import('../lib/metrics.ts')
+
+test('rotina usa o maior tempo entre atividade e bloco, sem somar a mesma sessão',()=>{
+  const date='2026-12-15'
+  const plan={minutes:60,completed:{},blocks:{[date]:[{minutes:30,done:true}]}}
+  const log=[{date,minutes:50},{date,minutes:10},{date:'2026-12-10',minutes:120}]
+  assert.equal(recordedMinutes(date,plan,log),60)
+  assert.equal(goalMet(date,plan,log),true)
+  assert.equal(goalMet(date,plan,[]),false)
+})
+
+test('Lumi distingue reserva, total de edital, busca sem resultado e ajuda local',()=>{
+  const context={today:'2026-12-15',due:1,contest:contests.find(c=>c.id==='tjsp2607')}
+  assert.match(localHelp('Quantas vagas nessa área?',context).text,/reserva/)
+  assert.match(localHelp('Quais concursos estão abertos?',context).text,/SP Águas/)
+  assert.doesNotMatch(localHelp('Quais concursos estão abertos?',context).text,/TJSP/)
+  assert.match(localHelp('Concurso em 2028',context).text,/Não encontrei/)
+  assert.match(localHelp('Quais as vagas no INSS?',context).text,/Não encontrei/)
+  assert.equal(localHelp('Como mudar minha foto?',context).go,'configuracoes')
+  assert.equal(localHelp('Como funciona o simulado?',context).ask,undefined)
+  assert.equal(localHelp('Por que existe a gravidade?',context).ask,true)
+})
+
+test('painel separa cobranças, estornos concluídos e tarifas ausentes',()=>{
+  const charge=chargeSnapshot({value:37.90,status:'REFUNDED',id:'a',paymentDate:'2026-12-01',
+    refunds:[{date:'2026-12-05 10:45:00',status:'DONE',value:37.9},{date:'2026-12-02',status:'PENDING',value:37.9}]},'1','2026-12-15')
+  assert.equal(charge.cents,3790)
+  assert.deepEqual(charge.refunds,[{day:'2026-12-05',cents:3790}])
+  const s=summarize({sales:[{n:2,day:'2026-12-01',plan:'Mensal',cents:7580}],refunds:charge.refunds,ai:[{missing:1,calls:1}],started:4,converted:1})
+  assert.equal(s.balance,3790)
+  assert.equal(s.conversion,25)
+  assert.equal(s.cost,null)
+  assert.equal(usageCost(1000,2000,'2,4'),0.01)
+  assert.equal(usageCost(100,200,''),null)
+  assert.equal(usageCost(null,null,'0,0'),null)
+  assert.equal(reportDates('2026-02-31','2026-12-01','2026-12-15').invalid,true)
+  assert.equal(reportDates('2026-01-01','2026-12-10','2026-12-15').invalid,false)
+})
+
+test('concursos de 2027 usam dados do edital e separam o treino das edições anteriores', async () => {
+  const { papers } = await import('../lib/study-library.ts')
+  const { localHelp } = await import('../lib/lumi.ts')
+  const ctx = {today: '2026-12-15', due: 0}
+  const books = availableBooks(ctx.today)
+  for (const [id, date, end, count, year, board, historicalBoard, query] of [
+    ['pmes2603','2027-02-28','2027-01-07',8,2025,'Vunesp','FGV','Quantas vagas para a PM-SP?'],
+    ['seap-pe-26','2027-03-21','2027-01-04',7,2022,'Cebraspe','Cebraspe','Quantas vagas na Polícia Penal PE?'],
+  ]) {
+    const book = books.find(b => b.contest?.id === id)
+    assert.equal(book.contest.exam, date)
+    assert.equal(book.contest.registration[1], end)
+    assert.equal(book.contest.board, board)
+    assert.equal(book.preset.length, count)
+    assert.equal(chapterQuestions.filter(q => book.preset.includes(q.chapter)).length, count)
+    const paper = papers.find(p => p.contest === id && p.year === year)
+    assert.equal(paper.year, year)
+    assert.equal(paper.board, historicalBoard)
+    const topic = writingTopics('concursos',id,[])[0]
+    assert.ok(topic.label.includes(String(year)))
+    assert.ok(paper.files.some(f => topic.source.startsWith(f.url)))
+    assert.ok(chapterReferences(book,'tese').some(ref => ref.url === topic.source))
+    assert.equal(localHelp(query,ctx).source, book.contest.official)
+  }
+  for (const query of ['Vagas da PM-PR soldado?', 'PM-SP Saúde', 'Polícia Penal CE', 'PM-SP 2028']) {
+    assert.equal(localHelp(query,ctx).source, undefined)
+  }
+})
+
+test('simulado objetivo PM-SP mantém 60 questões e o gabarito ao retomar', async () => {
+  const { pmesObjective } = await import('../lib/pmes-simulation.ts')
+  const ids = pmesObjective.map(item => item.id)
+  assert.equal(ids.length, 60)
+  assert.equal(new Set(ids).size, 60)
+  const distribution = Object.groupBy(pmesObjective, item => item.subject)
+  assert.equal(distribution.portugues.length, 20)
+  assert.equal(distribution.matematica.length, 15)
+  assert.equal(distribution.historia.length + distribution.geografia.length, 15)
+  assert.equal(distribution.informatica.length, 5)
+  assert.equal(distribution.administracao.length, 5)
+  for (const question of pmesObjective) {
+    assert.equal(new Set(question.options).size, 5)
+    assert.ok(question.options.includes(question.result))
+    assert.ok(question.explanation)
+  }
+  assert.deepEqual(attemptItems({ track:'concursos', topic:'misto', count:60, ids }), pmesObjective)
+})
+
+test('cadernos completos do Enem conservam a numeração, a língua e as anulações oficiais', async () => {
+  const { enemBookletQuestions } = await import('../lib/enem-booklets.ts')
+  const english = enemBookletQuestions(2026,1,'ingles')
+  const spanish = enemBookletQuestions(2026,1,'espanhol')
+  assert.equal(english.length,90)
+  assert.equal(spanish.length,90)
+  assert.deepEqual(english.slice(0,5).map(item => item.result),['B','A','E','D','C'])
+  assert.deepEqual(spanish.slice(0,5).map(item => item.result),['A','A','C','B','D'])
+  assert.deepEqual(spanish.map(item => item.number),Array.from({length:90},(_,i) => i+1))
+  assert.deepEqual(spanish.slice(5),english.slice(5))
+  const dayTwo = enemBookletQuestions(2025,2,'ingles')
+  assert.equal(dayTwo.length,87)
+  assert.deepEqual([123,132,174].map(n => dayTwo.some(item => item.number === n)),[false,false,false])
+  assert.equal(enemBookletQuestions(2026,2,'ingles').length,89)
+  assert.deepEqual(attemptItems({track:'enem',topic:'misto',count:87,ids:dayTwo.map(item => item.id)}),dayTwo)
+})
+
+test('TJSP aplica a distribuição oficial e confere os três mínimos separadamente', async () => {
+  const { tjspObjective, tjspObjectiveThresholds } = await import('../lib/tjsp-simulation.ts')
+  const ids = tjspObjective.map(question => question.id)
+  assert.equal(ids.length, 70)
+  assert.equal(new Set(ids).size, 70)
+  const groups = Object.groupBy(tjspObjective, question => question.subject)
+  assert.deepEqual(Object.fromEntries(Object.entries(groups).map(([subject, items]) => [subject,items.length])),
+    {portugues:16,direito:30,atualidades:4,matematica:4,informatica:9,logica:7})
+  for (const question of tjspObjective) {
+    assert.equal(new Set(question.options).size, 5)
+    assert.ok(question.options.includes(question.result))
+    assert.ok(question.explanation)
+  }
+  assert.deepEqual(attemptItems({track:'concursos',topic:'misto',count:70,ids}),tjspObjective)
+  assert.deepEqual(tjspObjectiveThresholds(8,15,35),{portuguese:true,law:true,total:true})
+  assert.deepEqual(tjspObjectiveThresholds(7,14,34),{portuguese:false,law:false,total:false})
+  assert.deepEqual(tjspObjectiveThresholds(7,25,50),{portuguese:false,law:true,total:true})
+  assert.deepEqual(tjspObjectiveThresholds(16,14,50),{portuguese:true,law:false,total:true})
+  const book = availableBooks('2026-12-15').find(item => item.contest?.id === 'tjsp2607')
+  const plan = chapterPlan(true,{topics:book.topics,source:'catalog'},undefined,book.preset)
+  assert.ok(plan.coverage.every(row => row.matches.length), plan.coverage.filter(row => !row.matches.length).map(row => row.line).join(' | '))
+  assert.deepEqual(plan.ids,book.preset)
+})

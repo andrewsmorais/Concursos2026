@@ -4,7 +4,8 @@ import catalog from './catalog.module.css'
 
 type Fact = { label: string; value: ReactNode }
 
-export default function CatalogCard({ title, subtitle, status, facts, children }: {
+export default function CatalogCard({ title, subtitle, status, facts, children, logo }: {
+  logo?:string
   title: string
   subtitle: string
   status: string
@@ -15,9 +16,10 @@ export default function CatalogCard({ title, subtitle, status, facts, children }
   const dialog = useRef<HTMLDialogElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
 
+  const mark=logo && <span className={catalog.mark}><img src={logo} alt="" width={86} height={60}/></span>
   return <li className={catalog.card}>
     <div className={catalog.cardHeading}>
-      <h3>{title}</h3>
+      {mark}<h3>{title}</h3>
       <p>{subtitle}</p>
     </div>
     <p className={catalog.state}>{status}</p>
@@ -34,7 +36,7 @@ export default function CatalogCard({ title, subtitle, status, facts, children }
       onClose={() => trigger.current?.focus()}>
       <div className={catalog.detailHeader}>
         <div>
-          <h2 id={`${id}-titulo`}>{title}</h2>
+          {mark}<h2 id={`${id}-titulo`}>{title}</h2>
           <p>{subtitle}</p>
         </div>
         <button className="study-secondary" type="button" onClick={() => dialog.current?.close()}>Fechar</button>
