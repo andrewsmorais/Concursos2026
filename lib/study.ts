@@ -3,6 +3,7 @@ import { pmesArchivedQuestions, pmesObjective } from './pmes-simulation'
 import { tjspObjective } from './tjsp-simulation'
 import { additional, enemAreas, professional, pastQuestions, sciences, type ExamReference, type ExamSubject } from './exam-history'
 import { fullEnemQuestions } from './enem-booklets'
+import { contestBookletForId, contestBookletQuestions } from './contest-booklets'
 import { disciplines, textQuestions, type Discipline } from './question-bank'
 import { enemEditions } from './exam-catalog'
 
@@ -95,6 +96,7 @@ export function attemptItems(attempt: { track: Track; topic: Topic; count: numbe
   if (attempt.ids.some(id => id.startsWith('book-'))) pool.push(...chapterQuestions)
   if (attempt.track === 'concursos' && attempt.ids.some(id => id.startsWith('pmes2603-'))) pool.push(...pmesObjective,...pmesArchivedQuestions)
   if (attempt.track === 'concursos' && attempt.ids.some(id => id.startsWith('tjsp2607-v1-'))) pool.push(...tjspObjective)
+  if (attempt.track === 'concursos' && attempt.ids.some(id => id.startsWith('vunesp-caderno-'))) pool.push(...contestBookletQuestions)
   if (attempt.track === 'enem' && attempt.ids.some(id => id.startsWith('inep-'))) pool.push(...pastQuestions)
   if (attempt.track === 'enem' && attempt.ids.some(id => id.startsWith('inep-caderno-'))) pool.push(...fullEnemQuestions)
   const byId = new Map(pool.map(item => [item.id, item]))
@@ -151,6 +153,8 @@ export function attemptLabel(attempt: { topic:Topic; ids?:string[] }) {
     return `Enem ${year} · Caderno azul · Dia ${day}`
   }
   if (first?.startsWith('inep-')) return 'Provas anteriores · Enem'
+  const booklet = contestBookletForId(first)
+  if (booklet) return booklet.label
   if (first?.startsWith('book-')) return 'Treino da apostila'
   if (first?.startsWith('pmes2603-')) return 'PM-SP · Simulado objetivo'
   if (first?.startsWith('tjsp2607-v1-')) return 'TJSP · Simulado de Escrevente'

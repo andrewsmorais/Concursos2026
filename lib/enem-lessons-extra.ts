@@ -301,6 +301,71 @@ const topics: Topic[] = [
     ],
     exercise:['Uma comunidade protege a técnica de confecção de instrumentos e a ensina em oficinas. Qual aspecto está em primeiro plano?', 'A transmissão de um saber imaterial.', ['A conservação exclusiva de um prédio.','O valor de mercado dos instrumentos.','A catalogação apenas da matéria-prima.'],'O foco é transmitir o modo de fazer entre gerações.'],
   },
+  {
+    id:'enemOrganica', subject:'quimica', discipline:'Química', title:'Funções orgânicas, combustíveis e polímeros',
+    objective:'Relacionar grupos funcionais e estrutura molecular a propriedades e usos cotidianos.',
+    branches:[
+      ['Hidrocarbonetos','Carbono e hidrogênio','Hidrocarbonetos contêm somente carbono e hidrogênio. Compare cadeias saturadas, com ligações simples entre carbonos, e insaturadas, com ligações múltiplas.'],
+      ['Grupos funcionais','Hidroxila e carbonila','Em um álcool, a hidroxila está ligada a um carbono saturado. Em cetonas, a carbonila fica entre carbonos. Em ácidos carboxílicos, a carboxila reúne carbonila e hidroxila no mesmo carbono.'],
+      ['Ésteres','Estrutura e aplicações','Ésteres têm uma carbonila ligada a um oxigênio que por sua vez se liga a outro carbono. Aparecem em aromas e nos triglicerídeos dos óleos e das gorduras.'],
+      ['Isomeria','Fórmula e estrutura','Substâncias podem compartilhar a fórmula molecular e diferir na conectividade. Etanol e éter dimetílico têm fórmula C₂H₆O e grupos funcionais distintos.'],
+      ['Combustão','Oxigênio e produtos','Na combustão completa de um hidrocarboneto, os principais produtos são CO₂ e água. Com oxigênio insuficiente, podem surgir monóxido de carbono e fuligem.'],
+      ['Polímeros','Monômero e descarte','Polímeros são macromoléculas formadas a partir de unidades menores. Compare as propriedades do material, sua vida útil e as condições de recuperação ou descarte.'],
+    ],
+    exercise:['O etanol e o éter dimetílico têm a mesma fórmula molecular e pertencem a funções orgânicas diferentes. Qual fenômeno isso exemplifica?', 'Isomeria de função.', ['Neutralização.','Polimerização.','Mudança de estado físico.'],'A mesma fórmula corresponde a duas conectividades e dois grupos funcionais.'],
+  },
+  {
+    id:'enemFluidosCampo', subject:'fisica', discipline:'Física', title:'Fluidos, gravitação e indução eletromagnética',
+    objective:'Interpretar pressão, equilíbrio de corpos e fenômenos produzidos por campos.',
+    branches:[
+      ['Pressão','Força e área','Uma força de 100 N distribuída sobre 0,02 m² produz pressão média de 5.000 Pa. Diminuir a área com a mesma força aumenta a pressão.'],
+      ['Hidrostática','Profundidade e densidade','Em um líquido em repouso, a diferença de pressão é proporcional à densidade do líquido e à diferença de profundidade. Pontos à mesma profundidade têm a mesma pressão no mesmo líquido conectado.'],
+      ['Empuxo','Volume e flutuação','O módulo do empuxo corresponde ao peso do fluido deslocado. Um corpo que flutua em equilíbrio desloca uma massa de fluido igual à sua.'],
+      ['Gravitação','Massa e distância','A força gravitacional diminui com o quadrado da distância entre os centros de duas massas. Dobrar a distância reduz a força a um quarto, com as massas constantes.'],
+      ['Campo magnético','Ímãs e correntes','Uma corrente elétrica produz campo magnético. O campo de uma bobina pode variar com o número de espiras, a corrente e o material em seu interior.'],
+      ['Indução','Fluxo e variação','O movimento relativo de um ímã e uma bobina pode variar o fluxo magnético e induzir tensão. Em um circuito fechado, isso permite que circule corrente.'],
+    ],
+    exercise:['Um objeto flutua em repouso e desloca 0,6 kg de água. Qual é a massa do objeto?', '0,6 kg.', ['0,3 kg.','1,2 kg.','Depende da pressão do ar.'],'No equilíbrio, o peso do objeto iguala o empuxo, que corresponde ao peso da água deslocada.'],
+  },
+  {
+    id:'enemTrigonometria', subject:'matematica', discipline:'Matemática', title:'Trigonometria e geometria analítica',
+    objective:'Representar distâncias, inclinações e fenômenos periódicos em problemas contextualizados.',
+    branches:[
+      ['Triângulo retângulo','Oposto e adjacente','Seno usa cateto oposto sobre hipotenusa. Cosseno usa cateto adjacente sobre hipotenusa. Tangente relaciona os dois catetos.'],
+      ['Inclinação','Altura e avanço','Se a altura de uma rampa é 1 m e a projeção horizontal é 5 m, a tangente vale 0,2 e a inclinação percentual é 20%.'],
+      ['Período','Repetição e amplitude','O período é o intervalo de repetição de um ciclo. A amplitude indica o afastamento máximo do nível central em um modelo senoidal.'],
+      ['Plano cartesiano','Diferenças e distância','Entre os pontos (1,2) e (4,6), os deslocamentos horizontal e vertical são 3 e 4. A distância é 5 pelo teorema de Pitágoras.'],
+      ['Retas','Coeficiente angular e intercepto','O coeficiente angular compara a variação vertical com a horizontal. Em y = 2x + 3, y aumenta 2 quando x aumenta 1, e a reta intercepta o eixo vertical em 3.'],
+      ['Circunferência','Centro e raio','A equação (x − a)² + (y − b)² = r² descreve os pontos a distância r do centro (a,b). O quadrado na equação precisa ser desfeito para obter o raio.'],
+    ],
+    exercise:['Uma escada de 5 m encosta em uma parede a 4 m do solo. Qual é o seno do ângulo entre a escada e o chão?', '4/5.', ['3/5.','3/4.','5/4.'],'O cateto oposto mede 4 m e a hipotenusa, a escada, mede 5 m.'],
+  },
+  {
+    id:'enemConsumo', subject:'matematica', discipline:'Matemática', title:'Matemática financeira e consumo',
+    objective:'Comparar preços, descontos, planos e custos usando a base e o período corretos.',
+    branches:[
+      ['Preço unitário','Unidade e comparação','Converta embalagens para a mesma unidade. Se 750 g custam R$ 18, cada kg custa R$ 24. Compare esse valor ao preço por unidade da outra oferta.'],
+      ['Variações sucessivas','Desconto e reajuste','Dois descontos de 10% multiplicam o preço por 0,9 duas vezes. O fator final é 0,81 e o desconto acumulado é de 19%.'],
+      ['Juros simples','Capital e período','Juros simples crescem de modo linear. R$ 100 a 2% ao mês durante três meses geram R$ 6 em juros, se todas as unidades de tempo coincidirem.'],
+      ['Juros compostos','Fator e potência','Nos juros compostos, cada período atualiza o saldo. R$ 100 a 10% por dois períodos resultam em R$ 121.'],
+      ['Tarifas','Parcela fixa e variável','Em um plano de custo 20 + 3x, os R$ 20 são cobrados mesmo com consumo zero. Para comparar planos, iguale as expressões ou teste a faixa de consumo proposta.'],
+      ['Decisão','Total e condições','Compare valor total, período, frete e tarifas. A menor prestação pode corresponder ao maior custo total se o pagamento for diluído em mais parcelas.'],
+    ],
+    exercise:['Um produto de R$ 200 recebe dois descontos consecutivos de 10%. Qual é o preço final?', 'R$ 162.', ['R$ 160.','R$ 170.','R$ 180.'],'O segundo desconto incide sobre R$ 180. Multiplique 200 por 0,9².'],
+  },
+  {
+    id:'enemMidias', subject:'portugues', discipline:'Português', title:'Textos digitais, gráficos e linguagem multimodal',
+    objective:'Interpretar como texto, imagem, escala e escolhas de edição atuam juntos.',
+    branches:[
+      ['Integração','Palavra e imagem','Identifique o que cada linguagem acrescenta. Uma legenda pode restringir a interpretação de uma foto, enquanto a expressão facial pode produzir ironia sobre uma fala.'],
+      ['Gráficos','Escala e série','Compare unidade, eixos e período. Uma aparência de alta acentuada pode resultar de um eixo vertical iniciado perto do menor valor observado.'],
+      ['Infográficos','Legenda e hierarquia','Leia título, fonte e legenda antes de concluir. Uma cor ou um tamanho só representa quantidade se a escala informar essa relação.'],
+      ['Textos digitais','Hiperlink e percurso','Referências clicáveis ampliam o caminho de leitura. Identifique quem publicou, o destino do link e se a referência sustenta a afirmação.'],
+      ['Publicidade','Persuasão e público','Observe imperativos, comparações e omissões. Uma campanha pode pedir uma ação sem apresentar dados suficientes para avaliar seu resultado.'],
+      ['Edição','Recorte e contexto','Separar uma frase ou foto de seu contexto pode mudar o sentido. Conferir a fonte, a data e a publicação original ajuda a interpretar o recorte.'],
+    ],
+    exercise:['Dois gráficos mostram exatamente os mesmos valores, mas um deles começa o eixo vertical perto do menor valor. Qual efeito isso pode produzir?', 'A diferença visual entre os valores parece maior.', ['Os valores numéricos ficam maiores.','A série perde os registros originais.','O eixo horizontal muda de unidade.'],'O recorte do eixo amplia visualmente a variação relativa à altura mostrada, preservando os valores.'],
+  },
 ]
 
 export const enemExtraChapters = topics.map(item => item.id)

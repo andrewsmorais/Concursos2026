@@ -2,7 +2,7 @@ import { enemPdf } from './exam-catalog'
 import type { Question } from './study'
 
 export type EnemLanguage = 'ingles' | 'espanhol'
-export const enemYearsWithFullPapers = [2026, 2025] as const
+export const enemYearsWithFullPapers = [2026, 2025, 2024] as const
 type Booklet = {
   year: number
   day: 1 | 2
@@ -13,6 +13,8 @@ type Booklet = {
 // Chaves da aplicação regular dos cadernos azuis 1 e 7. Hífen representa item anulado
 // ou uma posição cujo gabarito depende da língua escolhida.
 const booklets: Booklet[] = [
+  { year: 2024, day: 1, answers: '-----ECBECEDDCBDEDDCECBDCBCEADBBDBDDCBEDADEEBCECEBEBCDBADDEBBABCDCAECEDADBAEABEADCEDADACBC', languages: { ingles: 'CAAAE', espanhol: 'CDDDA' } },
+  { year: 2024, day: 2, answers: 'BCEAACDEDCAAEDDDEBBDDBECCAEDBBAAACCAEE-CBBCEDABBABBADDDBBCECEADCEBCCCDBADCBEDAECADACDBCECE' },
   { year: 2025, day: 1, answers: '-----ECDCEBCECAECAEBCBCBEBABABDEBCEDABCABADDCEDECADCEEDCADBDEBBACDDECBADABBCABACEEDDBCBCEA', languages: { ingles: 'DDDEA', espanhol: 'BADDC' } },
   { year: 2025, day: 2, answers: 'DDCDCBDDCDAEAAEAECEEBDBBCCDCBBBD-BBDCEAEE-ABACBECECCADDBECBDDDACBECCDEABBADEDEABEAA-CCBEAD' },
   { year: 2026, day: 1, answers: '-----DBCABDBDABEEDBEABCDCECCEAAAADCBABABCDEDECCCDEBEDDDEAECBAADCABBAEABCDEDBEDABDEECBEACAE', languages: { ingles: 'BAEDC', espanhol: 'AACBD' } },

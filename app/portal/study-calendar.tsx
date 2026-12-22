@@ -7,7 +7,7 @@ import styles from './portal.module.css'
 const kinds = { estudo: 'Estudo', simulado: 'Simulado', redacao: 'Redação' }
 const studyDays = Object.keys(kinds) as StudyLogEntry['kind'][]
 
-export default function StudyCalendar({ plan, groups, onSave, contest, entries, onAdd, onRemove, onPlan, onOfficial }: {
+export default function StudyCalendar({ plan, groups, onSave, contest, entries, onAdd, onRemove, onPlan, onOfficial, onMaterials, onPractice, onWriting }: {
   groups: ReturnType<typeof cycleSubjects>
   onSave: (plan:StudyPlan)=>void
   plan?: StudyPlan
@@ -17,6 +17,9 @@ export default function StudyCalendar({ plan, groups, onSave, contest, entries, 
   onRemove: (id: string) => void
   onPlan: () => void
   onOfficial: () => void
+  onMaterials: () => void
+  onPractice: () => void
+  onWriting: () => void
 }) {
   const today = studyDate()
   const [date, setDate] = useState(today)
@@ -65,7 +68,12 @@ export default function StudyCalendar({ plan, groups, onSave, contest, entries, 
       <div><dt>Simulados</dt><dd>{total('simulado')}</dd></div>
       <div><dt>Redações</dt><dd>{total('redacao')}</dd></div>
     </dl>
-    <p className="study-note">Ao finalizar um simulado ou uma redação, a atividade entra aqui automaticamente. O cronômetro registra os minutos do simulado.</p>
+    <div className={styles.actions}>
+      <button type="button" className="study-secondary" onClick={onMaterials}>Abrir apostila</button>
+      <button type="button" className="study-secondary" onClick={onPractice}>Abrir simulados</button>
+      <button type="button" className="study-secondary" onClick={onWriting}>Abrir redação</button>
+    </div>
+    <p className="study-note">A agenda registra automaticamente simulados e redações finalizados e capítulos marcados como estudados. Use o cronômetro do simulado ou registre o tempo de estudo abaixo.</p>
     <details><summary>Registrar outro estudo</summary>
     <p className="study-note">Se você marcar os blocos do plano e também registrar atividades, contamos o maior dos dois totais do dia para evitar duplicação.</p>
     <form className={styles.plannerForm} onSubmit={event => {

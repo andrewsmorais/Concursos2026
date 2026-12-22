@@ -310,6 +310,51 @@ test('cadernos completos do Enem conservam a numeração, a língua e as anulaç
   assert.deepEqual([123,132,174].map(n => dayTwo.some(item => item.number === n)),[false,false,false])
   assert.equal(enemBookletQuestions(2026,2,'ingles').length,89)
   assert.deepEqual(attemptItems({track:'enem',topic:'misto',count:87,ids:dayTwo.map(item => item.id)}),dayTwo)
+  assert.deepEqual(enemBookletQuestions(2024,1,'ingles').slice(0,5).map(item => item.result),[...'CAAAE'])
+  assert.deepEqual(enemBookletQuestions(2024,1,'espanhol').slice(0,5).map(item => item.result),[...'CDDDA'])
+  const second2024 = enemBookletQuestions(2024,2,'ingles')
+  assert.equal(second2024.length,89)
+  assert.ok(!second2024.some(item => item.number === 129))
+  assert.equal(second2024.at(-1).number,180)
+})
+
+test('provas anteriores da Vunesp mantêm caderno, gabarito, disciplina e histórico', async () => {
+  const { contestBookletForId, contestBookletQuestions, contestBooklets } = await import('../lib/contest-booklets.ts')
+  const { attemptLabel } = await import('../lib/study.ts')
+  for (const [i, expected] of [[0,60],[1,70]]) {
+    const booklet = contestBooklets[i]
+    const questions = contestBookletQuestions.filter(item => contestBookletForId(item.id) === booklet)
+    const ids = questions.map(item => item.id)
+    assert.equal(questions.length,expected)
+    assert.equal(new Set(ids).size,expected)
+    assert.deepEqual(questions.map(item => item.number),Array.from({length:expected},(_,n) => n+1))
+    assert.ok(questions.every(item => item.exam.url === booklet.paper && item.exam.key === booklet.key && item.options.includes(item.result)))
+    const attempt = {track:'concursos',topic:'misto',count:expected,ids}
+    assert.equal(attemptLabel(attempt),booklet.label)
+    assert.deepEqual(attemptItems(JSON.parse(JSON.stringify(attempt))),questions)
+    assert.deepEqual(attemptItems({...attempt,track:'enem'}),[])
+    assert.equal(questions[0].result,i === 0 ? 'C' : 'A')
+    assert.equal(questions.at(-1).result,i === 0 ? 'C' : 'E')
+  }
+})
+
+test('redação de concurso aceita notas decimais e mantém a mesma origem na comparação', async () => {
+  const { compareContestEssays, parseContestAssessment } = await import('../lib/contest-writing.ts')
+  const form = new FormData()
+  form.set('source','reviewer')
+  form.set('score','19,2')
+  form.set('next-draft',' Sustentar o segundo argumento ')
+  const earlier = parseContestAssessment(form)
+  assert.deepEqual(earlier,{source:'reviewer',score:19.2,nextDraft:'Sustentar o segundo argumento'})
+  form.set('score','41')
+  assert.equal(parseContestAssessment(form),undefined)
+  form.set('score','')
+  assert.equal(parseContestAssessment(form),undefined)
+  form.set('score','0')
+  assert.equal(parseContestAssessment(form).score,0)
+  const later = {...earlier,score:26}
+  const versions = [{id:1,contestAssessment:earlier},{id:3,contestAssessment:later},{id:2,contestAssessment:{...later,source:'self'}}]
+  assert.deepEqual(compareContestEssays(versions),{current:{id:3,assessment:later},previous:{id:1,assessment:earlier}})
 })
 
 test('TJSP aplica a distribuição oficial e confere os três mínimos separadamente', async () => {

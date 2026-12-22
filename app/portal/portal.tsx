@@ -18,8 +18,12 @@ import { chapterQuestions } from '../../lib/chapter-quiz'
 import { pmesObjective } from '../../lib/pmes-simulation'
 import { tjspObjective, tjspObjectiveThresholds } from '../../lib/tjsp-simulation'
 import { enemBookletQuestions, enemYearsWithFullPapers, type EnemLanguage } from '../../lib/enem-booklets'
+import { contestBookletForId, contestBookletQuestions, contestBooklets } from '../../lib/contest-booklets'
 import type { EssayAssessment } from '../../lib/enem-writing'
 import { EnemAssessmentForm, EnemAssessmentHistory } from './enem-assessment'
+import type { ContestAssessment } from '../../lib/contest-writing'
+import { ContestAssessmentForm, ContestAssessmentHistory } from './contest-assessment'
+import { lessons } from '../../lib/visual-lessons'
 import { pastQuestions } from '../../lib/exam-history'
 import { StudyPdf } from './study-pdf'
 import type { PerformanceTopic, Topic, Track } from '../../lib/study'
@@ -69,6 +73,7 @@ type EssayVersion = {
   feedback?: Partial<Record<'NVIDIA' | 'OpenAI', string>>
   reviewed?: string[]
   assessment?: EssayAssessment
+  contestAssessment?: ContestAssessment
 }
 export type Study = {
   bookmarks?: Record<string, Place>
@@ -260,6 +265,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
   const { track } = study
   const contest = track === 'concursos' ? contests.find(item => item.id === study.contestId) : undefined
   const examFormat = contest && examFormats[contest.id]
+  const historicalContest = contestBooklets.find(item => item.contestId === contest?.id)
   const scope = preparationScope(track ?? 'enem', contest?.id)
   const editions = availableBooks(studyDate(), contest, preview)
   const focus = editions.find(e => e.scope === scope)
@@ -440,7 +446,9 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
 
   const active = reviewing ?? attempt
   const questions = active ? attemptItems(active) : []
-  const activeBooklet = active?.ids?.[0]?.startsWith('inep-caderno-') ? questions[0]?.exam : undefined
+  const isEnemBooklet = active?.ids?.[0]?.startsWith('inep-caderno-')
+  const activeContestBooklet = contestBookletForId(active?.ids?.[0])
+  const activeBooklet = isEnemBooklet || activeContestBooklet ? questions[0]?.exam : undefined
   const isTjspSimulation = active?.ids?.[0]?.startsWith('tjsp2607-v1-') ?? false
   const answered = questions.filter(item => isAnswered(active?.answers[item.id])).length
   const completed = active ? questions.filter(item => completeAnswer(active.mode, active.answers[item.id])).length : 0
@@ -530,6 +538,13 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
     }}/>
   }
 
+  function assessContestEssay(version: EssayVersion) {
+    return <ContestAssessmentForm key={version.id} assessment={version.contestAssessment} onSave={contestAssessment => {
+      setStudy(previous => ({ ...previous, essays: previous.essays.map(item =>
+        item.id === version.id ? { ...item, contestAssessment } : item) }))
+    }}/>
+  }
+
   function selfReview(version: EssayVersion) {
     const criteria = writingRubric?.criteria ?? revisionCriteria[writingChoice.track]
     const done = version.reviewed ?? []
@@ -570,7 +585,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
     url.searchParams.delete('trilha')
     if (next !== 'materiais') { setPreview(undefined); url.searchParams.delete('livro') }
     if (next !== 'redacao') { setEssayChoice(undefined); setWritingPanel(undefined) }
-    if (['agenda','plano','progresso','simulado'].includes(next)) url.searchParams.set('secao',next)
+    if (['agenda','plano','progresso','simulado','redacao'].includes(next)) url.searchParams.set('secao',next)
     if (next === 'materiais' || next === 'notas') url.searchParams.set('secao', next === 'materiais' ? 'apostila' : next)
     window.history.replaceState(null, '', url)
     setMobileMenu(false)
@@ -671,6 +686,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
           </nav>}
           {section === 'agenda' && <StudyCalendar groups={cycleSubjects(track,planSyllabus,study.profiles[scope])} onSave={savePlan} key={scope} plan={plan} contest={contest} entries={studyLog}
             onAdd={entry => addStudyLog(scope, entry)} onRemove={removeStudyLog}
+            onMaterials={() => navigate('materiais')} onPractice={() => navigate('simulado')} onWriting={() => navigate('redacao')}
             onPlan={() => navigate('plano')} onOfficial={() => navigate(track === 'enem' ? 'calendario' : 'pesquisar')} />}
           {(section === 'calendario' || Object.hasOwn(contestViews, section)) && <Agenda key={`${track}-${section}`} track={track}
             onSeeCourses={() => navigate('sisu')}
@@ -720,9 +736,14 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
               const now = Date.now()
               setStudy(prev => {
                 const reads = { ...prev.reads?.[bookScope] }
-                if (reads[id]) delete reads[id]
+                const wasRead = Boolean(reads[id])
+                if (wasRead) delete reads[id]
                 else reads[id] = now
-                return { ...prev, reads: { ...prev.reads, [bookScope]: reads } }
+                const entryId = `apostila:${id}`
+                const entries = (prev.studyLog[bookScope] ?? []).filter(item => item.id !== entryId)
+                const entry: StudyLogEntry = { id:entryId, date:studyDate(now),kind:'estudo',count:1,minutes:0,subject:lessons[id].title }
+                return { ...prev, reads: { ...prev.reads, [bookScope]: reads },
+                  studyLog: { ...prev.studyLog, [bookScope]: wasRead ? entries : [entry,...entries] } }
               })
             }} syllabus={study.syllabi[bookScope]}
             onSave={syllabus => setStudy(previous => {
@@ -820,6 +841,12 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                   <button className="study-secondary" onClick={() => navigate('redacao')}>Treinar redação</button>
                 </div>
               </div>}
+              {historicalContest && <div className={styles.sourceBox}>
+                <h3>Simular com uma prova anterior</h3>
+                <p>{historicalContest.label} · {historicalContest.answers.length} questões. Leia o PDF e registre as alternativas no portal. A correção usa o gabarito publicado para esse caderno.</p>
+                <button onClick={() => start(contestBookletQuestions.filter(item =>
+                  contestBookletForId(item.id) === historicalContest).map(item => item.id))}>Iniciar prova anterior</button>
+              </div>}
               {bookIds.length > 0 && <div className={styles.sourceBox}>
                 <h3>Treino da apostila · {focus?.title}</h3>
                 <p>Uma questão autoral para cada capítulo da sua seleção. {planSyllabus?.role}</p>
@@ -844,7 +871,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
             {active && !active.finished && <div className={styles.examLayout}>
               <div>
                 <p><strong>{attemptLabel(active)}</strong> · {completed} de {active.count} completas</p>
-                {activeBooklet && <a href={activeBooklet.url} target="_blank" rel="noreferrer">Abrir caderno azul do Inep</a>}
+                {activeBooklet && <StudyPdf title={attemptLabel(active)} source={activeBooklet.url}>Abrir caderno da prova</StudyPdf>}
                 <progress aria-label="Questões completas" value={completed} max={active.count} />
                 <div className={styles.questionIndex} role="group" aria-label="Navegar pelas questões">
                   {questions.map((item, index) => {
@@ -910,17 +937,19 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                 </div>
               })()}
               {activeBooklet && <div className={styles.sourceBox}>
-                <h3>Acertos por área</h3>
+                <h3>{isEnemBooklet ? 'Acertos por área' : 'Acertos por disciplina'}</h3>
                 <ul>{[...new Set(questions.map(item => item.subject))].map(subject => {
                   const items = questions.filter(item => item.subject === subject)
                   const hits = items.filter(item => matchesAnswer(active.answers[item.id]?.result ?? '',item.result)).length
                   return <li key={subject}>{topicLabels[subject]} · {hits} de {items.length}</li>
                 })}</ul>
                 <div className={styles.actions}>
-                  <a href={activeBooklet.url} target="_blank" rel="noreferrer">Caderno oficial</a>
-                  <a href={activeBooklet.key} target="_blank" rel="noreferrer">Gabarito do Inep</a>
+                  <StudyPdf title={attemptLabel(active)} source={activeBooklet.url}>Reabrir caderno da prova</StudyPdf>
+                  <a href={activeBooklet.key} target="_blank" rel="noreferrer">Gabarito publicado</a>
                 </div>
-                <p>A contagem de acertos deste treino não calcula a nota pelo método TRI.</p>
+                <p>{isEnemBooklet
+                  ? 'A contagem de acertos deste treino não calcula a nota pelo método TRI.'
+                  : 'O resultado corresponde a esta prova anterior. Para treinar os critérios do edital atual, use o simulado autoral.'}</p>
               </div>}
               {active.ids?.[0]?.startsWith('pmes2603-') && <div className={styles.sourceBox}>
                 <h3>Desempenho por disciplina</h3>
@@ -950,7 +979,9 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                 }}>{studyLog.some(item => item.id === `simulado:${active.started}`) ? 'Simulado registrado na agenda' : 'Registrar simulado na agenda'}</button>
               <button type="button" className="study-secondary" onClick={() => navigate('agenda')}>Ver minha agenda</button>
               {active.mode === 'written' && <p className="study-note">O total considera o resultado numérico. Confira o raciocínio comparando sua justificativa com a resolução.</p>}
-              <p>{correct < active.count ? 'Abra as questões abaixo para ver a resolução e o que treinar a seguir.' : 'Todos os resultados conferem. Revise a justificativa passo a passo para consolidar o método.'}</p>
+              <p>{activeBooklet ? 'Abra as questões para comparar suas respostas com o gabarito.'
+                : correct < active.count ? 'Abra as questões abaixo para ver a resolução e o que treinar a seguir.'
+                : 'Todos os resultados conferem. Revise a justificativa passo a passo para consolidar o método.'}</p>
               {correct < active.count && <button className="study-secondary" aria-pressed={mistakesOnly}
                 onClick={() => setMistakesOnly(!mistakesOnly)}>{mistakesOnly ? 'Mostrar todas as questões' : 'Mostrar só as questões para revisar'}</button>}
               <div className={styles.review}>
@@ -1058,11 +1089,14 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
               <button className="study-secondary" disabled={!draft.trim()} onClick={() => printWriting({ theme, text: draft, blocks })}>Imprimir redação</button>
             </div>
             {essayStatus && <p role="status">{essayStatus}</p>}
-            {checkedText && <WritingReview key={checkedText} text={checkedText} />}
+            {checkedText && finishedEssay !== draftKey && <WritingReview key={checkedText} text={checkedText} />}
             {finishedEssay === draftKey && <>
               <h3 ref={feedbackStart} tabIndex={-1}>Corrigir redação</h3>
+              {!checkedText && <button type="button" className="study-secondary" onClick={() => setCheckedText(draft)}>Revisar português</button>}
+              {checkedText && <WritingReview key={checkedText} text={checkedText} />}
               {savedVersions[0] && selfReview(savedVersions[0])}
               {writingChoice.track === 'enem' && savedVersions[0] && assessEnemEssay(savedVersions[0])}
+              {writingRubric && savedVersions[0] && assessContestEssay(savedVersions[0])}
               {savedVersions[0] && <button type="button" className="study-secondary"
                 disabled={study.studyLog[writingScope]?.some(item => item.id === `redacao:${savedVersions[0].id}`)}
                 onClick={() => addEssayToAgenda(savedVersions[0])}>
@@ -1085,11 +1119,13 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
             {savedVersions.length > 0 && <>
               <h3>Minhas versões deste tema</h3>
               {writingChoice.track === 'enem' && <EnemAssessmentHistory versions={savedVersions} />}
+              {writingRubric && <ContestAssessmentHistory versions={savedVersions} />}
               <div className={styles.review}>{savedVersions.map(version => <details key={version.id}>
                 <summary>Versão de {formatStudyDate(version.id)}{version.feedback && ' · Com correção'}</summary>
                 <NotebookText blocks={asBlocks(version.blocks ?? version.text)} />
                 {(finishedEssay !== draftKey || version.id !== savedVersions[0].id) && selfReview(version)}
                 {writingChoice.track === 'enem' && (finishedEssay !== draftKey || version.id !== savedVersions[0].id) && assessEnemEssay(version)}
+                {writingRubric && (finishedEssay !== draftKey || version.id !== savedVersions[0].id) && assessContestEssay(version)}
                 {Object.entries(version.feedback ?? {}).map(([label, text]) => <FeedbackText key={label} label={label} text={text} />)}
                 <div className={styles.actions}>
                   <button className="study-secondary" onClick={() => printWriting(version)}>Imprimir versão</button>

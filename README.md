@@ -76,6 +76,10 @@ Em **Pesquisar concursos**, abra o edital e escolha **Focar neste concurso** par
 
 Nos dois concursos, o roteiro de redação acompanha os critérios do edital. A revisão pessoal e a consulta às versões salvas funcionam sem IA. O feedback adicional é qualitativo e depende da configuração do provedor. Os simulados autorais não reproduzem a prova futura.
 
+**Simulados de acervo** — o Enem oferece os cadernos azuis dos dois dias de 2024, 2025 e 2026. Em PM-SP e TJSP, o botão **Iniciar prova anterior** usa o caderno 001 de setembro de 2026 e dezembro de 2025, respectivamente. A correção usa o gabarito publicado de cada caderno. Use o simulado autoral para ver os critérios do edital atual.
+
+**Agenda e redação** — a agenda abre a apostila, o simulado e a redação do foco atual. Além dos simulados e redações finalizados, capítulos marcados como estudados aparecem como atividades. Em PM-SP e TJSP, a tela de redação registra a avaliação inserida pelo aluno de 0 a 40, com origem, observação para reescrita e comparação entre versões do mesmo tema.
+
 Para ampliar o acervo, atualize o calendário em `lib/exam-catalog.ts`, a seleção por cargo e os documentos em `lib/study-library.ts`, as lições em `lib/visual-lessons.ts` e os ícones em `app/portal/mind-map.tsx`. Registre o exercício autoral em `lib/chapter-quiz.ts`. Mantenha os IDs de capítulos, questões e propostas já publicados para preservar as tentativas e as anotações. Use um novo ID para alterações incompatíveis.
 
 O treino de questões oficiais abre a página do caderno azul no leitor do portal. Os vínculos de ano, aplicação, caderno, língua, página e gabarito ficam em `lib/exam-history.ts`. Confira cada item contra seu gabarito, inclusive anulações. As propostas de escrita ficam em `lib/writing-topics.ts`. Rode `npm test` e `npm run build` antes de publicar.
