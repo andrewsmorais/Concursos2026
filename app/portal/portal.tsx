@@ -48,7 +48,7 @@ import type { ProfileChoice } from './study-setup'
 import Sisu from './sisu'
 import WritingTopicPicker from './writing-topic-picker'
 import type { WritingChoice } from './writing-topic-picker'
-import { tjspWritingCriteria, writingTopics } from '../../lib/writing-topics'
+import { vunespWriting, writingTopics } from '../../lib/writing-topics'
 import { portalLanguages, portalText } from './portal-language'
 import type { PortalLanguage } from './portal-language'
 import { signOut } from '../entrar/actions'
@@ -450,6 +450,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
     track: track ?? 'enem', contestId: contest?.id ?? '', year: '', topicId: writingTopics(track ?? 'enem',contest?.id ?? '',[])[0].id,
   })
   const writingScope = preparationScope(writingChoice.track, writingChoice.contestId || undefined)
+  const writingRubric = writingChoice.track === 'concursos' ? vunespWriting(writingChoice.contestId) : undefined
   const essayTopics = writingTopics(writingChoice.track, writingChoice.contestId, study.customEssayThemes[writingScope] ?? [])
   const selectedTopic = essayTopics.find(item => item.id === writingChoice.topicId)
   const theme = selectedTopic?.title ?? ''
@@ -530,14 +531,13 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
   }
 
   function selfReview(version: EssayVersion) {
-    const isTjsp = writingChoice.track === 'concursos' && writingChoice.contestId === 'tjsp2607'
-    const criteria = isTjsp ? tjspWritingCriteria : revisionCriteria[writingChoice.track]
+    const criteria = writingRubric?.criteria ?? revisionCriteria[writingChoice.track]
     const done = version.reviewed ?? []
     return <details className={styles.exitNotice}>
       <summary>Minha revisão · {criteria.filter(([title]) => done.includes(title)).length} de {criteria.length} itens</summary>
       <p className="study-note">{writingChoice.track === 'enem'
         ? <>Revise o texto pelas cinco competências do Enem. <a href={essayGuide} target="_blank" rel="noopener noreferrer">Cartilha do Inep</a></>
-        : isTjsp ? 'Revise tema, estrutura, linguagem e coesão com base no edital do TJSP.'
+        : writingRubric ? writingRubric.format
           : 'Use este roteiro geral com o enunciado e os critérios do edital da sua banca.'}</p>
       {criteria.map(([title, question]) => <label key={title} className={styles.reviewCheck}>
         <input type="checkbox" checked={done.includes(title)} onChange={event => {
@@ -928,7 +928,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                   {[
                     {label:'Português', subjects:['portugues']},
                     {label:'Matemática', subjects:['matematica']},
-                    {label:'Conhecimentos Gerais', subjects:['historia','geografia']},
+                    {label:'Conhecimentos Gerais', subjects:['historia','geografia','atualidades']},
                     {label:'Informática', subjects:['informatica']},
                     {label:'Administração Pública', subjects:['administracao']},
                   ].map(({ label, subjects }) => {
@@ -1017,10 +1017,13 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
               </button>)}
             </div>}
             {writingPanel === 'guide' && <div className={styles.writingPanel}>
-              <ol>{writingGuide[writingChoice.track].map(step => <li key={step}>{step}</li>)}</ol>
+              {writingRubric && <p>{writingRubric.format}</p>}
+              <ol>{writingRubric ? writingRubric.criteria.map(([title, question]) => <li key={title}><strong>{title}</strong> {question}</li>)
+                : writingGuide[writingChoice.track].map(step => <li key={step}>{step}</li>)}</ol>
             </div>}
             <div className={styles.prompt}>
-              <span>{tracks[writingChoice.track]} · {selectedTopic?.year ?? (selectedTopic?.source ? selectedTopic.label : selectedTopic?.id.startsWith('custom:') ? 'Tema personalizado' : 'Treino')}</span>
+              <span>{selectedTopic?.source && writingChoice.track === 'concursos' ? selectedTopic.label
+                : `${tracks[writingChoice.track]} · ${selectedTopic?.year ?? (selectedTopic?.id.startsWith('custom:') ? 'Tema personalizado' : 'Treino')}`}</span>
               <h2 id="study-heading">{theme || 'Escolha outro tema para escrever'}</h2>
               <div className={styles.actions}>
                 {selectedTopic?.source && (selectedTopic.source.includes('www.vunesp.com.br')

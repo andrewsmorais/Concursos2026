@@ -48,7 +48,7 @@ export default function WritingTopicPicker({ choice, topics, selected, onChange,
       onChange={event => onChange({ ...choice, topicId: event.target.value })}>
       {visible.length === 0 && <option value="">Proposta oficial ainda indisponível</option>}
       {contest && !choice.year && visible.some(item => item.source)
-        ? <><optgroup label="Questões discursivas da banca">{visible.filter(item => item.source).map(item =>
+        ? <><optgroup label="Propostas de provas anteriores">{visible.filter(item => item.source).map(item =>
           <option key={item.id} value={item.id}>{item.label} · {item.title}</option>)}</optgroup>
         <optgroup label="Temas de treino">{visible.filter(item => !item.source).map(item =>
           <option key={item.id} value={item.id}>{item.label}</option>)}</optgroup></>
@@ -58,7 +58,7 @@ export default function WritingTopicPicker({ choice, topics, selected, onChange,
     {contest && choice.contestId && choice.contestId !== 'ipa-sp-2026' && !topics.some(item => item.source) &&
       <p className="study-note">Ainda não cadastramos propostas oficiais deste concurso. Você pode treinar com os temas gerais ou escrever sobre um tema seu.</p>}
     {contest && choice.contestId === 'pmes2603' && <p className="study-note">
-      A Vunesp pede um texto dissertativo-argumentativo de até 30 linhas. O tema de 2025 é da FGV e serve para treino.
+      A Vunesp pede um texto dissertativo-argumentativo de até 30 linhas. Treine com a proposta Vunesp de 2026 ou com os temas autorais. A proposta de 2025 é de uma seleção anterior da FGV.
     </p>}
     {contest && choice.contestId === 'seap-pe-26' && <p className="study-note">
       O edital pede uma dissertação de atualidades de até 30 linhas. O exemplo de 2022 resume os critérios da banca naquela edição.

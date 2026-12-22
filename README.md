@@ -67,6 +67,15 @@ Em **Apostila digital**, o seletor de livro abre uma consulta temporária. **Usa
 
 O acervo é uma seleção editorial de revisão e tem cobertura parcial. No Enem, confira o [índice de editais do Inep](https://www.gov.br/inep/pt-br/centrais-de-conteudo/legislacao/enem/), a matriz e os cadernos oficiais. Em concursos, confira o cargo, o edital e as retificações na banca. Se o aluno informar outro programa, os tópicos que não tiverem correspondência são identificados. A amostra do TJSP usa o [edital de 2026](https://documento.vunesp.com.br/documento/stream/NzkyMDQ1Nw==#page=61) e indica o [acervo de 2025](https://www.vunesp.com.br/TJSP2503) separadamente.
 
+### PM-SP e TJSP
+
+Em **Pesquisar concursos**, abra o edital e escolha **Focar neste concurso** para vincular o plano, a agenda e o histórico. Os capítulos de revisão, exercícios e mapas podem ser lidos no portal ou baixados em A4.
+
+- **PM-SP Aluno-Soldado.** 19 capítulos e um simulado autoral de 60 questões, com correção por disciplina. O acervo inclui a prova Vunesp de setembro de 2026, seu gabarito definitivo e a prova FGV de 2025. Em **Redação**, a proposta anterior da Vunesp vem com roteiro de leitura e há dois temas autorais guiados. [Edital e comunicados](https://www.vunesp.com.br/PMES2603)
+- **TJSP Escrevente do Interior.** 20 capítulos e um simulado autoral de 70 questões, com os três mínimos da objetiva indicados separadamente. O acervo inclui links para provas anteriores e o caderno e gabarito de 2025. Em **Redação**, há a proposta anterior e três temas autorais guiados. [Edital e comunicados](https://www.vunesp.com.br/TJSP2607)
+
+Nos dois concursos, o roteiro de redação acompanha os critérios do edital. A revisão pessoal e a consulta às versões salvas funcionam sem IA. O feedback adicional é qualitativo e depende da configuração do provedor. Os simulados autorais não reproduzem a prova futura.
+
 Para ampliar o acervo, atualize o calendário em `lib/exam-catalog.ts`, a seleção por cargo e os documentos em `lib/study-library.ts`, as lições em `lib/visual-lessons.ts` e os ícones em `app/portal/mind-map.tsx`. Registre o exercício autoral em `lib/chapter-quiz.ts`. Mantenha os IDs de capítulos, questões e propostas já publicados para preservar as tentativas e as anotações. Use um novo ID para alterações incompatíveis.
 
 O treino de questões oficiais abre a página do caderno azul no leitor do portal. Os vínculos de ano, aplicação, caderno, língua, página e gabarito ficam em `lib/exam-history.ts`. Confira cada item contra seu gabarito, inclusive anulações. As propostas de escrita ficam em `lib/writing-topics.ts`. Rode `npm test` e `npm run build` antes de publicar.

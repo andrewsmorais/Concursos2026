@@ -32,6 +32,62 @@ function lesson(data: LessonData): Lesson {
 }
 
 export const tjspLessons = {
+  tjRecursosCiveis: lesson({
+    subject:'Direito', title:'Recursos e impugnações cíveis', focus:'CPC · arts. 994 a 1.026',
+    intro:'Comece pela espécie de decisão. Em seguida verifique a finalidade do recurso, o prazo e os efeitos.',
+    branches:[
+      ['Mapa dos recursos',['Art. 994','Tipos'],'Leia o rol do art. 994 para identificar recursos como apelação, agravos e embargos de declaração. A existência de um recurso na lista não significa que ele caiba em qualquer hipótese.'],
+      ['Apelação',['Sentença','Devolução'],'A apelação é o recurso ordinariamente cabível contra sentença. Confira a extensão devolvida ao tribunal e as hipóteses legais que excepcionam o efeito suspensivo.'],
+      ['Agravo de instrumento',['Interlocutória','Art. 1.015'],'Confira as hipóteses do art. 1.015 e seu parágrafo único. Questões da fase de conhecimento não agraváveis de imediato podem ser retomadas na apelação ou nas contrarrazões conforme o CPC.'],
+      ['Agravo interno',['Relator','Colegiado'],'O agravo interno leva ao colegiado a impugnação contra decisão do relator. Leia a exigência de impugnação específica dos fundamentos.'],
+      ['Embargos',['Omissão','Contradição','Obscuridade'],'Embargos de declaração visam integrar ou esclarecer a decisão e podem corrigir erro material. No CPC, o prazo é de cinco dias e a oposição interrompe o prazo para interposição de recurso.'],
+      ['Checklist',['Prazo','Efeito','Preparo'],'Organize uma ficha para cada meio de impugnação com ato recorrido, órgão julgador, prazo, efeitos e preparo. Confira as exceções no dispositivo ao resolver um caso.'],
+    ],
+    exercise:['Que recurso do CPC cabe para suprir uma omissão em decisão judicial?','Embargos de declaração. A omissão é hipótese prevista no art. 1.022 do CPC.'],
+    source:tjspLegislation.cpc,
+  }),
+  tjRitosPenais: lesson({
+    subject:'Direito', title:'Ritos, sentença e recursos penais', focus:'CPP · procedimento e recursos do Anexo VIII',
+    intro:'Separe os atos que iniciam o procedimento, os atos de instrução e os meios de impugnação.',
+    branches:[
+      ['Resposta à acusação',['Citação','Defesa'],'No procedimento comum, distinga rejeição da acusação, recebimento e citação para resposta escrita. Revise os arts. 395 a 397 e as hipóteses de absolvição sumária.'],
+      ['Instrução',['Audiência','Interrogatório'],'No rito ordinário, estude a ordem dos atos do art. 400. Separe produção de prova, interrogatório e alegações finais, e compare com o procedimento sumário.'],
+      ['Júri',['Pronúncia','Mérito'],'A pronúncia é decisão da primeira fase que admite a acusação para julgamento pelo Júri nos termos legais. Compare-a com impronúncia, absolvição sumária e desclassificação.'],
+      ['Recurso em sentido estrito',['Art. 581','Hipóteses'],'Localize no rol do CPP as decisões recorríveis, entre elas a pronúncia. Confirme prazo e processamento no texto legal para a hipótese concreta.'],
+      ['Apelação',['Sentença','Júri'],'Estude as hipóteses do art. 593. Nos recursos contra decisões do Júri, identifique o fundamento trazido no inciso III e o resultado que o tribunal pode determinar.'],
+      ['Revisão criminal',['Condenação','Art. 621'],'Revise as hipóteses de revisão de processos findos, como descoberta posterior de novas provas de inocência. Mantenha a revisão distinta dos recursos ordinários.'],
+    ],
+    exercise:['Qual recurso é indicado pelo art. 581 do CPP contra a decisão de pronúncia?','Recurso em sentido estrito, conforme o inciso IV.'],
+    source:tjspLegislation.cpp,
+  }),
+  tjFluxoCartorio: lesson({
+    subject:'Direito', title:'Rotina judicial e Normas da Corregedoria', focus:'Tomo I · capítulos II, III e XI',
+    intro:'Estude o texto compilado para ligar a norma à tarefa do ofício judicial e ao responsável por cada registro.',
+    branches:[
+      ['Função correcional',['Fiscalização','Responsável'],'Separe fiscalização da unidade, correção de falhas e registro das providências. Consulte o Capítulo II e anote quem exerce a função e a forma de documentar a atividade.'],
+      ['Ofícios de Justiça',['Atendimento','Registros'],'Use o Capítulo III para relacionar tarefas da unidade a livros, controles e registros. Questões de prova podem trocar o responsável ou o documento exigido.'],
+      ['Atos no processo',['Juntada','Conclusão','Certidão'],'Associe cada ato a seu efeito no fluxo. A certidão documenta um fato, a juntada integra documento aos autos e a conclusão disponibiliza o processo para apreciação judicial.'],
+      ['Controle da unidade',['Prazos','Rastreabilidade'],'Distinga receber, registrar, cumprir e certificar uma providência. No treino, associe cada etapa ao registro que permite comprovar sua execução.'],
+      ['Autos eletrônicos',['Capítulo XI','Consulta'],'Releia no capítulo de processo eletrônico os assuntos do edital e compare o registro eletrônico ao ato praticado no processo. Confira autenticidade, acesso e registro de eventos.'],
+      ['Consulta por caso',['Norma','Artigo','Exceção'],'Faça fichas com procedimento, responsável, condição e exceção. Use o índice oficial compilado para conferir a redação vigente dos capítulos exigidos.'],
+    ],
+    exercise:['Qual ato documenta nos autos um fato constatado pela unidade judicial?','A certidão. Ela registra a ocorrência ou o cumprimento do ato nos autos.'],
+    source:tjspLegislation.corregedoria,
+  }),
+  tjTrabalhoDigital: lesson({
+    subject:'Direito', title:'Teletrabalho e governança do eproc', focus:'Resoluções TJSP 850/2021 e 963/2025',
+    intro:'Use as duas resoluções para distinguir regras de trabalho da unidade e regras do sistema de processo judicial.',
+    branches:[
+      ['Teletrabalho',['850/2021','Atividades'],'Leia a definição, os requisitos para adesão e as hipóteses de cessação. Separe o conceito do regime de autorização e das tarefas atribuídas ao servidor.'],
+      ['Plano de trabalho',['Metas','Acompanhamento'],'Compare deveres do gestor e do participante. Associe metas, acompanhamento de resultados e disponibilidade funcional às condições definidas na resolução.'],
+      ['Serviço presencial',['Atendimento','Continuidade'],'Confira os limites por unidade e as hipóteses excepcionais na versão consolidada. A organização do teletrabalho deve preservar o atendimento e as atividades que exigem presença.'],
+      ['eproc',['963/2025','Governança'],'Identifique a norma específica para governança e utilização do eproc. Estude como a aderência à versão nacional orienta a manutenção do módulo base.'],
+      ['Tramitação',['Perfis','Registro de eventos'],'Compare procedimentos de consulta, registro e encaminhamento em meio eletrônico. Diferencie acesso ao conteúdo do processo de permissão para movimentá-lo.'],
+      ['Fontes',['Normas','Vigência'],'Ao revisar uma regra, localize a resolução, o artigo e suas alterações. Distinga a norma interna de uma instrução operacional que descreve telas.'],
+    ],
+    exercise:['Qual resolução disciplina a governança e a utilização do eproc no TJSP?','A Resolução 963/2025. A Resolução 850/2021 trata do teletrabalho.'],
+    source:tjspLegislation.eproc,
+  }),
   tjGramatica: lesson({
     subject:'Português', title:'Gramática e vocabulário em contexto', focus:'Anexo VIII · Bloco I',
     intro:'Use frases completas para testar sentido, concordância e regência. A reescrita precisa preservar a mensagem e a correção.',

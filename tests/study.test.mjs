@@ -86,7 +86,7 @@ test('Enem inclui propostas guiadas e mantém os temas históricos e personaliza
   assert.deepEqual(topics.filter(topic => topic.source).map(topic => topic.id),['2','3','4'])
   assert.equal(topics.filter(topic => topic.guide?.length === 3).length,3)
   assert.equal(topics.at(-1).id,'custom:Meu tema')
-  assert.ok(writingTopics('concursos','tjsp2607',[]).every(topic => !topic.guide))
+  assert.ok(writingTopics('concursos','seap-pe-26',[]).every(topic => !topic.guide))
 })
 
 test('pontuação do Enem aceita zero e compara somente versões da mesma origem', async () => {
@@ -233,7 +233,7 @@ test('concursos de 2027 usam dados do edital e separam o treino das edições an
   const ctx = {today: '2026-12-15', due: 0}
   const books = availableBooks(ctx.today)
   for (const [id, date, end, count, year, board, historicalBoard, query] of [
-    ['pmes2603','2027-02-28','2027-01-07',8,2025,'Vunesp','FGV','Quantas vagas para a PM-SP?'],
+    ['pmes2603','2027-02-28','2027-01-07',19,2026,'Vunesp','Vunesp','Quantas vagas para a PM-SP?'],
     ['seap-pe-26','2027-03-21','2027-01-04',7,2022,'Cebraspe','Cebraspe','Quantas vagas na Polícia Penal PE?'],
   ]) {
     const book = books.find(b => b.contest?.id === id)
@@ -257,14 +257,15 @@ test('concursos de 2027 usam dados do edital e separam o treino das edições an
 })
 
 test('simulado objetivo PM-SP mantém 60 questões e o gabarito ao retomar', async () => {
-  const { pmesObjective } = await import('../lib/pmes-simulation.ts')
+  const { pmesArchivedQuestions, pmesObjective } = await import('../lib/pmes-simulation.ts')
   const ids = pmesObjective.map(item => item.id)
   assert.equal(ids.length, 60)
   assert.equal(new Set(ids).size, 60)
   const distribution = Object.groupBy(pmesObjective, item => item.subject)
   assert.equal(distribution.portugues.length, 20)
   assert.equal(distribution.matematica.length, 15)
-  assert.equal(distribution.historia.length + distribution.geografia.length, 15)
+  assert.equal(distribution.historia.length + distribution.geografia.length + distribution.atualidades.length, 15)
+  assert.equal(distribution.atualidades.length, 3)
   assert.equal(distribution.informatica.length, 5)
   assert.equal(distribution.administracao.length, 5)
   for (const question of pmesObjective) {
@@ -273,6 +274,25 @@ test('simulado objetivo PM-SP mantém 60 questões e o gabarito ao retomar', asy
     assert.ok(question.explanation)
   }
   assert.deepEqual(attemptItems({ track:'concursos', topic:'misto', count:60, ids }), pmesObjective)
+  const prior = pmesArchivedQuestions[0]
+  assert.deepEqual(attemptItems({ track:'concursos', topic:'misto', count:1, ids:[prior.id] }), [prior])
+  const book = availableBooks('2026-12-15').find(item => item.contest?.id === 'pmes2603')
+  const plan = chapterPlan(true,{topics:book.topics,source:'catalog'},undefined,book.preset)
+  assert.ok(plan.coverage.every(row => row.matches.length), plan.coverage.filter(row => !row.matches.length).map(row => row.line).join(' | '))
+  assert.deepEqual(new Set(plan.selected),new Set(book.preset))
+})
+
+test('redação Vunesp tem propostas guiadas e rubrica vinculadas ao cargo', async () => {
+  const { vunespWriting } = await import('../lib/writing-topics.ts')
+  for (const id of ['pmes2603','tjsp2607']) {
+    const topics = writingTopics('concursos',id,['Tema pessoal'])
+    assert.ok(topics[0].source)
+    assert.equal(topics.filter(topic => topic.guide).length,3)
+    assert.equal(topics.at(-1).id,'custom:Tema pessoal')
+    assert.equal(vunespWriting(id).criteria.length,4)
+  }
+  assert.match(vunespWriting('pmes2603').format,/30 linhas/)
+  assert.equal(vunespWriting('seap-pe-26'),undefined)
 })
 
 test('cadernos completos do Enem conservam a numeração, a língua e as anulações oficiais', async () => {

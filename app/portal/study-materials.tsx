@@ -150,6 +150,8 @@ export default function StudyMaterials({ active, onFocus, edition, editions, pla
         <h3>Programa de referência</h3>
         <p>{contest?.id === 'tjsp2607'
           ? 'A apostila traz revisão dos blocos do Anexo VIII. Use os links dos capítulos para ler na íntegra os artigos e as normas que o edital enumera.'
+          : contest?.id === 'pmes2603'
+          ? 'A apostila organiza o Anexo B em capítulos de revisão, com roteiro de redação e links das normas. Confira na fonte o conteúdo de cada disciplina e as retificações.'
           : 'Seleção de apoio para revisão. A cobertura do programa é parcial.'} <a href={edition.source.url} target="_blank" rel="noreferrer">{edition.source.label}</a></p>
         {!isContestTrack && <p><a target="_blank" rel="noreferrer" href={enemNotice.url}>{enemNotice.label}</a> · Edital de 2027 ainda não confirmado neste acervo.</p>}
         {edition.topics && !syllabus?.topics && <ul>{studySubjects(edition.topics).map(line => <li key={line}>{line}</li>)}</ul>}

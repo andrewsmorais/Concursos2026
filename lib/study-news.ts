@@ -9,6 +9,14 @@ type StudyNotice = {
 
 export const studyNotices: StudyNotice[] = [
   {
+    id: 'pmes2603-prazo-pcd',
+    published: '2026-11-27',
+    contestId: 'pmes2603',
+    title: 'PM-SP · Prazo prorrogado e reserva para PcD',
+    summary: 'O Comunicado DP-34/321/26 estende as inscrições até 7 de janeiro de 2027 e prevê reserva de 5% para pessoas com deficiência. Confira o comunicado e as orientações na Vunesp.',
+    source: 'https://doe.sp.gov.br/executivo/secretaria-da-seguranca-publica/comunicado-n-dp-34-321-26-20261126133616191662315606',
+  },
+  {
     id: 'tjsp2607-retificacao',
     published: '2026-11-23',
     contestId: 'tjsp2607',

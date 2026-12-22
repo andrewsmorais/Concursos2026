@@ -4,6 +4,11 @@ export const pmesp2025 = {
   key: 'https://conhecimento.fgv.br/sites/default/files/concursos/doeco-04.321.25-gabarito-definitivo-ed.3.321.24.pdf',
   archive: 'https://conhecimento.fgv.br/concursos/pmespsoldado25',
 }
+export const pmesp2026 = {
+  archive: 'https://www.vunesp.com.br/PMES2601',
+  paper: 'https://lucasmpc.com.br/correcao-pmsp-2026/download/prova-pmsp-2026-aluno-soldado.pdf',
+  key: 'https://doe.sp.gov.br/executivo/secretaria-da-seguranca-publica/comunicado-n-dp-031-321-26-20261009133616191662194492',
+}
 export const seresPe2022 = {
   writingKey: 'https://cdn.cebraspe.org.br/concursos/seres_pe_21/arquivos/seres_pe_21_padro_de_resposta_definitivo.pdf',
   archive: 'https://www.cebraspe.org.br/concursos/SERES_PE_21',

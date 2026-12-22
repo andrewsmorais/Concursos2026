@@ -88,8 +88,7 @@ function section(subject: Question['subject'], items: Item[]): Question[] {
   })
 }
 
-// Preserve order and IDs of this version when creating later editions.
-export const pmesObjective = [
+const firstEdition = [
   ...section('portugues', portuguese),
   ...section('matematica', mathematics),
   ...section('historia', history),
@@ -97,3 +96,71 @@ export const pmesObjective = [
   ...section('informatica', computing),
   ...section('administracao', administration),
 ]
+
+const updates: Record<string, {subject: Question['subject']; item: Item}> = {
+  'historia-4': {subject:'atualidades',item:[
+    'Qual grupo de cargos foi disputado nas eleições gerais brasileiras de 2026?',
+    'Presidente, governadores, senadores e deputados.',
+    ['Prefeitos e vereadores.','Governadores e vereadores.','Prefeitos, senadores e deputados.','Somente presidente e governadores.'],
+    'O calendário do TSE abrangeu eleições presidenciais, estaduais e legislativas, com primeiro turno em 4 de outubro. Prefeitos e vereadores são eleitos no pleito municipal.',
+  ]},
+  'geografia-6': {subject:'atualidades',item:[
+    'Quais países receberam a Copa do Mundo masculina da FIFA em 2026?',
+    'Canadá, México e Estados Unidos',
+    ['Argentina, Chile e Uruguai','Espanha, Portugal e Marrocos','Alemanha, França e Itália','Japão, China e Coreia do Sul'],
+    'A FIFA definiu três sedes norte-americanas para a edição de 2026.',
+  ]},
+  'geografia-7': {subject:'atualidades',item:[
+    'A conferência COP31, realizada em Antalya em novembro de 2026, diz respeito a qual tema?',
+    'Mudança do clima e cooperação internacional',
+    ['Padronização do comércio marítimo','Controle internacional do tráfego aéreo','Regulação dos torneios esportivos','Distribuição de frequências de radiodifusão'],
+    'A COP31 é a 31ª Conferência das Partes da Convenção-Quadro das Nações Unidas sobre Mudança do Clima.',
+  ]},
+  'informatica-4': {subject:'informatica',item:[
+    'No Google Workspace, qual ferramenta permite coletar respostas a um questionário e vinculá-las a uma planilha?',
+    'Google Formulários',
+    ['Google Meet','Google Agenda','Google Apresentações','Google Chat'],
+    'O Formulários cria o questionário e pode encaminhar as respostas para o Planilhas.',
+  ]},
+  'informatica-5': {subject:'informatica',item:[
+    'No Microsoft Teams, qual recurso é adequado para uma conversa escrita com um grupo definido de colegas?',
+    'Chat em grupo',
+    ['Área de transferência do Windows','Caixa de texto do PowerPoint','Guia de impressão do Word','Gerenciador de nomes do Excel'],
+    'O chat em grupo reúne os destinatários em uma conversa dentro do Teams.',
+  ]},
+  'administracao-2': {subject:'administracao',item:[
+    'Segundo a Constituição Federal, qual situação admite voto facultativo?',
+    'A de uma pessoa de 17 anos.',
+    ['A de toda pessoa entre 18 e 70 anos.','A de toda pessoa que mora na capital.','A de todo servidor público.','A de toda pessoa com ensino superior.'],
+    'O art. 14 prevê voto facultativo, entre outros casos, para maiores de 16 e menores de 18 anos.',
+  ]},
+  'administracao-3': {subject:'administracao',item:[
+    'Qual princípio consta expressamente na Constituição paulista ao lado da finalidade e do interesse público?',
+    'Motivação',
+    ['Sigilo indiscriminado','Hierarquia eleitoral','Reserva de mercado','Pessoalidade'],
+    'O art. 111 da Constituição paulista enumera motivação, finalidade e interesse público, entre outros princípios.',
+  ]},
+  'administracao-4': {subject:'administracao',item:[
+    'Ao solicitar informação de interesse público, o cidadão precisa justificar o motivo do pedido?',
+    'Não. A Lei de Acesso à Informação veda exigir os motivos.',
+    ['Sim, sempre por escrito.','Sim, apenas para pedidos eletrônicos.','Sim, se não for servidor público.','Sim, quando o pedido for dirigido a órgão estadual.'],
+    'O art. 10, § 3º, da LAI veda exigências relativas aos motivos determinantes da solicitação.',
+  ]},
+  'administracao-5': {subject:'administracao',item:[
+    'Qual ato regulamenta a Lei de Acesso à Informação no âmbito da Administração Pública estadual paulista?',
+    'Decreto estadual 68.155/2023',
+    ['Código de Processo Civil','Lei dos Juizados Especiais','Lei Brasileira de Inclusão','Estatuto da Cidade'],
+    'O Decreto 68.155/2023 dispõe sobre os procedimentos de acesso a informações nos órgãos e entidades estaduais.',
+  ]},
+}
+
+// Retain replaced questions so saved attempts and error reviews resolve their original IDs.
+export const pmesArchivedQuestions = firstEdition.filter(question => updates[question.id.slice('pmes2603-v1-'.length)])
+export const pmesObjective = firstEdition.map((question, index): Question => {
+  const update = updates[question.id.slice('pmes2603-v1-'.length)]
+  if (!update) return question
+  const [prompt,result,distractors,explanation] = update.item
+  const options = [...distractors]
+  options.splice(index % 5,0,result)
+  return { ...question, id:question.id.replace('-v1-','-v2-'), subject:update.subject, prompt,result,options,explanation }
+})

@@ -1,5 +1,5 @@
 import { chapterQuestions } from './chapter-quiz'
-import { pmesObjective } from './pmes-simulation'
+import { pmesArchivedQuestions, pmesObjective } from './pmes-simulation'
 import { tjspObjective } from './tjsp-simulation'
 import { additional, enemAreas, professional, pastQuestions, sciences, type ExamReference, type ExamSubject } from './exam-history'
 import { fullEnemQuestions } from './enem-booklets'
@@ -93,7 +93,7 @@ export function attemptItems(attempt: { track: Track; topic: Topic; count: numbe
   const pool = makeQuestions(attempt.track, attempt.topic)
   if (!attempt.ids) return pool.slice(0, attempt.count)
   if (attempt.ids.some(id => id.startsWith('book-'))) pool.push(...chapterQuestions)
-  if (attempt.track === 'concursos' && attempt.ids.some(id => id.startsWith('pmes2603-'))) pool.push(...pmesObjective)
+  if (attempt.track === 'concursos' && attempt.ids.some(id => id.startsWith('pmes2603-'))) pool.push(...pmesObjective,...pmesArchivedQuestions)
   if (attempt.track === 'concursos' && attempt.ids.some(id => id.startsWith('tjsp2607-v1-'))) pool.push(...tjspObjective)
   if (attempt.track === 'enem' && attempt.ids.some(id => id.startsWith('inep-'))) pool.push(...pastQuestions)
   if (attempt.track === 'enem' && attempt.ids.some(id => id.startsWith('inep-caderno-'))) pool.push(...fullEnemQuestions)

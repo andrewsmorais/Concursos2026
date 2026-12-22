@@ -40,12 +40,12 @@ export type Contest = {
 export const examFormats: Record<string, { objective: string; writing: string; source: string }> = {
   tjsp2607: {
     objective: '70 questões de cinco alternativas. Português (16), Direito (30), Atualidades (4), Matemática (4), Informática (9) e Raciocínio Lógico (7).',
-    writing: 'A objetiva e a redação dissertativo-argumentativa são aplicadas juntas, em até 5 horas. Na objetiva, o edital exige ao menos 8 acertos em Português, 15 em Direito e 35 no total.',
+    writing: 'A objetiva e a redação dissertativo-argumentativa são aplicadas juntas, em até 5 horas. Na objetiva, o edital exige ao menos 8 acertos em Português, 15 em Direito e 35 no total. A redação é eliminatória e vale até 40 pontos. Confira os mínimos e as condições da sua modalidade no edital.',
     source: 'https://www.vunesp.com.br/TJSP2607',
   },
   pmes2603: {
     objective: '60 questões de cinco alternativas. Português (20), Matemática (15), Conhecimentos Gerais (15), Informática (5) e Administração Pública (5).',
-    writing: 'A redação dissertativo-argumentativa tem até 30 linhas. O tempo total para a objetiva e a redação é de 5 horas.',
+    writing: 'A redação dissertativo-argumentativa tem até 30 linhas e vale até 40 pontos. O tempo total para a objetiva e a redação é de 5 horas. Os mínimos de referência são 30 pontos na objetiva e 20 na redação, observadas as regras do edital.',
     source: 'https://www.vunesp.com.br/pmes2603',
   },
   'seap-pe-26': {
@@ -74,6 +74,7 @@ export const contests: Contest[] = [
   },
   {
     id: 'pmes2603', organization: 'PM-SP', title: 'Aluno-Soldado · Polícia Militar de São Paulo',
+    logo: '/instituicoes/pmes2603.png',
     notice: 'DP-4/321/26 · Comunicado DP-34/321/26', state: 'SP', board: 'Vunesp',
     roles: ['Aluno-Soldado PM', 'Soldado PMESP'],
     registration: ['2026-11-09', '2027-01-07'], exam: '2027-02-28',

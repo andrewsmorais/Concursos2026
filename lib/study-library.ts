@@ -1,10 +1,11 @@
-import { pmesp2025, seresPe2022, tjsp2025 } from './exam-history-sources'
+import { pmesp2025, pmesp2026, seresPe2022, tjsp2025 } from './exam-history-sources'
 import { pastQuestions, essayPaper } from './exam-history'
 import { contests, enemEditions, enemPdf, type Contest } from './exam-catalog'
 import { studySubjects, type Syllabus } from './study-plan'
 import { iffar, lessons } from './visual-lessons'
-import { tjspLegislation } from './tjsp-lessons'
+import { tjspLegislation, tjspLessons } from './tjsp-lessons'
 import { enemExtraChapters } from './enem-lessons-extra'
+import { pmesLessons, pmesNoticeUrl } from './pmes-lessons'
 
 const rules: Record<string, RegExp> = {
   tjGramatica: /concord[âa]ncia.*reg[êe]ncia/i,
@@ -18,6 +19,20 @@ const rules: Record<string, RegExp> = {
   tjMatematica: /mmc.*juros simples/i,
   tjInformatica: /microsoft 365.*onenote|windows.*onedrive/i,
   tjAtualidades: /atualidades.*primeiro semestre de 2026|13\.146.*34.*38/i,
+  tjRecursosCiveis: /c[oó]digo de processo civil.*994/i,
+  tjRitosPenais: /c[oó]digo de processo penal.*394/i,
+  tjFluxoCartorio: /tomo i.*cap[ií]tulos ii, iii e xi/i,
+  tjTrabalhoDigital: /resolu[cç][oõ]es 850/i,
+  pmesNumeros: /n[uú]meros inteiros|m[eé]dia aritm[eé]tica/i,
+  pmesGeometria: /pit[aá]goras|sistema m[eé]trico/i,
+  pmesHistoriaGeral: /primeira guerra mundial|guerra fria/i,
+  pmesHistoriaBrasil: /revolu[cç][aã]o de 1930|era vargas/i,
+  pmesGeografia: /geografia geral e do brasil|ordem mundial/i,
+  pmesAtualidades: /atualidades.*maio de 2026/i,
+  pmesInformatica: /office 2016|workspace/i,
+  pmesConstituicao: /constitui[cç][aã]o federal.*direitos pol[ií]ticos/i,
+  pmesPaulista: /constitui[cç][aã]o paulista/i,
+  pmesLai: /68\.155/i,
   inclusao: /pessoa com defici[eê]ncia|lei brasileira de inclus[aã]o/i,
   processoCivil: /processo civil|processual civil/i,
   processoPenal: /processo penal|processual penal/i,
@@ -42,7 +57,7 @@ const rules: Record<string, RegExp> = {
 }
 export const enemChapters = ['fotossintese','inferencia','conectivos','tese','porcentagem','proporcao','escala','fontes','energia','solucoes','persuadir','mobilidade','retrato','esporte','ingles','espanhol',...enemExtraChapters]
 export const contestChapters = ['artigo37','oficio','estoque','inferencia','conectivos','porcentagem','proporcao','tese','escala','fontes','fotossintese','energia','solucoes','logica','planilhas','evidencias','processoCivil','processoPenal','execucaoPenal','acessoInformacao','inclusao',
-  'tjGramatica','tjPenal','tjProcessualPenal','tjProcessualCivil','tjJuizados','tjConstitucional','tjAdministrativo','tjCorregedoria','tjMatematica','tjInformatica','tjAtualidades']
+  ...Object.keys(tjspLessons),...Object.keys(pmesLessons)]
 
 export type Edition = {
   scope: string; title: string; subtitle: string; preset: string[]
@@ -86,17 +101,24 @@ export const programs: Record<string, Pick<Edition,'subtitle'|'preset'|'topics'>
   },
   pmes2603: {
     subtitle: 'Aluno-Soldado · Vunesp',
-    preset: ['inferencia','conectivos','proporcao','porcentagem','logica','planilhas','artigo37','tese'],
+    preset: ['inferencia','conectivos','tjGramatica','pmesNumeros','proporcao','porcentagem','pmesGeometria','logica',
+      'pmesHistoriaGeral','pmesHistoriaBrasil','pmesGeografia','pmesAtualidades','pmesInformatica','planilhas',
+      'pmesConstituicao','artigo37','pmesPaulista','pmesLai','tese'],
     topics: [
       'Português | Interpretação, vocabulário, conjunções e relações de sentido',
       'Português | Classes de palavras, concordância, regência, pontuação, pronomes e crase',
       'Matemática | Razão, proporção, porcentagem, regra de três e raciocínio lógico',
-      'Matemática | Números, MMC, médias, equações, medidas, gráficos e geometria',
-      'Conhecimentos gerais | História geral e do Brasil, geografia e atualidades',
-      'Informática | Planilhas no Excel 2016',
-      'Informática | Windows, Word, PowerPoint, internet, e-mail, Workspace e Teams',
-      'Administração pública | Constituição Federal, incluindo o art. 37, e demais normas do Anexo B',
-      'Redação | Tese, argumentação e coesão em até 30 linhas',
+      'Matemática | Números inteiros e racionais, MMC e média aritmética',
+      'Matemática | Equações e sistemas de primeiro grau, sistema métrico, gráficos, geometria e Pitágoras',
+      'História | Primeira Guerra Mundial, nazifascismo, Segunda Guerra, Guerra Fria e globalização',
+      'História | Revolução de 1930, Era Vargas, constituições republicanas, regime militar e redemocratização',
+      'Geografia | Geografia Geral e do Brasil, população, natureza, economia e meio ambiente',
+      'Atualidades | Política, economia, sociedade e cultura a partir de maio de 2026',
+      'Informática | Windows 10, Office 2016, planilhas, e-mail, Internet, Google Workspace e Teams',
+      'Administração Pública | Constituição Federal, direitos políticos e individuais, administração, militares estaduais e segurança pública',
+      'Administração Pública | Constituição paulista, Executivo, Justiça Militar, administração e servidores estaduais, segurança pública',
+      'Administração Pública | Lei de Acesso à Informação e Decreto estadual 68.155/2023',
+      'Redação | Dissertação, tese, argumentação, norma-padrão e coesão em até 30 linhas',
     ].join('\n'),
   },
   'seap-pe-26': {
@@ -118,7 +140,8 @@ export const programs: Record<string, Pick<Edition,'subtitle'|'preset'|'topics'>
   },
   tjsp2607: {
     subtitle: 'Escrevente Técnico Judiciário do Interior',
-    preset: ['inferencia','conectivos','tjGramatica','tjPenal','tjProcessualPenal','tjProcessualCivil','tjJuizados','tjConstitucional','tjAdministrativo','tjCorregedoria','tjAtualidades','tjMatematica','planilhas','tjInformatica','logica','tese'],
+    preset: ['inferencia','conectivos','tjGramatica','tjPenal','tjProcessualPenal','tjRitosPenais','tjProcessualCivil','tjRecursosCiveis',
+      'tjJuizados','tjConstitucional','tjAdministrativo','tjCorregedoria','tjFluxoCartorio','tjTrabalhoDigital','tjAtualidades','tjMatematica','planilhas','tjInformatica','logica','tese'],
     topics: [
       'Português | Interpretação de textos verbais e não verbais, inferência, ponto de vista, conectivos, coesão e vocabulário',
       'Português | Emprego das classes de palavras, concordância, regência, colocação pronominal, crase e pontuação',
@@ -158,7 +181,7 @@ export const notices: Record<string,Reference> = {
     url: 'https://documento.vunesp.com.br/documento/stream/ODA2MTMyNw%3d%3d#page=68',
     external: true,
   },
-  pmes2603: { label: 'PM-SP · Edital DP-4/321/26 · Anexo B', url: 'https://concursos.policiamilitar.sp.gov.br/wp-content/uploads/2026/11/10.2.-Minuta-do-Edital-no-DP-4.321.26_-versao-final-.pdf#page=64', external: true },
+  pmes2603: { label: 'PM-SP · Edital DP-4/321/26 no DOESP', url: pmesNoticeUrl, external: true },
   'seap-pe-26': { label: 'SEAP-PE · Edital 1/2026 · Item 20.2', url: 'https://cdn.cebraspe.org.br/concursos/seap_pe_26/arquivos/2327822CE642EE75B289D1FEF1BD0A9FCD699F971AC65A85CA07D3786DCF7AC4.pdf#page=70', external: true },
   spaguas26: {label:'SP Águas · Edital 01/2026, pág. 45',url:'https://conhecimento.fgv.br/sites/default/files/concursos/edital_sp_aguas_versao-final-revisao-comissao-versao-aprovada-1.pdf#page=45',external:true},
   tjsp2607: { label: 'TJSP · Programa do edital 02/2026, págs. 61 a 63', url: 'https://documento.vunesp.com.br/documento/stream/NzkyMDQ1Nw==#page=61', external: true },
@@ -215,7 +238,6 @@ export function chapterReferences(edition: Edition, chapter: string): Reference[
   }
   const pages: Record<string, Record<string, number>> = {
     'ipa-sp-2026': { planilhas: 69 },
-    pmes2603: { tese: 27, planilhas: 65, artigo37: 66 },
     'seap-pe-26': { tese: 30, artigo37: 71 },
   }
   const page = edition.contest && pages[edition.contest.id]?.[chapter]
@@ -223,10 +245,15 @@ export function chapterReferences(edition: Edition, chapter: string): Reference[
     sources[0] = { label: edition.contest.organization + ' · Edital · pág. ' + page, url: edition.source.url.split('#')[0] + '#page=' + page, external: true }
   }
   if (chapter === 'tese' && edition.contest?.id === 'pmes2603') {
-    sources.push({ label: 'Redação anterior · FGV 2025 · pág. 14', url: pmesp2025.paper + '#page=14', external: true })
+    sources.push({ label: 'Redação anterior · Vunesp 2026 · pág. 22', url: pmesp2026.paper + '#page=22', external: true })
   }
   if (chapter === 'tese' && edition.contest?.id === 'seap-pe-26') {
     sources.push({ label: 'Padrão de resposta anterior · Cebraspe 2022', url: seresPe2022.writingKey, external: true })
+  }
+  if (edition.scope === 'concurso:pmes2603' && chapter.startsWith('pmes')) {
+    const reference = lessons[chapter].source
+    if (reference && reference[1] !== pmesNoticeUrl) sources.push({label:reference[0],url:reference[1],external:true})
+    if (chapter === 'pmesLai') sources.push({label:'Lei de Acesso à Informação · Lei 12.527/2011',url:'https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2011/lei/l12527.htm',external:true})
   }
   if (edition.scope === 'concurso:tjsp2607') {
     if (chapter.startsWith('tj')) {
@@ -235,6 +262,7 @@ export function chapterReferences(edition: Edition, chapter: string): Reference[
         tjJuizados: [tjspLegislation.fazenda],
         tjAdministrativo: [tjspLegislation.improbidade],
         tjCorregedoria: [tjspLegislation.teletrabalho,tjspLegislation.eproc,tjspLegislation.carreira,tjspLegislation.regimento],
+        tjTrabalhoDigital: [tjspLegislation.teletrabalho],
       }
       const official = lessons[chapter].source
       const references = [...(official ? [official] : []), ...(more[chapter] ?? [])]
@@ -264,7 +292,11 @@ const cpnuKey = { label: 'Gabarito definitivo', url: fgv + 'cpnu_gabarito_oficia
 export const papers: Paper[] = [
   {
     title: 'PM-SP · Aluno-Soldado · PMES2601', year: 2026, state: 'SP', board: 'Vunesp',
-    contest: 'pmes2603', files: [], archive: 'https://www.vunesp.com.br/PMES2601',
+    contest: 'pmes2603', archive: pmesp2026.archive,
+    files: [
+      { label: 'Caderno 001 com redação · Cópia', url: pmesp2026.paper },
+      { label: 'Gabarito definitivo · Diário Oficial', url: pmesp2026.key, external: true },
+    ],
   },
   {
     title: 'PM-SP · Soldado PM de 2ª Classe', year: 2025, state: 'SP', board: 'FGV',
@@ -346,7 +378,8 @@ export function bookReferences(contestTrack: boolean, contest?: Contest): Refere
   ])]
   const list: Reference[] = [manual]
   if (contest) list.unshift({ label: 'Edital e retificações · ' + contest.notice, url: contest.official })
-  if (contest?.id === 'tjsp2607') list.push({label:'TJSP · Retificação de novembro de 2026',url:'https://documento.vunesp.com.br/documento/stream/ODA4OTMzOQ=='})
+  if (contest?.id === 'tjsp2607') list.push({label:'TJSP · Retificação de novembro de 2026',url:'https://www.tjsp.jus.br/atc/dejesp/consultaSimples.do?cdCaderno=10&cdVolume=4566&nuDiario=4566&nuSeqpagina=81',external:true})
+  if (contest?.id === 'pmes2603') list.push({label:'PM-SP · Comunicado DP-34/321/26',url:'https://doe.sp.gov.br/executivo/secretaria-da-seguranca-publica/comunicado-n-dp-34-321-26-20261126133616191662315606',external:true})
   for (const paper of papers) {
     if (!paper.files.length) list.push({ label: paper.year + ' · ' + paper.title + ' · Provas e gabaritos', url: paper.archive })
     for (const file of paper.files) list.push({ ...file, label: paper.year + ' · ' + paper.title + ' · ' + file.label })
