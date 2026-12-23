@@ -32,6 +32,20 @@ function lesson(data: LessonData): Lesson {
 }
 
 export const tjspLessons = {
+  tjPrazosCiveis: lesson({
+    subject:'Direito', title:'Prazos no processo civil', focus:'CPC · arts. 218 a 232',
+    intro:'Para prazos processuais em dias, conte os dias úteis. Identifique o início, exclua esse dia e inclua o vencimento.',
+    branches:[
+      ['Prazo da parte',['Cinco dias','Art. 218'],'Na falta de prazo legal e de prazo fixado pelo juiz, a parte tem cinco dias para praticar o ato. Um ato praticado antes do início do prazo é tempestivo.'],
+      ['Contagem',['Dias úteis','Arts. 219 e 224'],'A regra de dias úteis vale para prazos processuais fixados em dias. Como regra de contagem, exclua o dia do começo e inclua o dia do vencimento.'],
+      ['Dia do começo',['Citação','Intimação','Art. 231'],'O dia do começo varia conforme a forma de comunicação. Confira o fato indicado no art. 231 antes de aplicar a regra de contagem do art. 224.'],
+      ['Suspensão',['20 de dezembro a 20 de janeiro','Art. 220'],'O prazo processual fica suspenso nesse intervalo, inclusive nas duas datas. Nesse período, o CPC estabelece que não se realizam audiências nem sessões de julgamento.'],
+      ['Prazo em dobro',['Litisconsortes','Autos eletrônicos','Art. 229'],'O benefício para litisconsortes com advogados de escritórios distintos tem condições próprias. O art. 229 exclui sua aplicação aos autos eletrônicos. Confira separadamente as regras institucionais dos arts. 180, 183 e 186.'],
+      ['Exemplo curto',['Sexta-feira','Calendário'],'Se a sexta-feira é o dia do começo e o prazo é de cinco dias úteis, conte de segunda a sexta da semana seguinte, desde que sejam dias úteis e não haja suspensão.'],
+    ],
+    exercise:['Em autos eletrônicos, o art. 229 dá prazo em dobro a litisconsortes representados por advogados de escritórios distintos?', 'Não. O § 2º do art. 229 exclui esse benefício nos processos em autos eletrônicos.'],
+    source:tjspLegislation.cpc,
+  }),
   tjRecursosCiveis: lesson({
     subject:'Direito', title:'Recursos e impugnações cíveis', focus:'CPC · arts. 994 a 1.026',
     intro:'Comece pela espécie de decisão. Em seguida verifique a finalidade do recurso, o prazo e os efeitos.',

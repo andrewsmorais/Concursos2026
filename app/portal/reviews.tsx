@@ -1,25 +1,26 @@
-import { chapterQuestions } from '../../lib/chapter-quiz'
 import { useState } from 'react'
 import { Rating, type Grade } from 'ts-fsrs'
-import { additional, professional, pastQuestions, sciences } from '../../lib/exam-history'
+import { additional, professional, enemAreas, sciences } from '../../lib/exam-history'
 import { StudyPdf } from './study-pdf'
 import { disciplines as basic } from '../../lib/question-bank'
-import { formatNumber, makeQuestions, matchesAnswer, type Question, type Track } from '../../lib/study'
+import { attemptItems, formatNumber, matchesAnswer, type Question, type Track } from '../../lib/study'
 import { rate, type Memory } from '../../lib/reviews'
 import styles from './portal.module.css'
 
-const disciplines = { ...basic, ...sciences, ...additional, ...professional }
+const disciplines = { ...basic, ...sciences, ...additional, ...professional, ...enemAreas }
 const when = (date: Date) => new Date(date).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' })
 
-export default function Reviews({ track, cards, now, onSave, onPractice }: {
+export default function Reviews({ track, cards, now, onSave, onPractice, reviewTools }: {
   track: Track; cards: Memory; now: number; onSave: (cards: Memory) => void; onPractice: () => void
+  reviewTools: (question: Question) => React.ReactNode
 }) {
   const [filter, setFilter] = useState('')
   const [current, setCurrent] = useState<Question>()
   const [choice, setChoice] = useState('')
   const [checked, setChecked] = useState(false)
   const [message, setMessage] = useState('')
-  const saved = makeQuestions(track,'misto').concat(chapterQuestions,track === 'enem' ? pastQuestions : []).filter(q => cards[q.id])
+  const ids = Object.keys(cards)
+  const saved = attemptItems({ track, topic:'misto', count:ids.length, ids })
   const entries = saved.filter(q => !filter || filter === q.subject)
     .sort((a, b) => +new Date(cards[a.id].due) - +new Date(cards[b.id].due))
   const due = entries.filter(q => +new Date(cards[q.id].due) <= now)
@@ -39,7 +40,7 @@ export default function Reviews({ track, cards, now, onSave, onPractice }: {
     {current ? <section className={styles.examQuestion}>
       <strong>{disciplines[current.subject]}</strong>
       <h3>{current.prompt}</h3>
-      {current.exam && <StudyPdf title={current.exam.label} source={current.exam.url}>Ver questão no caderno azul</StudyPdf>}
+      {current.exam && <StudyPdf title={current.exam.label} source={current.exam.url}>Abrir caderno da questão</StudyPdf>}
       <fieldset className={styles.answers} disabled={checked}>
         <legend>Escolha a resposta</legend>
         {current.options.map(option => <label key={option}><input type="radio" name="review"
@@ -50,7 +51,8 @@ export default function Reviews({ track, cards, now, onSave, onPractice }: {
         <button className="study-secondary" onClick={() => setCurrent(undefined)}>Voltar à lista</button>
       </div> : <>
         <p role="status"><strong>{right ? 'Acertou!' : 'Vamos revisar.'}</strong> A resposta é {formatNumber(current.result)}. {current.explanation}</p>
-        {current.exam && <StudyPdf title={current.exam.label} source={current.exam.key}>Ver gabarito do Inep</StudyPdf>}
+        {current.exam && <a href={current.exam.key} target="_blank" rel="noreferrer">Ver gabarito publicado</a>}
+        {reviewTools(current)}
         {right ? <><p>Quanto esforço você fez para lembrar?</p>
           <div className={styles.actions}>
             <button onClick={() => save(Rating.Hard)}>Foi difícil</button>

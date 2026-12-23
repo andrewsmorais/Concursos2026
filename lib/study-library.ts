@@ -20,6 +20,7 @@ const rules: Record<string, RegExp> = {
   tjInformatica: /microsoft 365.*onenote|windows.*onedrive/i,
   tjAtualidades: /atualidades.*primeiro semestre de 2026|13\.146.*34.*38/i,
   tjRecursosCiveis: /c[oó]digo de processo civil.*994/i,
+  tjPrazosCiveis: /c[oó]digo de processo civil.*188|prazos.*218/i,
   tjRitosPenais: /c[oó]digo de processo penal.*394/i,
   tjFluxoCartorio: /tomo i.*cap[ií]tulos ii, iii e xi/i,
   tjTrabalhoDigital: /resolu[cç][oõ]es 850/i,
@@ -140,7 +141,7 @@ export const programs: Record<string, Pick<Edition,'subtitle'|'preset'|'topics'>
   },
   tjsp2607: {
     subtitle: 'Escrevente Técnico Judiciário do Interior',
-    preset: ['inferencia','conectivos','tjGramatica','tjPenal','tjProcessualPenal','tjRitosPenais','tjProcessualCivil','tjRecursosCiveis',
+    preset: ['inferencia','conectivos','tjGramatica','tjPenal','tjProcessualPenal','tjRitosPenais','tjProcessualCivil','tjPrazosCiveis','tjRecursosCiveis',
       'tjJuizados','tjConstitucional','tjAdministrativo','tjCorregedoria','tjFluxoCartorio','tjTrabalhoDigital','tjAtualidades','tjMatematica','planilhas','tjInformatica','logica','tese'],
     topics: [
       'Português | Interpretação de textos verbais e não verbais, inferência, ponto de vista, conectivos, coesão e vocabulário',

@@ -1,0 +1,107 @@
+import { jsPDF } from 'jspdf'
+import { chapterPractice } from '../../lib/study-map'
+import { chapterReferences, type Edition } from '../../lib/study-library'
+import { lessons } from '../../lib/visual-lessons'
+
+const ink = '#17244a'
+const tones = ['#244d9b','#a33229','#16675e','#71500a','#65358c','#225a86']
+const fills = ['#e8f0ff','#fff0e9','#e4f5eb','#fbefc8','#f0e7fb','#e5f2fb']
+const letters = 'ABCDE'
+const pdfText = (text:string) => text.replace(/[₂₃²³−]/g,char =>
+  ({'₂':'2','₃':'3','²':'^2','³':'^3','−':'-'}[char] ?? char))
+
+function wrap(pdf:jsPDF,text:string,width:number,size:number,bold=false) {
+  pdf.setFont('helvetica',bold ? 'bold' : 'normal').setFontSize(size)
+  return pdf.splitTextToSize(pdfText(text),width) as string[]
+}
+
+export function makeStudySheets(edition:Edition, ids:string[]) {
+  const pdf = new jsPDF({unit:'mm',format:'a4',compress:true})
+  ids.forEach((id,index) => {
+    if (index) pdf.addPage()
+    const lesson = lessons[id]
+    const ref = chapterReferences(edition,id)[0] ?? edition.source
+    const title = wrap(pdf,lesson.title,174,21,true)
+    const titleBottom = 34 + title.length * 8
+    pdf.setFillColor('#fdf9ed').rect(0,0,210,297,'F')
+    pdf.setFillColor('#132653').roundedRect(12,12,186,titleBottom-13,3,3,'F')
+    pdf.setFont('helvetica','bold').setFontSize(10).setTextColor('#ffda6a').text(pdfText(lesson.subject),18,21)
+    pdf.setFontSize(21).setTextColor('#ffffff').text(title,18,33,{lineHeightFactor:1.07})
+    let y = titleBottom + 4
+    let size = 10.5
+    function paragraph(text:string,width:number,bold=false) {return wrap(pdf,text,width,size,bold)}
+    const height = (lines:string[]) => lines.length * size * .44
+    const intro = paragraph(lesson.intro,173,true)
+    pdf.setFillColor('#ffecaa').roundedRect(12,y,186,height(intro)+7,2,2,'F')
+    pdf.setTextColor('#332604').text(intro,17,y+5,{lineHeightFactor:1.15})
+    y += height(intro)+11
+    function panels() {
+      return lesson.branches.map(([heading,words,body]) => {
+        const title = paragraph(heading,50,true)
+        const text = paragraph(body,50)
+        const keywords = paragraph(words.join(' · '),50)
+        return {title,text,keywords,height:height(title)+height(text)+height(keywords)+11}
+      })
+    }
+    function footerEntries() {
+      return [
+        paragraph('Leve para a prova. '+lesson.tip,173),
+        paragraph('Para fixar. '+lesson.exercise[0],173),
+        paragraph('Explicação. '+lesson.exercise[1],173),
+      ]
+    }
+    let tiles = panels()
+    let footer = footerEntries()
+    const bodyHeight = () => Math.max(...tiles.slice(0,3).map(t=>t.height)) + Math.max(...tiles.slice(3).map(t=>t.height))
+      + footer.reduce((sum,lines)=>sum+height(lines)+6,0)+8
+    while (y + bodyHeight()>279 && size>8) {size-=.5;tiles=panels();footer=footerEntries()}
+    for(let i=0;i<6;i+=3) {
+      const rowHeight = Math.max(...tiles.slice(i,i+3).map(t=>t.height))
+      tiles.slice(i,i+3).forEach((tile,column) => {
+        const x = 12 + column*63
+        pdf.setFillColor(fills[i+column]).roundedRect(x,y,60,rowHeight,2,2,'F')
+        pdf.setFont('helvetica','bold').setFontSize(size).setTextColor(tones[i+column]).text(tile.title,x+4,y+5)
+        pdf.setFont('helvetica','normal').setTextColor(ink).text(tile.text,x+4,y+6+height(tile.title),{lineHeightFactor:1.15})
+        pdf.setFontSize(size-.5).setTextColor(tones[i+column]).text(tile.keywords,x+4,y+7+height(tile.title)+height(tile.text))
+      })
+      y += rowHeight+4
+    }
+    for (const lines of footer) {
+      if (y+height(lines)>281) { pdf.addPage(); y=15 }
+      pdf.setFont('helvetica','normal').setFontSize(size).setTextColor(ink).text(lines,16,y+4,{lineHeightFactor:1.15})
+      y += height(lines)+6
+    }
+    pdf.setFontSize(8).setTextColor('#244d9b').textWithLink(pdfText(ref.label).slice(0,105),14,288,{url:ref.url})
+  })
+  return pdf
+}
+
+export function makePracticePaper(edition:Edition,ids:string[]) {
+  const pdf = new jsPDF({unit:'mm',format:'a4',compress:true})
+  const questions = chapterPractice(ids)
+  let y = 0
+  function heading(title:string) {
+    pdf.setFont('helvetica','bold').setFontSize(21).setTextColor(ink).text(title,15,20)
+    pdf.setFontSize(11).setFont('helvetica','normal').text(pdfText(edition.title),15,28)
+    y=40
+  }
+  function block(lines:string[],size=11,bold=false) {
+    if(y+lines.length*5>282) {pdf.addPage();heading('Continuação')}
+    pdf.setTextColor(ink).setFont('helvetica',bold?'bold':'normal').setFontSize(size).text(lines,15,y,{lineHeightFactor:1.25})
+    y += lines.length*5+3
+  }
+  heading('Apostila · Versão prova')
+  block(wrap(pdf,'Questões autorais. Marque uma alternativa por questão. Consulte o gabarito comentado no final.',180,11))
+  questions.forEach((question,index) => {
+    const prompt=wrap(pdf,`${index+1}. ${question.prompt}`,180,11,true)
+    const options=question.options.map((option,i)=>wrap(pdf,`${letters[i]}) ${option}`,174,11))
+    if(y+prompt.length*5+3+options.reduce((sum,lines)=>sum+lines.length*5+3,0)>282) {pdf.addPage();heading('Versão prova')}
+    block(prompt,11,true)
+    options.forEach(lines=>block(lines))
+    y+=3
+  })
+  pdf.addPage()
+  heading('Gabarito comentado')
+  questions.forEach((question,index)=>block(wrap(pdf,`${index+1}. ${letters[question.options.indexOf(question.result)]} · ${question.explanation}`,180,11)))
+  return pdf
+}

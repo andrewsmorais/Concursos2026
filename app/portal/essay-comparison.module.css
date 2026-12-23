@@ -1,0 +1,9 @@
+.compare { margin-block:1rem; }
+.controls,.columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; margin-block:.85rem; }
+.controls select { width:100%; }
+.columns section { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:1rem; min-width:0; }
+.columns h4 { margin:0 0 .7rem; font-size:.94rem; }
+.columns p { white-space:pre-wrap; overflow-wrap:anywhere; margin:0; line-height:1.65; }
+.before del { color:var(--error-ink); background:color-mix(in srgb,var(--error-ink) 10%,var(--paper)); }
+.after ins { color:var(--success-ink); background:var(--success-bg); text-underline-offset:.2em; }
+@media(max-width:660px) { .controls,.columns { grid-template-columns:minmax(0,1fr); gap:.6rem; } }

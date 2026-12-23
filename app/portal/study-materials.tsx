@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { BookOpen, ChevronLeft, ChevronRight, Download, Library, Network, Printer } from 'lucide-react'
+import { BookOpen, ChevronLeft, ChevronRight, ClipboardList, Download, LayoutGrid, Library, Network, Printer } from 'lucide-react'
 import type { Topic } from '../../lib/study'
 import { subjectGroups, studySubjects, type Syllabus } from '../../lib/study-plan'
 import { lessons, iffar } from '../../lib/visual-lessons'
@@ -11,18 +11,22 @@ import Annotations, { Passage } from './annotations'
 import PaperLibrary, { DocumentLink } from './paper-library'
 import ChapterReading from './chapter-reading'
 import MindMap from './mind-map'
+import StudySheet from './study-sheet'
+import { chapterPractice, enemMap } from '../../lib/study-map'
 import styles from './portal.module.css'
 import book from './mind-map.module.css'
 import css from './book.module.css'
 
 export type Place = { scope: string; chapter: string; view: PageView; part?: string }
-export default function StudyMaterials({ active, onFocus, edition, editions, place, turn, nvidia, syllabus, onSave, onPractice, reads, onRead, ongoing, selection, onSelection, notes, saveNote }: {
+export default function StudyMaterials({ active, onFocus, edition, editions, place, turn, nvidia, syllabus, onSave, onPractice, onQuiz, reads, onRead, ongoing, selection, onSelection, notes, saveNote, reviewCounts }: {
   active: string; onFocus?: () => void
   edition: Edition; editions: Edition[]; place?: Place; turn: (value: Place) => void
   selection?: string[]; onSelection: (ids: string[]) => void
   nvidia: boolean; syllabus?: Syllabus; onSave: (syllabus: Syllabus) => void
   onPractice?: (topic: Topic) => void; reads: Record<string,number>; onRead: (id: string) => void; ongoing: boolean
   notes: StudyNote[]; saveNote: (note: StudyNote, open: boolean) => void
+  onQuiz?: (ids: string[]) => void
+  reviewCounts: Record<string,number>
 }) {
   const {contest,scope} = edition
   const isContestTrack = scope !== 'enem'
@@ -34,7 +38,8 @@ export default function StudyMaterials({ active, onFocus, edition, editions, pla
   const [ipaCode,setIpaCode] = useState(0)
   const ipaSpecialty = ipaSpecialties.find(item => item.code === ipaCode)
   const [archive,setArchive] = useState(false)
-  const [layout,setLayout] = useState<'book'|'a4'|'cards'|'caderno'>('book')
+  const [examPreview,setExamPreview] = useState(false)
+  const [layout,setLayout] = useState<'book'|'a4'|'cards'|'caderno'|'sheet'|'sheets'|'exam'>(place?.view === 'sheet' ? 'sheet' : 'book')
   const [busy,setBusy] = useState(false)
   const [message,setMessage] = useState('')
   const svg = useRef<SVGSVGElement>(null)
@@ -43,16 +48,23 @@ export default function StudyMaterials({ active, onFocus, edition, editions, pla
   const chapters = selected
   const bySubject = (keys:string[]) => [...new Set(keys.map(key => lessons[key].subject))]
   const filter = bySubject(chapters).includes(subject) ? subject : ''
-  const visible = filter ? chapters.filter(key => lessons[key].subject === filter) : chapters
+  const order = place?.scope === scope && ids.includes(place.chapter) && !chapters.includes(place.chapter)
+    ? ids.filter(key => key === place.chapter || chapters.includes(key)) : chapters
+  const visible = filter ? order.filter(key => lessons[key].subject === filter) : order
   const id = place?.scope === scope && visible.includes(place.chapter) ? place.chapter : visible[0]
   const references = chapterReferences(edition,id)
   const lesson = lessons[id]
   const view = place?.view ?? 'text'
   const index = visible.indexOf(id)
   const done = chapters.filter(key => reads[key]).length
+  const practiceQuestions = examPreview ? chapterPractice(chapters) : []
+  const studyIndex = isContestTrack
+    ? bySubject(ids).map(area=>({area,chapters:ids.filter(key=>lessons[key].subject===area)}))
+    : enemMap(ids)
 
   function change(chapter: string, nextView = view) {
     setArchive(false)
+    setExamPreview(false)
     turn({scope,chapter,view:nextView})
     setMessage('')
   }
@@ -65,8 +77,14 @@ export default function StudyMaterials({ active, onFocus, edition, editions, pla
   async function download() {
     setBusy(true); setMessage('')
     try {
-      const { downloadBook } = await import('./lesson-pdf')
-      await downloadBook(edition,layout === 'book' ? chapters : [id],layout === 'book' ? 'a4' : layout,program,layout === 'book',syllabus?.role ?? '')
+      if (layout === 'sheet' || layout === 'sheets' || layout === 'exam') {
+        const { makePracticePaper, makeStudySheets } = await import('./study-sheet-pdf')
+        const pdf = layout === 'exam' ? makePracticePaper(edition,chapters) : makeStudySheets(edition,layout === 'sheet' ? [id] : chapters)
+        pdf.save(`trilha-${scope.replace(':','-')}-${layout === 'exam' ? 'prova' : 'fichas'}.pdf`)
+      } else {
+        const { downloadBook } = await import('./lesson-pdf')
+        await downloadBook(edition,layout === 'book' ? chapters : [id],layout === 'book' ? 'a4' : layout,program,layout === 'book',syllabus?.role ?? '')
+      }
     } catch { setMessage('Não foi possível gerar o PDF. Tente imprimir a folha.') }
     finally { setBusy(false) }
   }
@@ -77,12 +95,15 @@ export default function StudyMaterials({ active, onFocus, edition, editions, pla
         <div className={css.export}>
           <select aria-label="Formato do PDF" value={layout} onChange={e => setLayout(e.target.value as typeof layout)}>
             <option value="book">Minha seleção · A4</option>
+            <option value="sheet">Ficha visual do capítulo · A4</option>
+            <option value="sheets">Fichas da minha seleção · A4</option>
+            <option value="exam">Versão prova e gabarito · A4</option>
             <option value="a4">Capítulo atual · A4</option>
             <option value="cards">Cards · 4 por folha A4</option>
             <option value="caderno">Caderno · 4 folhas A4</option>
           </select>
           <button disabled={busy} onClick={download}><Download size={16}/>{busy ? 'Gerando…' : 'Baixar PDF'}</button>
-          {!archive && <button className="study-secondary" onClick={() => window.print()} title="Imprimir página atual em A4"><Printer size={16}/>Imprimir</button>}
+          {!archive && !examPreview && <button className="study-secondary" onClick={() => window.print()} title="Imprimir página atual em A4"><Printer size={16}/>Imprimir</button>}
         </div>
       </div>
       <div className={css.catalog}>
@@ -121,6 +142,18 @@ export default function StudyMaterials({ active, onFocus, edition, editions, pla
         <span>{done} de {chapters.length} estudados</span>
       </div>
       <progress value={done} max={chapters.length} aria-label="Progresso na apostila"/>
+      <details className={css.configure}>
+        <summary>{isContestTrack ? 'Mapa do edital' : 'Mapa de estudo do Enem'}</summary>
+        <p>Abra um assunto pelo mapa. As revisões aparecem ao lado dos capítulos vinculados aos seus erros.</p>
+        <p><a href={edition.source.url} target="_blank" rel="noreferrer">{edition.source.label}</a></p>
+        {studyIndex.map(group => <details key={group.area}>
+          <summary>{group.area} · {group.chapters.filter(key=>reads[key]).length}/{group.chapters.length}</summary>
+          <ul className={css.studyIndex}>{group.chapters.map(key => <li key={key}>
+            <button type="button" className="study-secondary" onClick={() => {setSubject('');change(key,'sheet');setLayout('sheet')}}>{lessons[key].title}</button>
+            <small>{reads[key] ? 'Estudado' : 'A estudar'}{reviewCounts[key] ? ` · ${reviewCounts[key]} para revisar` : ''}</small>
+          </li>)}</ul>
+        </details>)}
+      </details>
       {contest?.id === 'ipa-sp-2026' && <div className={styles.sourceBox}>
         <label htmlFor="ipa-specialty">Programa por especialidade</label>
         <select id="ipa-specialty" value={ipaCode} onChange={event => setIpaCode(Number(event.target.value))}>
@@ -205,17 +238,28 @@ export default function StudyMaterials({ active, onFocus, edition, editions, pla
       </details>
     </div>
     <div className={css.switcher}>
-      <button aria-pressed={!archive && view === 'text'} onClick={() => change(id,'text')}><BookOpen size={17}/>Leitura</button>
-      <button aria-pressed={!archive && view === 'map'} onClick={() => change(id,'map')}><Network size={17}/>Mapa visual</button>
-      <button aria-pressed={archive} onClick={() => setArchive(!archive)}><Library size={17}/>Provas e guias</button>
-      <div className={css.paging}>
+      <button aria-pressed={!archive && !examPreview && view === 'text'} onClick={() => {change(id,'text');setLayout('a4')}}><BookOpen size={17}/>Leitura</button>
+      <button aria-pressed={!archive && !examPreview && view === 'map'} onClick={() => {change(id,'map');setLayout('a4')}}><Network size={17}/>Mapa visual</button>
+      <button aria-pressed={!archive && !examPreview && view === 'sheet'} onClick={() => {change(id,'sheet');setLayout('sheet')}}><LayoutGrid size={17}/>Ficha visual</button>
+      <button aria-pressed={examPreview} onClick={() => {setArchive(false);setExamPreview(true);setLayout('exam')}}><ClipboardList size={17}/>Versão prova</button>
+      <button aria-pressed={archive} onClick={() => {setExamPreview(false);setArchive(!archive)}}><Library size={17}/>Provas e guias</button>
+      {!archive && !examPreview && <div className={css.paging}>
         <button aria-label="Capítulo anterior" disabled={index <= 0} onClick={() => change(visible[index-1])}><ChevronLeft size={19}/></button>
         <span>{index < 0 ? 'Extra' : (index+1)+' / '+visible.length}</span>
         <button aria-label="Próximo capítulo" disabled={index === visible.length-1} onClick={() => change(visible[index+1])}><ChevronRight size={19}/></button>
-      </div>
+      </div>}
     </div>
     {message && <p role="status" className={book.noPrint}>{message}</p>}
-    {archive ? <PaperLibrary track={isContestTrack ? 'concursos' : 'enem'} contestId={scope.split(':')[1]}/> :
+    {examPreview ? <section className={css.practicePaper}>
+      <h3>Versão prova</h3>
+      <p>{practiceQuestions.length} questões autorais dos capítulos selecionados.</p>
+      {onQuiz && <button onClick={() => onQuiz(practiceQuestions.map(item => item.id))}>{ongoing ? 'Retomar simulado em andamento' : 'Responder no portal'}</button>}
+      <ol>{practiceQuestions.map(item => <li key={item.id}><p>{item.prompt}</p>
+        <ol type="A">{item.options.map(option => <li key={option}>{option}</li>)}</ol></li>)}</ol>
+      <details><summary>Gabarito comentado</summary>
+        <ol>{practiceQuestions.map(item => <li key={item.id}><strong>{item.result}</strong> · {item.explanation}</li>)}</ol>
+      </details>
+    </section> : archive ? <PaperLibrary track={isContestTrack ? 'concursos' : 'enem'} contestId={scope.split(':')[1]}/> :
       <>
         <div className={css.references} data-desk-tools>
           <strong>{!isContestTrack ? 'Como já caiu' : references.length ? 'Base do capítulo' : 'Treino complementar · Confira a relação com o cargo'}</strong>
@@ -227,16 +271,16 @@ export default function StudyMaterials({ active, onFocus, edition, editions, pla
           <div className={css.tray}>
             <div className={css.frame}>
               <div className={css.page} data-page={view}>
-                <div className={css.folio}><span>{edition.title}</span><span>{view === 'map' ? 'Mapa visual' : 'Leitura'} · A4</span></div>
+                <div className={css.folio}><span>{edition.title}</span><span>{view === 'map' ? 'Mapa visual' : view === 'sheet' ? 'Ficha visual' : 'Leitura'} · A4</span></div>
                 {view === 'map' ? <>
                   <MindMap id={id} lesson={lesson} svgRef={svg} initialPart={place?.part}/>
                   <p><Passage part="intro" text={lesson.intro}/></p>
-                </> : <ChapterReading lesson={lesson}/>}
-                <div className={css.quiz}>
+                </> : view === 'sheet' ? <StudySheet lesson={lesson}/> : <ChapterReading lesson={lesson}/>}
+                {view !== 'sheet' && <div className={css.quiz}>
                   <strong>Teste de memória · Autoral</strong>
                   <p><Passage part="question" text={lesson.exercise[0]}/></p>
                   <details><summary>Conferir resposta</summary><p><Passage part="solution" text={lesson.exercise[1]}/></p></details>
-                </div>
+                </div>}
                 <div className={css.folio}><span>Trilha da Prova</span><span>{lesson.subject} · {lesson.title}</span></div>
               </div>
             </div>
@@ -246,6 +290,7 @@ export default function StudyMaterials({ active, onFocus, edition, editions, pla
           {lesson.source && <p><a target="_blank" rel="noreferrer" href={lesson.source[1]}>{lesson.source[0]}</a></p>}
           <div className={styles.actions}>
             <button aria-pressed={Boolean(reads[id])} onClick={() => onRead(id)}>{reads[id] ? 'Estudado · Desmarcar' : 'Marcar como estudado'}</button>
+            {onQuiz && <button className="study-secondary" onClick={() => onQuiz(chapterPractice([id]).map(item=>item.id))}>{ongoing ? 'Retomar simulado' : 'Resolver exercício do capítulo'}</button>}
             {lesson.practice && onPractice && <button className="study-secondary" onClick={() => onPractice(lesson.practice!)}>{ongoing ? 'Retomar simulado' : 'Treinar disciplina'}</button>}
           </div>
         </div>

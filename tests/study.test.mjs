@@ -357,6 +357,33 @@ test('redação de concurso aceita notas decimais e mantém a mesma origem na co
   assert.deepEqual(compareContestEssays(versions),{current:{id:3,assessment:later},previous:{id:1,assessment:earlier}})
 })
 
+test('o mapa liga capítulos e exercícios da preparação, sem repetir a questão revisada', async () => {
+  const { chapterPractice, enemMap, relatedChapters } = await import('../lib/study-map.ts')
+  const books = availableBooks('2026-12-24')
+  const book = books.find(item=>item.scope==='concurso:tjsp2607')
+  const [question] = chapterPractice(['tjPrazosCiveis'])
+  const related = relatedChapters(question,book.preset)
+  assert.equal(related[0],'tjPrazosCiveis')
+  assert.ok(related.includes('tjProcessualCivil'))
+  assert.ok(!chapterPractice(related,question.id).some(item=>item.id===question.id))
+  assert.deepEqual(relatedChapters(question,books.find(item=>item.scope==='enem').preset),[])
+  const groups = enemMap(books.find(item=>item.scope==='enem').preset)
+  assert.deepEqual(groups.map(g=>g.area),['Linguagens','Ciências Humanas','Ciências da Natureza','Matemática','Redação'])
+  assert.equal(groups.flatMap(g=>g.chapters).length,books.find(item=>item.scope==='enem').preset.length)
+})
+
+test('a comparação preserva parágrafos, acentos e pontuação ao destacar a reescrita', async () => {
+  const { compareEssayText } = await import('../lib/essay-comparison.ts')
+  const previous='O acesso limita o estudo.\n\nÉ preciso ampliar o prazo.'
+  const current='O acesso desigual limita o estudo.\n\nÉ preciso ampliar o atendimento.'
+  const result=compareEssayText(previous,current)
+  assert.equal(result.previous.map(r=>r.text).join(''),previous)
+  assert.equal(result.current.map(r=>r.text).join(''),current)
+  assert.equal(result.previous.filter(r=>r.changed).map(r=>r.text).join(''),'prazo')
+  assert.match(result.current.filter(r=>r.changed).map(r=>r.text).join(''),/desigual.*atendimento/)
+  assert.ok(compareEssayText(previous,previous).current.every(item=>!item.changed))
+})
+
 test('TJSP aplica a distribuição oficial e confere os três mínimos separadamente', async () => {
   const { tjspObjective, tjspObjectiveThresholds } = await import('../lib/tjsp-simulation.ts')
   const ids = tjspObjective.map(question => question.id)

@@ -138,4 +138,15 @@
 
 .interaction .lumi {bottom:calc(5.2rem + env(safe-area-inset-bottom));right:1.1rem}
 .interaction .popover{bottom:calc(5.2rem + env(safe-area-inset-bottom))}
+.studyIndex { list-style:none; padding:0; }
+.studyIndex li { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem .9rem; padding:.45rem 0; border-bottom:1px solid var(--line); }
+.studyIndex small { color:var(--muted); }
+.page[data-page=sheet] { background:#fdf9ed; color:#17244a; }
+.page[data-page=sheet] .folio { color:#405277; }
+.page[data-page=sheet] > article { display:block; margin:1rem 0; }
+.page[data-page=sheet] > article > div { padding:0; }
+.page[data-page=sheet] article section h4 { color:var(--tone,#17244a); }
+.practicePaper { max-width:72ch; padding:1rem; }
+.practicePaper > ol > li { padding:.75rem 0; border-bottom:1px solid var(--line); }
+.practicePaper li p { font-weight:650; }
 @media(max-width:720px){.interaction .lumi{right:14px;bottom:calc(4.7rem + env(safe-area-inset-bottom))}}

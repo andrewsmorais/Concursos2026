@@ -72,13 +72,17 @@ O acervo é uma seleção editorial de revisão e tem cobertura parcial. No Enem
 Em **Pesquisar concursos**, abra o edital e escolha **Focar neste concurso** para vincular o plano, a agenda e o histórico. Os capítulos de revisão, exercícios e mapas podem ser lidos no portal ou baixados em A4.
 
 - **PM-SP Aluno-Soldado.** 19 capítulos e um simulado autoral de 60 questões, com correção por disciplina. O acervo inclui a prova Vunesp de setembro de 2026, seu gabarito definitivo e a prova FGV de 2025. Em **Redação**, a proposta anterior da Vunesp vem com roteiro de leitura e há dois temas autorais guiados. [Edital e comunicados](https://www.vunesp.com.br/PMES2603)
-- **TJSP Escrevente do Interior.** 20 capítulos e um simulado autoral de 70 questões, com os três mínimos da objetiva indicados separadamente. O acervo inclui links para provas anteriores e o caderno e gabarito de 2025. Em **Redação**, há a proposta anterior e três temas autorais guiados. [Edital e comunicados](https://www.vunesp.com.br/TJSP2607)
+- **TJSP Escrevente do Interior.** 21 capítulos e um simulado autoral de 70 questões, com os três mínimos da objetiva indicados separadamente. O acervo inclui links para provas anteriores e o caderno e gabarito de 2025. Em **Redação**, há a proposta anterior e três temas autorais guiados. [Edital e comunicados](https://www.vunesp.com.br/TJSP2607)
 
 Nos dois concursos, o roteiro de redação acompanha os critérios do edital. A revisão pessoal e a consulta às versões salvas funcionam sem IA. O feedback adicional é qualitativo e depende da configuração do provedor. Os simulados autorais não reproduzem a prova futura.
 
 **Simulados de acervo** — o Enem oferece os cadernos azuis dos dois dias de 2024, 2025 e 2026. Em PM-SP e TJSP, o botão **Iniciar prova anterior** usa o caderno 001 de setembro de 2026 e dezembro de 2025, respectivamente. A correção usa o gabarito publicado de cada caderno. Use o simulado autoral para ver os critérios do edital atual.
 
-**Agenda e redação** — a agenda abre a apostila, o simulado e a redação do foco atual. Além dos simulados e redações finalizados, capítulos marcados como estudados aparecem como atividades. Em PM-SP e TJSP, a tela de redação registra a avaliação inserida pelo aluno de 0 a 40, com origem, observação para reescrita e comparação entre versões do mesmo tema.
+**Agenda e redação** — Minha rotina mostra a próxima ação e abre a apostila, o simulado e a redação do foco atual. Além dos simulados e redações finalizados, capítulos marcados como estudados aparecem como atividades. Compare duas versões do mesmo tema para ver alterações no texto. Em PM-SP e TJSP, a redação registra a avaliação inserida pelo aluno de 0 a 40 e a observação para reescrita.
+
+**Ficha visual e versão prova** — na apostila, abra o mapa de estudo para localizar um assunto e ver as revisões vinculadas. A ficha visual reúne os seis blocos do capítulo, um lembrete e um exercício. A versão prova agrupa as questões autorais da seleção e traz o gabarito comentado ao final. Os dois formatos podem ser baixados em PDF A4. Os cadernos oficiais seguem em **Provas e guias**.
+
+**Modo prova** — use uma questão por vez ou a lista completa. O portal guarda respostas, posição, marcações e cronômetro. **Conferir entrega** mostra as pendências antes da correção. Na correção e no caderno de erros, os atalhos levam à apostila e aos exercícios relacionados da preparação.
 
 Para ampliar o acervo, atualize o calendário em `lib/exam-catalog.ts`, a seleção por cargo e os documentos em `lib/study-library.ts`, as lições em `lib/visual-lessons.ts` e os ícones em `app/portal/mind-map.tsx`. Registre o exercício autoral em `lib/chapter-quiz.ts`. Mantenha os IDs de capítulos, questões e propostas já publicados para preservar as tentativas e as anotações. Use um novo ID para alterações incompatíveis.
 

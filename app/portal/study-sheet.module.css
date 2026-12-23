@@ -1,0 +1,34 @@
+.sheet { color:#17244a; background:#fdf9ed; padding:0; line-height:1.45; }
+.header { display:flex; justify-content:space-between; align-items:center; gap:1rem; background:#132653; color:white; padding:clamp(1rem,3cqw,1.65rem); border-radius:12px; }
+.sheet .header h3 { color:white; font-size:clamp(1.6rem,5cqw,2.65rem); letter-spacing:-.025em; line-height:1.06; margin:.32em 0 0; }
+.header span { color:#ffda6a; font-weight:750; }
+.header svg { flex:none; color:#ffda6a; }
+.intro,.reminder { display:flex; align-items:flex-start; gap:.75rem; padding:.8rem .95rem; margin:1rem 0; border-radius:10px; }
+.intro { background:#ffecaa; color:#332604; font-weight:650; }
+.intro svg,.reminder svg { width:1.2em; height:1.2em; flex:none; margin-top:.16em; }
+.grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.65rem; }
+.sheet .tile { margin:0; padding:.75rem .8rem; background:var(--tile,#e8f0ff); border:1px solid color-mix(in srgb,var(--tone,#244d9b) 36%, white); border-radius:10px; break-inside:avoid; overflow-wrap:anywhere; }
+.tile[data-color="0"] { --tone:#244d9b; --tile:#e8f0ff; }
+.tile[data-color="1"] { --tone:#a33229; --tile:#fff0e9; }
+.tile[data-color="2"] { --tone:#16675e; --tile:#e4f5eb; }
+.tile[data-color="3"] { --tone:#71500a; --tile:#fbefc8; }
+.tile[data-color="4"] { --tone:#65358c; --tile:#f0e7fb; }
+.tile[data-color="5"] { --tone:#225a86; --tile:#e5f2fb; }
+.tile h4 { margin:0; color:var(--tone); font-size:1.05em; line-height:1.18; }
+.sheet .tile p { margin:.5em 0; }
+.sheet .tile small { color:var(--tone); font-size:.84em; font-weight:700; }
+.reminder { border:1px solid #a9c4e3; background:#e5f1ff; }
+.sheet .reminder p { margin:.2em 0 0; }
+.sheet .exercise { border-block-start:1px dashed #8291ac; padding:.6rem .3rem 0; }
+.exercise h4 { display:flex; align-items:center; gap:.55rem; margin:0; color:#17244a; }
+.exercise svg { width:1.05em; height:1.05em; }
+.exercise summary { cursor:pointer; color:#244d9b; font-weight:650; }
+@container (max-width:620px) { .grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@container (max-width:430px) { .grid { grid-template-columns:minmax(0,1fr); } .header svg { width:1.6rem; } }
+@media print {
+  .sheet { display:block; print-color-adjust:exact; font-size:9.5pt; }
+  .sheet .header { padding:4mm; }
+  .sheet .header h3 { font-size:21pt; }
+  .grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:3mm; }
+  .sheet .tile { padding:3mm; }
+}

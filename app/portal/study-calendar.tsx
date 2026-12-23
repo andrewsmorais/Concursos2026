@@ -47,7 +47,7 @@ export default function StudyCalendar({ plan, groups, onSave, contest, entries, 
   }
 
   return <>
-    <h2 id="study-heading" tabIndex={-1}>Agenda da semana</h2>
+    <h3>Agenda da semana</h3>
     <div className={styles.actions}>
       {plan ? <p>Plano iniciado em <time dateTime={plan.startsOn}>{formatPlanDate(plan.startsOn)}</time></p>
         : <button type="button" className="study-secondary" onClick={onPlan}>Montar meu plano</button>}

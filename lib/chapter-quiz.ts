@@ -14,6 +14,7 @@ function quiz(chapter: string, subject: ExamSubject, options: string[], answer: 
 
 export const chapterQuestions = [
   ...enemExtraQuestions,
+  quiz('tjPrazosCiveis','direito',['Sim, em qualquer processo.','Sim, se o prazo superar cinco dias.','Não, o art. 229 exclui os autos eletrônicos.','Não, salvo se o prazo coincidir com sábado.'],2),
   quiz('pmesNumeros','matematica',['8 dias','12 dias','24 dias','96 dias'],2),
   quiz('pmesGeometria','matematica',['9 litros','12 litros','18 litros','24 litros'],3),
   quiz('pmesHistoriaGeral','historia',['Guerra Fria','Primeira Guerra Mundial','Era Napoleônica','Período entreguerras'],0),

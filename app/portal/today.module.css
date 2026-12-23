@@ -1,4 +1,12 @@
 .today { display:flex; gap:1rem; flex-wrap:wrap; margin-block:1rem; }
+.focus { display:grid; grid-template-columns:minmax(0,1fr) minmax(13rem,.75fr); align-items:end; gap:1.35rem 2rem; border-radius:14px; padding:clamp(1rem,3vw,2rem); border:1px solid var(--line); background:var(--wash); }
+.focus h2 { margin:0; font-size:1rem; font-weight:650; color:var(--muted); }
+.focus p { margin:.3rem 0 0; color:var(--muted); }
+.focus .focusName { font-size:clamp(1.4rem,3vw,2.35rem); font-weight:750; color:var(--heading); line-height:1.12; letter-spacing:-.027em; }
+.next { display:grid; gap:.45rem; justify-items:start; }
+.next progress { width:100%; accent-color:var(--accent); }
+.next span { color:var(--muted); font-size:.88rem; }
+.next button { margin-top:.35rem; display:inline-flex; align-items:center; gap:.5rem; }
 .schedule, .tutor { flex:1 1 320px; min-width:0; padding:1.25rem; border:1px solid var(--line); border-radius:18px; background:var(--paper); overflow-wrap:anywhere; }
 .tutor { flex:1 1 235px; background:linear-gradient(140deg,var(--wash),var(--paper)); }
 .tutor small, .block small { color:var(--muted); font-weight:500; }
@@ -10,3 +18,4 @@
 .block input { width:1.1rem; height:1.1rem; accent-color:var(--accent); }
 .block input:checked + span { color:var(--muted); text-decoration:line-through; }
 @media print { .today { display:none; } }
+@media (max-width:600px) { .focus { grid-template-columns:1fr; } }

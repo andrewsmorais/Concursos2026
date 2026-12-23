@@ -1,6 +1,6 @@
 import type { Lesson } from './visual-lessons'
 
-export type PageView = 'text' | 'map'
+export type PageView = 'text' | 'map' | 'sheet'
 export type Fragment = { part: string; start: number; text: string }
 export type Anchor = {
   scope: string; book: string; chapter: string; view: PageView
