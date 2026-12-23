@@ -19,7 +19,7 @@ const guide:[RegExp,Destination,string,string][]=[
   [/caderno de erros|revisar|revisao|errei/,'erros','Caderno de erros','Abra a revisão agendada, tente responder sem consultar a solução e informe o esforço para lembrar. A próxima data é calculada automaticamente.'],
   [/redacao|escrever|dissertacao/,'redacao','Redação','Escolha a prova e o tema, escreva e clique em Terminei. A versão fica guardada. A correção é uma etapa separada e o histórico fica em Configurações.'],
   [/simulado|temporizador|cronometro|questoes/,'simulado','Simulado','Escolha matéria, formato e quantidade. O cronômetro é opcional. Responda a todas e peça a correção no fim para consultar cada explicação.'],
-  [/plano|disponibilidade|horas por dia|dias da semana/,'plano','Configurar plano','Em Minha rotina, escolha Criar plano ou Ajustar plano, defina o objetivo, os dias e a duração. Ao salvar, confira os blocos na Agenda.'],
+  [/plano|disponibilidade|horas por dia|dias da semana/,'plano','Configurar plano','Na Agenda, abra Plano de estudo e defina o objetivo, os dias e a duração. Depois de salvar, confira os blocos na Agenda.'],
   [/agenda|rotina|registrar|marcar estudo/,'agenda','Agenda','Marque os blocos concluídos em Minha rotina. As redações e os simulados finalizados entram automaticamente. Registre outros estudos na agenda.'],
   [/meu progresso|desempenho|evolucao|resultado/,'progresso','Meu progresso','Confira seu objetivo atual, a meta da semana e os resultados por matéria. Para trocar o foco, selecione a prova no plano.'],
   [/sisu|nota de corte/,'sisu','SiSU','Na trilha do Enem, abra SiSU para consultar as referências disponíveis. Uma nota de corte passada não garante a vaga.'],
