@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowRight, CalendarDays, RotateCcw } from 'lucide-react'
+import { ArrowRight, CalendarDays } from 'lucide-react'
 import { recordedMinutes, goalMet, cycleSubjects, dayBlocks, daysBetween, formatPlanDate, studyDate, studyDuration, studyWeek, updateDay } from '../../lib/study-plan'
 import type { StudyLogEntry, StudyPlan, StudyProfile, Syllabus, TopicPerformance } from '../../lib/study-plan'
 import { topicLabels as topics, type PerformanceTopic as Topic, type Track } from '../../lib/study'
@@ -16,12 +16,12 @@ export function Lumi() {
   </svg>
 }
 
-export default function StudyToday({ entries, track, plan, syllabus, exam, focus, profile, enabled, stats, ongoing, due, onPlan, onSave, onPractice, onReview, onMaterials }: {
+export default function StudyToday({ entries, track, plan, syllabus, exam, focus, profile, enabled, stats, ongoing, onPlan, onSave, onPractice, onMaterials }: {
   entries: StudyLogEntry[]
   track: Track; plan?: StudyPlan; syllabus?: Syllabus; exam?: string; focus: string; profile?: StudyProfile
-  enabled: boolean; stats: TopicPerformance[]; ongoing: boolean; due: number
+  enabled: boolean; stats: TopicPerformance[]; ongoing: boolean
   onPlan?: () => void; onSave: (plan: StudyPlan) => void; onPractice: (topic: Topic) => void
-  onReview: () => void; onMaterials: () => void
+  onMaterials: () => void
 }) {
   const [details, setDetails] = useState(false)
   const today = studyDate()
@@ -32,7 +32,6 @@ export default function StudyToday({ entries, track, plan, syllabus, exam, focus
   const days = exam ? daysBetween(today,exam) : undefined
   const weak = stats.find(row => row.correct < row.answered)
   const next = ongoing ? ['Retomar simulado',() => onPractice('misto')] as const
-    : due ? ['Revisar questões pendentes',onReview] as const
     : !plan && onPlan ? ['Montar meu plano',onPlan] as const
     : ['Continuar na apostila',onMaterials] as const
   return <>
@@ -62,11 +61,10 @@ export default function StudyToday({ entries, track, plan, syllabus, exam, focus
         {goalMet(today,plan,entries) && <p role="status">Meta de hoje cumprida. Tempo registrado na agenda.</p>}
       </> : <p>{!plan ? 'Escolha seus dias e horários para receber a sequência de hoje.' : exam && today >= exam ? 'O ciclo chegou à data da prova.' : 'Hoje é um dia livre no seu plano.'}</p>}
       {exam && !syllabus?.topics && <p>Este ciclo é geral. <button className="study-secondary" onClick={onMaterials}>Incluir assuntos do edital</button></p>}
-      <button className="study-secondary" onClick={onReview}><RotateCcw size={15}/> {due ? due + ' para revisar agora' : 'Ver caderno de erros'}</button>
     </div>
     {enabled && <aside className={styles.tutor}>
       <div className={styles.row}><Lumi/><strong>Lumi<br/><small>Tutora de estudos</small></strong></div>
-      <p>{weak ? <>Comece por <strong>{topics[weak.topic]}</strong>. Você acertou {weak.correct} de {weak.answered} questões nessa disciplina. {weak.answered < 5 ? 'A amostra ainda é pequena.' : 'Refaça os erros antes de um novo treino.'}</> :
+      <p>{weak ? <>Comece por <strong>{topics[weak.topic]}</strong>. Você acertou {weak.correct} de {weak.answered} questões nessa disciplina. {weak.answered < 5 ? 'A amostra ainda é pequena.' : 'Confira as resoluções dos seus simulados antes de um novo treino.'}</> :
         stats.length ? 'Você acertou todas as questões recentes. Que tal misturar as matérias?' : 'Faça um treino misto para descobrir o que merece mais atenção.'}</p>
       <button onClick={() => onPractice(weak?.topic ?? 'misto')}>{ongoing ? 'Retomar simulado' : 'Praticar ' + (weak ? topics[weak.topic] : 'várias matérias')}</button>
       <button className="study-secondary" aria-expanded={details} onClick={() => setDetails(!details)}>Como escolheu?</button>

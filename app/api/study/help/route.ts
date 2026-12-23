@@ -15,7 +15,7 @@ export async function POST(request:Request) {
   const body=await request.json().catch(()=>null)
   const q=typeof body?.question==='string'?body.question.trim():''
   if(!q || q.length>500 || /@|\d{9}|\b(?:sk-|nvapi-|senha|cpf|telefone)/i.test(q)) return json('Use até 500 caracteres, sem dados pessoais ou chaves.',400)
-  const local=localHelp(q,{today:studyDate(),due:0})
+  const local=localHelp(q,{today:studyDate()})
   if(!local.ask) return json(local.text)
   recent=recent.filter(at=>Date.now()-at<60000)
   if(recent.length>=6) return json('Limite de perguntas por minuto atingido. Tente novamente em instantes.',429)

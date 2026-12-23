@@ -11,8 +11,7 @@ import StudyHistory from './study-history'
 import Helper from './lumi'
 import { validPhoto } from './photo-picker'
 import StudyToday from './study-today'
-import Reviews from './reviews'
-import { registerErrors, performanceBySubject, type Memory } from '../../lib/reviews'
+import { performanceBySubject, type Memory } from '../../lib/reviews'
 import { attemptLabel, attemptItems, draw, formatNumber, matchesAnswer, revisionCriteria, topicLabels, topics, tracks, writingGuide, writingThemes, type Question } from '../../lib/study'
 import { chapterQuestions } from '../../lib/chapter-quiz'
 import { chapterPractice, relatedChapters } from '../../lib/study-map'
@@ -62,7 +61,7 @@ import styles from './portal.module.css'
 
 type Mode = 'written' | 'objective'
 type ColorTheme = 'light' | 'dark'
-type Section = 'erros' | 'agenda' | 'calendario' | 'simulado' | 'redacao' | 'progresso' | 'plano' | 'perfil' | 'configuracoes' | 'noticias' | 'materiais' | 'notas' | 'sisu' | ContestView
+type Section = 'agenda' | 'calendario' | 'simulado' | 'redacao' | 'progresso' | 'plano' | 'perfil' | 'configuracoes' | 'noticias' | 'materiais' | 'notas' | 'sisu' | ContestView
 type Answer = { result: string; reasoning: string }
 type Timer = { elapsed: number; runningSince?: number }
 type Attempt = {
@@ -108,7 +107,7 @@ const languageStorageKey = 'trilha-da-prova:idioma'
 const emptyAnswer = { result: '', reasoning: '' }
 const emptyStudy: Study = { drafts: {}, customEssayThemes: {}, studyLog: {}, history: [], essays: [], attempts: {}, plans: {}, profiles: {}, syllabi: {}, followedContests: [] }
 const nav = [
-  ['agenda', 'agenda'], ['simulado', 'exam'], ['erros', 'errors'], ['redacao', 'essay'],
+  ['agenda', 'agenda'], ['simulado', 'exam'], ['redacao', 'essay'],
   ['progresso', 'progress'], ['materiais', 'materials'], ['notas','notes'], ['noticias', 'news'], ['configuracoes', 'settings'],
 ] as const
 const emptyPersonalProfile: PersonalProfile = { name: '', age: '', email: '', phone: '' }
@@ -163,12 +162,6 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
   const [bookletDay,setBookletDay] = useState<1|2>(1)
   const [topic, setTopic] = useState<Topic>('misto')
   const [mode, setMode] = useState<Mode>('objective')
-  const [now, setNow] = useState(0)
-  useEffect(() => {
-    setNow(Date.now())
-    const interval = setInterval(() => setNow(Date.now()), 15000)
-    return () => clearInterval(interval)
-  }, [])
   const [count, setCount] = useState(10)
   const [essayChoice, setEssayChoice] = useState<WritingChoice>()
   const [writingPanel, setWritingPanel] = useState<'topic' | 'drafts' | 'guide'>()
@@ -202,13 +195,6 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
         if (last) {
           const key = preparationScope(last.track, last.contestId)
           restored.attempts = { [key]: last, ...restored.attempts }
-        }
-        if (!restored.errors) {
-          restored.errors = {}
-          for (const item of restored.history.slice().reverse()) {
-            const key = preparationScope(item.track, item.contestId)
-            restored.errors[key] = registerErrors(restored.errors[key], item)
-          }
         }
         setStudy(restored)
       }
@@ -294,8 +280,6 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
     if (open) { setSelectedNote(note.id); navigate('notas') }
   }
   const attempt = study.attempts[scope]
-  const memory = study.errors?.[scope] ?? {}
-  const due = Object.values(memory).filter(c => +new Date(c.due) <= now).length
   const writtenAllowed = ['matematica','percentual','proporcao'].includes(topic)
   const plan = study.plans[scope]
   const personalProfile = study.personalProfile ?? { ...emptyPersonalProfile, studySupport: study.profiles[scope]?.studySupport }
@@ -497,7 +481,6 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
       timer: active.timer ? { elapsed: elapsedTimer(active.timer, finished) } : { elapsed: 0 } }
     setStudy(previous => ({
       ...previous, attempts: { ...previous.attempts, [scope]: result },
-      errors: { ...previous.errors, [scope]: registerErrors(previous.errors?.[scope], result) },
       history: [result, ...previous.history.filter(item => item.started !== result.started)],
     }))
     addStudyLog(scope, { id: `simulado:${active.started}`, date:studyDate(finished),kind:'simulado',count:1,
@@ -647,16 +630,6 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
     </div>
   }
 
-  const reviewCounts: Record<string,number> = {}
-  if (section === 'materiais') {
-    const bookMemory = study.errors?.[bookScope] ?? {}
-    const ids = Object.keys(bookMemory).filter(id=>+new Date(bookMemory[id].due)<=now)
-    for (const item of attemptItems({track:bookScope==='enem'?'enem':'concursos',topic:'misto',count:ids.length,ids})) {
-      const chapter = item.chapter ?? item.exam?.chapter
-      if (chapter && edition.preset.includes(chapter)) reviewCounts[chapter] = (reviewCounts[chapter] ?? 0) + 1
-    }
-  }
-
   return <div className={styles.portal} lang={language} data-tone={prefs.tone} data-collapsed={collapsed || undefined} style={{'--page-zoom': prefs.zoom/100} as React.CSSProperties} data-study-portal data-theme={colorTheme} data-writing={track && section === 'redacao' || undefined}>
     <header className={styles.header}>
       <button type="button" className={styles.menuToggle} aria-label={copy.menu} aria-expanded={mobileMenu || (!collapsed && ready && window.matchMedia("(min-width:851px)").matches)}
@@ -687,7 +660,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
         </fieldset>
         <nav className={styles.nav} aria-label={copy.studyAreas}>
           {nav.map(([id, label]) => <button key={id} disabled={!ready}
-            aria-current={track && (section === id || (section==='plano' && id==='agenda')) ? 'page' : undefined} onClick={() => { if (id === "notas") setSelectedNote(undefined); navigate(id) }}>{copy[label]}{id === 'erros' && due > 0 ? ' · ' + due : ''}</button>)}
+            aria-current={track && (section === id || (section==='plano' && id==='agenda')) ? 'page' : undefined} onClick={() => { if (id === "notas") setSelectedNote(undefined); navigate(id) }}>{copy[label]}</button>)}
           {track === 'enem' && <button type="button" aria-current={section === 'calendario' ? 'page' : undefined}
             onClick={() => navigate('calendario')}>{copy.calendar}</button>}
           {track === 'enem' && <button type="button" aria-current={section === 'sisu' ? 'page' : undefined}
@@ -738,8 +711,8 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
           {section === 'agenda' && <><StudyToday entries={studyLog} key={'today-' + scope} plan={plan} track={track} syllabus={planSyllabus}
             focus={contest ? `${contest.organization} · ${contest.title.split(' · ')[0]}` : tracks[track]}
             profile={study.profiles[scope]} exam={contest?.exam} enabled={Boolean(personalProfile.studySupport)} stats={personalProfile.studySupport ? performanceBySubject(scopedHistory) : []}
-            ongoing={Boolean(attempt && !attempt.finished)} due={due} onSave={savePlan} onPlan={()=>navigate('plano')}
-            onPractice={practice} onReview={() => navigate('erros')} onMaterials={() => navigate('materiais')} />
+            ongoing={Boolean(attempt && !attempt.finished)} onSave={savePlan} onPlan={()=>navigate('plano')}
+            onPractice={practice} onMaterials={() => navigate('materiais')} />
           <StudyCalendar groups={cycleSubjects(track,planSyllabus,study.profiles[scope])} onSave={savePlan} key={scope} plan={plan} contest={contest} entries={studyLog}
             onAdd={entry => addStudyLog(scope, entry)} onRemove={removeStudyLog}
             onMaterials={() => navigate('materiais')} onPractice={() => navigate('simulado')} onWriting={() => navigate('redacao')}
@@ -765,9 +738,6 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
             hasProfile={Boolean(personalProfile.photo || personalProfile.name || personalProfile.age || personalProfile.email || personalProfile.phone)}
             onClear={() => setStudy(previous => ({ ...previous, personalProfile: { ...emptyPersonalProfile, studySupport: personalProfile.studySupport } }))} />}
 
-          {section === 'erros' && <Reviews key={scope} track={track} cards={memory} now={now}
-            reviewTools={reviewTools}
-            onPractice={() => practice('misto')} onSave={cards => setStudy(prev => ({ ...prev, errors: { ...prev.errors, [scope]: cards } }))} />}
           {section === 'plano' && <StudyPlanner key={scope} track={track} plan={plan} contest={contest} syllabus={planSyllabus} profile={study.profiles[scope]}
             onSaveSetup={saveSetup}
             performance={performanceBySubject(scopedHistory)} savedContests={savedContests} provider={providers.nvidia} onSelect={selectContest}
@@ -785,7 +755,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
             selection={study.chapterSelection?.[bookScope]}
             onSelection={ids => setStudy(prev => ({ ...prev, chapterSelection: { ...prev.chapterSelection, [bookScope]: ids } }))}
             reads={study.reads?.[bookScope] ?? {}} ongoing={Boolean(attempt && !attempt.finished)} onPractice={bookScope === scope ? practice : undefined}
-            reviewCounts={reviewCounts} onQuiz={bookScope === scope ? practiceSelection : undefined}
+            onQuiz={bookScope === scope ? practiceSelection : undefined}
             onRead={id => {
               const now = Date.now()
               setStudy(prev => {
@@ -909,13 +879,13 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
               <h3>Simulado livre · Autoral</h3>
               <p>Treino complementar com questões próprias. A correção aparece ao terminar.</p>
               <p className="study-note">Para treinar cálculos com justificativa escrita, selecione Matemática, Porcentagem ou Razão e proporção.</p>
-              <div className={styles.fields}>
+              <div className={writtenAllowed ? styles.fields : `${styles.fields} ${styles.objectiveFields}`}>
                 <div><label htmlFor="test-topic">Disciplina ou tema</label><select id="test-topic" value={topic} onChange={e => setTopic(e.target.value as Topic)}>
                   {Object.entries(topics).map(([id, label]) => <option value={id} key={id}>{label}</option>)}
                 </select></div>
-                <div><label htmlFor="test-mode">Modalidade</label><select id="test-mode" disabled={!writtenAllowed} value={writtenAllowed ? mode : 'objective'} onChange={e => setMode(e.target.value as Mode)}>
-                  <option value="written">Dissertativa</option><option value="objective">Objetiva</option>
-                </select></div>
+                {writtenAllowed && <div><label htmlFor="test-mode">Modalidade</label><select id="test-mode" value={mode} onChange={e => setMode(e.target.value as Mode)}>
+                  <option value="objective">Objetiva</option><option value="written">Dissertativa</option>
+                </select></div>}
                 <div><label htmlFor="test-count">Questões</label><select id="test-count" value={count} onChange={e => setCount(Number(e.target.value))}>
                   {[10, 15, 20, 30].map(size => <option key={size}>{size}</option>)}
                 </select></div>
@@ -1046,7 +1016,6 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                 </ul>
                 <p>{correct >= 30 ? 'Você atingiu a referência de 30 acertos da objetiva.' : 'A referência da objetiva no edital é de 30 acertos.'} A Vunesp também avalia a redação e aplica os critérios de classificação do edital.</p>
               </div>}
-              {correct < active.count && <button onClick={() => navigate('erros')}>Abrir caderno de erros</button>}
               <button type="button" className="study-secondary"
                 disabled={studyLog.some(item => item.id === `simulado:${active.started}`)}
                 onClick={() => {
@@ -1079,7 +1048,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                     <p>Seu resultado: {entry.result || 'em branco'}. {active.mode === 'objective' ? 'Alternativa correta' : 'Resultado esperado'}: {formatNumber(item.result)}.</p>
                     {entry.reasoning && <p className="feedback-text"><strong>Sua justificativa</strong><br />{entry.reasoning}</p>}
                     <p><strong>{isCorrect ? 'Resolução' : 'Por que o resultado não confere'}</strong> {item.explanation}</p>
-                    {!isCorrect && <p><strong>O que melhorar</strong> {item.tip} Refaça a questão de {topicLabels[item.subject]} no caderno de erros.</p>}
+                    {!isCorrect && <p><strong>O que melhorar</strong> {item.tip}</p>}
                     {providers.nvidia && entry.reasoning.trim() && <Feedback label="NVIDIA" payload={{ kind: 'question', track, topic: active.topic, id: item.id, result: entry.result, answer: entry.reasoning }} />}
                   </details>
                 })}
@@ -1218,7 +1187,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
       </>}
       </main>
     </div>
-    {ready && !mobileMenu && <Helper key={scope} contest={contest} plan={plan} due={due}
+    {ready && !mobileMenu && <Helper key={scope} contest={contest} plan={plan}
       groups={cycleSubjects(track??'enem',planSyllabus,study.profiles[scope])}
       stats={personalProfile.studySupport ? performanceBySubject(scopedHistory) : []}
       enabled={providers.lumi && (!access || access.active)}

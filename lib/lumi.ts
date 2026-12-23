@@ -2,8 +2,8 @@ import { contests, catalogChecked, type Contest } from './exam-catalog'
 import { formatPlanDate } from './study-plan'
 import { lessons } from './visual-lessons'
 
-export type Destination = 'agenda'|'plano'|'materiais'|'configuracoes'|'notas'|'simulado'|'erros'|'progresso'|'redacao'|'noticias'|'pesquisar'|'provas'|'sisu'|'calendario'
-export type Context = { today:string; contest?:Contest; enem?:boolean; routine?:string; weakness?:string; due:number }
+export type Destination = 'agenda'|'plano'|'materiais'|'configuracoes'|'notas'|'simulado'|'progresso'|'redacao'|'noticias'|'pesquisar'|'provas'|'sisu'|'calendario'
+export type Context = { today:string; contest?:Contest; enem?:boolean; routine?:string; weakness?:string }
 export type Reply = { text:string; go?:Destination; button?:string; source?:string; lesson?:string; ask?:boolean }
 const normalize = (s:string)=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/[^a-z0-9]+/g,' ').trim()
 
@@ -16,9 +16,9 @@ const guide:[RegExp,Destination,string,string][]=[
   [/noticia|aviso|retific/,'noticias','Notícias e avisos','Confira os avisos do seu objetivo e a data da última atualização. Antes da inscrição confira também a banca.'],
   [/anota|grifar|marcar trecho|caderno de notas|minhas notas/,'notas','Notas','Selecione o trecho na apostila e abra Anotar. Escolha Grifar e salvar ou Anotar. Em Notas você pode editar o texto e voltar à origem.'],
   [/apostila|pdf|imprimir|mapa visual|baixar|capitulo/,'materiais','Apostila','Na Apostila, escolha a edição e as matérias. Alterne entre leitura e mapa visual. Use os controles no topo para baixar ou imprimir em A4. Consulte a referência de cada capítulo.'],
-  [/caderno de erros|revisar|revisao|errei/,'erros','Caderno de erros','Abra a revisão agendada, tente responder sem consultar a solução e informe o esforço para lembrar. A próxima data é calculada automaticamente.'],
+  [/caderno de erros|revisar|revisao|errei/,'progresso','Meu progresso','Em Meu progresso, abra um simulado concluído para rever suas respostas, ver a resolução e filtrar as questões que você errou.'],
   [/redacao|escrever|dissertacao/,'redacao','Redação','Escolha a prova e o tema, escreva e clique em Terminei. A versão fica guardada. A correção é uma etapa separada e o histórico fica em Configurações.'],
-  [/simulado|temporizador|cronometro|questoes/,'simulado','Simulado','Escolha matéria, formato e quantidade. O cronômetro é opcional. Responda a todas e peça a correção no fim para consultar cada explicação.'],
+  [/simulado|temporizador|cronometro|questoes/,'simulado','Simulado','Escolha a matéria e a quantidade de questões. Em Matemática, Porcentagem e Razão e proporção, você pode escolher entre objetiva e dissertativa. O cronômetro é opcional.'],
   [/plano|disponibilidade|horas por dia|dias da semana/,'plano','Configurar plano','Na Agenda, abra Plano de estudo e defina o objetivo, os dias e a duração. Depois de salvar, confira os blocos na Agenda.'],
   [/agenda|rotina|registrar|marcar estudo/,'agenda','Agenda','Marque os blocos concluídos em Minha rotina. As redações e os simulados finalizados entram automaticamente. Registre outros estudos na agenda.'],
   [/meu progresso|desempenho|evolucao|resultado/,'progresso','Meu progresso','Confira seu objetivo atual, a meta da semana e os resultados por matéria. Para trocar o foco, selecione a prova no plano.'],
@@ -38,8 +38,8 @@ export function localHelp(question:string,ctx:Context):Reply {
     text:'A referência disponível é a edição de 2026. Não tenho cronograma confirmado do Enem 2027 ou 2028. Confira a publicação do Inep.',
     go:'calendario',button:'Calendário do Enem',source:'https://www.gov.br/inep/pt-br/areas-de-atuacao/avaliacao-e-exames-educacionais/enem'}
   if(/estudar hoje|fazer hoje|estudo hoje|minha dificuldade|melhorar|mais dificuldade|focar/.test(q)) return {
-    text:[ctx.routine||'Configure os dias da sua rotina para receber os blocos de hoje.',ctx.weakness,ctx.due ? 'Revisões pendentes no caderno de erros: '+ctx.due+'.':''].filter(Boolean).join(' '),
-    go:ctx.routine?'progresso':'plano',button:ctx.routine?'Ver meu dia':'Criar plano'}
+    text:[ctx.routine||'Configure os dias da sua rotina para receber os blocos de hoje.',ctx.weakness].filter(Boolean).join(' '),
+    go:ctx.routine?'agenda':'plano',button:ctx.routine?'Ver meu dia':'Plano de estudo'}
   const mentions=(text:string)=>(' '+q+' ').includes(' '+normalize(text)+' ')
   const named=contests.filter(c=>[c.organization,...(aliases[c.id]??[])].some(mentions))
   const year=q.match(/\b20\d{2}\b/)?.[0]

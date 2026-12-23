@@ -200,7 +200,7 @@ test('rotina usa o maior tempo entre atividade e bloco, sem somar a mesma sessã
 })
 
 test('Lumi distingue reserva, total de edital, busca sem resultado e ajuda local',()=>{
-  const context={today:'2026-12-15',due:1,contest:contests.find(c=>c.id==='tjsp2607')}
+  const context={today:'2026-12-15',contest:contests.find(c=>c.id==='tjsp2607')}
   assert.match(localHelp('Quantas vagas nessa área?',context).text,/reserva/)
   assert.match(localHelp('Quais concursos estão abertos?',context).text,/SP Águas/)
   assert.doesNotMatch(localHelp('Quais concursos estão abertos?',context).text,/TJSP/)
@@ -208,6 +208,7 @@ test('Lumi distingue reserva, total de edital, busca sem resultado e ajuda local
   assert.match(localHelp('Quais as vagas no INSS?',context).text,/Não encontrei/)
   assert.equal(localHelp('Como mudar minha foto?',context).go,'configuracoes')
   assert.equal(localHelp('Como funciona o simulado?',context).ask,undefined)
+  assert.equal(localHelp('Onde reviso o que errei no simulado?',context).go,'progresso')
   assert.equal(localHelp('Por que existe a gravidade?',context).ask,true)
 })
 
@@ -230,7 +231,7 @@ test('painel separa cobranças, estornos concluídos e tarifas ausentes',()=>{
 test('concursos de 2027 usam dados do edital e separam o treino das edições anteriores', async () => {
   const { papers } = await import('../lib/study-library.ts')
   const { localHelp } = await import('../lib/lumi.ts')
-  const ctx = {today: '2026-12-15', due: 0}
+  const ctx = {today: '2026-12-15'}
   const books = availableBooks(ctx.today)
   for (const [id, date, end, count, year, board, historicalBoard, query] of [
     ['pmes2603','2027-02-28','2027-01-07',19,2026,'Vunesp','Vunesp','Quantas vagas para a PM-SP?'],

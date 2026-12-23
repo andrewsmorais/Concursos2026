@@ -135,6 +135,7 @@
 }
 .workspace textarea { resize: vertical; caret-color: var(--accent); }
 .fields { display: grid; grid-template-columns: 1.4fr 1fr 0.65fr; gap: 1rem; margin-bottom: 0.75rem; }
+.objectiveFields { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 .contestFilters {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, .8fr) minmax(0, 1.45fr);

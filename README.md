@@ -17,7 +17,7 @@ Para reproduzir a prévia da porta 3217, execute `npm run dev -- --hostname 127.
 
 ## Treino e revisão
 
-No portal, escolha Enem ou Concursos e abra o Simulado. Selecione Português, História, Geografia, Matemática ou uma combinação das quatro, com 10, 15, 20 ou 30 exercícios. O caderno de erros agenda as revisões pelo TS-FSRS. As questões aparecem juntas e o cronômetro pode ser iniciado e pausado durante o treino. No modo dissertativo, o código confere o resultado numérico e mostra a resolução junto da justificativa. Em Redação, escolha um tema de edição do Enem, um tema do acervo de concursos ou informe o seu.
+No portal, escolha Enem ou Concursos e abra o Simulado. Selecione Português, História, Geografia, Matemática ou uma combinação das quatro, com 10, 15, 20 ou 30 exercícios. Depois de terminar, consulte as resoluções e filtre as questões que você errou. O cronômetro pode ser iniciado e pausado durante o treino. Em Matemática, Porcentagem e Razão e proporção, o modo dissertativo confere o resultado numérico e mostra a resolução junto da justificativa. Em Redação, escolha um tema de edição do Enem, um tema do acervo de concursos ou informe o seu.
 
 Para testar feedback com IA, defina `STUDY_AI_LOCAL=true` no `.env.local` e execute `npm run dev -- --hostname 127.0.0.1`. A NVIDIA usa o `NVIDIA_MODEL` para justificativas e como primeira opção para redação. A revisão adicional pela OpenAI usa `OPENAI_STUDY_MODEL` (padrão `gpt-6.1-terra`). Os provedores são chamados somente quando você solicita feedback. Use textos fictícios sem dados pessoais. A rota de IA fica desativada fora do modo de desenvolvimento. Para disponibilizá-la a alunos, implemente autenticação, cotas por conta e use um plano de inferência autorizado para produção.
 
@@ -82,7 +82,7 @@ Nos dois concursos, o roteiro de redação acompanha os critérios do edital. A 
 
 **Ficha visual e versão prova** — na apostila, abra o mapa de estudo para localizar um assunto e ver as revisões vinculadas. A ficha visual reúne os seis blocos do capítulo, um lembrete e um exercício. A versão prova agrupa as questões autorais da seleção e traz o gabarito comentado ao final. Os dois formatos podem ser baixados em PDF A4. Os cadernos oficiais seguem em **Provas e guias**.
 
-**Modo prova** — use uma questão por vez ou a lista completa. O portal guarda respostas, posição, marcações e cronômetro. **Conferir entrega** mostra as pendências antes da correção. Na correção e no caderno de erros, os atalhos levam à apostila e aos exercícios relacionados da preparação.
+**Modo prova** — use uma questão por vez ou a lista completa. O portal guarda respostas, posição, marcações e cronômetro. **Conferir entrega** mostra as pendências antes da correção. Na correção, os atalhos levam à apostila e aos exercícios relacionados da preparação.
 
 Para ampliar o acervo, atualize o calendário em `lib/exam-catalog.ts`, a seleção por cargo e os documentos em `lib/study-library.ts`, as lições em `lib/visual-lessons.ts` e os ícones em `app/portal/mind-map.tsx`. Registre o exercício autoral em `lib/chapter-quiz.ts`. Mantenha os IDs de capítulos, questões e propostas já publicados para preservar as tentativas e as anotações. Use um novo ID para alterações incompatíveis.
 

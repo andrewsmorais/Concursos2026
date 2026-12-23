@@ -18,7 +18,7 @@ import book from './mind-map.module.css'
 import css from './book.module.css'
 
 export type Place = { scope: string; chapter: string; view: PageView; part?: string }
-export default function StudyMaterials({ active, onFocus, edition, editions, place, turn, nvidia, syllabus, onSave, onPractice, onQuiz, reads, onRead, ongoing, selection, onSelection, notes, saveNote, reviewCounts }: {
+export default function StudyMaterials({ active, onFocus, edition, editions, place, turn, nvidia, syllabus, onSave, onPractice, onQuiz, reads, onRead, ongoing, selection, onSelection, notes, saveNote }: {
   active: string; onFocus?: () => void
   edition: Edition; editions: Edition[]; place?: Place; turn: (value: Place) => void
   selection?: string[]; onSelection: (ids: string[]) => void
@@ -26,7 +26,6 @@ export default function StudyMaterials({ active, onFocus, edition, editions, pla
   onPractice?: (topic: Topic) => void; reads: Record<string,number>; onRead: (id: string) => void; ongoing: boolean
   notes: StudyNote[]; saveNote: (note: StudyNote, open: boolean) => void
   onQuiz?: (ids: string[]) => void
-  reviewCounts: Record<string,number>
 }) {
   const {contest,scope} = edition
   const isContestTrack = scope !== 'enem'
@@ -144,13 +143,12 @@ export default function StudyMaterials({ active, onFocus, edition, editions, pla
       <progress value={done} max={chapters.length} aria-label="Progresso na apostila"/>
       <details className={css.configure}>
         <summary>{isContestTrack ? 'Mapa do edital' : 'Mapa de estudo do Enem'}</summary>
-        <p>Abra um assunto pelo mapa. As revisões aparecem ao lado dos capítulos vinculados aos seus erros.</p>
         <p><a href={edition.source.url} target="_blank" rel="noreferrer">{edition.source.label}</a></p>
         {studyIndex.map(group => <details key={group.area}>
           <summary>{group.area} · {group.chapters.filter(key=>reads[key]).length}/{group.chapters.length}</summary>
           <ul className={css.studyIndex}>{group.chapters.map(key => <li key={key}>
             <button type="button" className="study-secondary" onClick={() => {setSubject('');change(key,'sheet');setLayout('sheet')}}>{lessons[key].title}</button>
-            <small>{reads[key] ? 'Estudado' : 'A estudar'}{reviewCounts[key] ? ` · ${reviewCounts[key]} para revisar` : ''}</small>
+            <small>{reads[key] ? 'Estudado' : 'A estudar'}</small>
           </li>)}</ul>
         </details>)}
       </details>
