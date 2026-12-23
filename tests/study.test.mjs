@@ -234,7 +234,7 @@ test('concursos de 2027 usam dados do edital e separam o treino das edições an
   const ctx = {today: '2026-12-15'}
   const books = availableBooks(ctx.today)
   for (const [id, date, end, count, year, board, historicalBoard, query] of [
-    ['pmes2603','2027-02-28','2027-01-07',19,2026,'Vunesp','Vunesp','Quantas vagas para a PM-SP?'],
+    ['pmes2603','2027-02-28','2027-01-07',26,2026,'Vunesp','Vunesp','Quantas vagas para a PM-SP?'],
     ['seap-pe-26','2027-03-21','2027-01-04',7,2022,'Cebraspe','Cebraspe','Quantas vagas na Polícia Penal PE?'],
   ]) {
     const book = books.find(b => b.contest?.id === id)

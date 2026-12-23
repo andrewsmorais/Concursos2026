@@ -56,7 +56,7 @@ function ContestDetails({ contest, status, selected, onSelect, onAgenda }: {
     <dl className={styles.dates}>
       <div><dt>Situação no cronograma</dt><dd>{status}</dd></div>
       <div><dt>Apostila digital</dt><dd>{book
-        ? book.subtitle + ' · ' + book.preset.length + ' capítulos de revisão. ' + (contest.id === 'tjsp2607' ? 'Guia de todos os blocos do Anexo VIII e fontes para leitura integral.' : 'Cobertura parcial do edital.')
+        ? book.subtitle + ' · ' + book.preset.length + ' capítulos de revisão. ' + (book.programRows ? 'Mapa com ' + book.programRows.length + ' tópicos e fontes para leitura integral.' : 'Cobertura parcial do edital.')
         : 'Acervo histórico, sem edição própria.'}</dd></div>
       <div><dt>Edital</dt><dd>{contest.notice}</dd></div>
       <div><dt>Inscrições publicadas</dt><dd>{contest.registration.map(formatDate).join(' a ')}</dd></div>

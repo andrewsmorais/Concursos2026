@@ -6,6 +6,7 @@ import { iffar, lessons } from './visual-lessons'
 import { tjspLegislation, tjspLessons } from './tjsp-lessons'
 import { enemExtraChapters } from './enem-lessons-extra'
 import { pmesLessons, pmesNoticeUrl } from './pmes-lessons'
+import { contestProgramRows, mappedProgram, officialTopicChapters } from './contest-programs'
 
 const rules: Record<string, RegExp> = {
   tjGramatica: /concord[âa]ncia.*reg[êe]ncia/i,
@@ -63,6 +64,7 @@ export const contestChapters = ['artigo37','oficio','estoque','inferencia','cone
 export type Edition = {
   scope: string; title: string; subtitle: string; preset: string[]
   source: Reference; topics?: string; contest?: Contest
+  programRows?: ReturnType<typeof mappedProgram>['programRows']
 }
 const enem: Edition = {
   scope: 'enem', title: 'Enem', subtitle: 'Quatro áreas e redação · Seleção para revisão', preset: enemChapters,
@@ -86,7 +88,7 @@ const tjsp: Edition = {
     'Redação | Tese e organização dos argumentos',
   ].join('\n'),
 }
-export const programs: Record<string, Pick<Edition,'subtitle'|'preset'|'topics'>> = {
+export const programs: Record<string, Pick<Edition,'subtitle'|'preset'|'topics'|'programRows'>> = {
   'ipa-sp-2026': {
     subtitle: 'Pesquisador Científico I A · Núcleo comum',
     preset: ['inferencia','conectivos','artigo37','planilhas','acessoInformacao'],
@@ -100,28 +102,7 @@ export const programs: Record<string, Pick<Edition,'subtitle'|'preset'|'topics'>
       'Conhecimentos específicos | Programa e bibliografia da especialidade no Anexo II',
     ].join('\n'),
   },
-  pmes2603: {
-    subtitle: 'Aluno-Soldado · Vunesp',
-    preset: ['inferencia','conectivos','tjGramatica','pmesNumeros','proporcao','porcentagem','pmesGeometria','logica',
-      'pmesHistoriaGeral','pmesHistoriaBrasil','pmesGeografia','pmesAtualidades','pmesInformatica','planilhas',
-      'pmesConstituicao','artigo37','pmesPaulista','pmesLai','tese'],
-    topics: [
-      'Português | Interpretação, vocabulário, conjunções e relações de sentido',
-      'Português | Classes de palavras, concordância, regência, pontuação, pronomes e crase',
-      'Matemática | Razão, proporção, porcentagem, regra de três e raciocínio lógico',
-      'Matemática | Números inteiros e racionais, MMC e média aritmética',
-      'Matemática | Equações e sistemas de primeiro grau, sistema métrico, gráficos, geometria e Pitágoras',
-      'História | Primeira Guerra Mundial, nazifascismo, Segunda Guerra, Guerra Fria e globalização',
-      'História | Revolução de 1930, Era Vargas, constituições republicanas, regime militar e redemocratização',
-      'Geografia | Geografia Geral e do Brasil, população, natureza, economia e meio ambiente',
-      'Atualidades | Política, economia, sociedade e cultura a partir de maio de 2026',
-      'Informática | Windows 10, Office 2016, planilhas, e-mail, Internet, Google Workspace e Teams',
-      'Administração Pública | Constituição Federal, direitos políticos e individuais, administração, militares estaduais e segurança pública',
-      'Administração Pública | Constituição paulista, Executivo, Justiça Militar, administração e servidores estaduais, segurança pública',
-      'Administração Pública | Lei de Acesso à Informação e Decreto estadual 68.155/2023',
-      'Redação | Dissertação, tese, argumentação, norma-padrão e coesão em até 30 linhas',
-    ].join('\n'),
-  },
+  pmes2603: mappedProgram('Aluno-Soldado · Vunesp', contestProgramRows.pmes2603),
   'seap-pe-26': {
     subtitle: 'Policial Penal · Cebraspe',
     preset: ['inferencia','conectivos','planilhas','artigo37','tese','execucaoPenal','processoPenal'],
@@ -139,27 +120,7 @@ export const programs: Record<string, Pick<Edition,'subtitle'|'preset'|'topics'>
     subtitle:'Conhecimentos gerais · Dados e raciocínio crítico', preset:['evidencias','logica','porcentagem','proporcao'],
     topics:['Dados | Decisões baseadas em evidências','Raciocínio lógico-crítico | Dedução, indução e validade de argumentos','Dados | Treino de leitura quantitativa com porcentagem e proporção'].join('\n'),
   },
-  tjsp2607: {
-    subtitle: 'Escrevente Técnico Judiciário do Interior',
-    preset: ['inferencia','conectivos','tjGramatica','tjPenal','tjProcessualPenal','tjRitosPenais','tjProcessualCivil','tjPrazosCiveis','tjRecursosCiveis',
-      'tjJuizados','tjConstitucional','tjAdministrativo','tjCorregedoria','tjFluxoCartorio','tjTrabalhoDigital','tjAtualidades','tjMatematica','planilhas','tjInformatica','logica','tese'],
-    topics: [
-      'Português | Interpretação de textos verbais e não verbais, inferência, ponto de vista, conectivos, coesão e vocabulário',
-      'Português | Emprego das classes de palavras, concordância, regência, colocação pronominal, crase e pontuação',
-      'Direito Penal | Código Penal · arts. 293 a 305, 307, 308, 311-A, 312 a 317, 319 a 333, 336 e 337, 339 a 347, 357 e 359',
-      'Processo Penal | Código de Processo Penal · arts. 251 a 258, 261 a 267, 274, 351 a 372, 394 a 497, 531 a 538, 541 a 548 e 574 a 667',
-      'Processo Civil | Código de Processo Civil · arts. 144 a 155, 188 a 275, 294 a 311, 318 a 538 e 994 a 1.026',
-      'Juizados | Lei 9.099/1995 · arts. 3º a 19, 60 a 83, 88 e 89 · Lei 12.153/2009',
-      'Constitucional | Título II, capítulos I a III · Título III, capítulo VII, seções I e II · art. 92',
-      'Administrativo | Lei 10.261/1968, arts. 1º a 86, 171 a 175 e 239 a 323 · Lei 8.429/1992',
-      'Legislação interna | Tomo I, capítulos II, III e XI · Resoluções 850/2021 e 963/2025, LC 1.111/2010 e Regimento Interno',
-      'Atualidades | Fatos desde o primeiro semestre de 2026 · Lei 13.146/2015, arts. 1º a 13 e 34 a 38',
-      'Matemática | Números reais, MMC e MDC, razão e proporção, regra de três, médias, juros simples, equações, gráficos e geometria',
-      'Informática | Windows 10 ou superior, Word, Excel e planilhas, e-mail, Internet, Teams, SharePoint, OneNote e OneDrive',
-      'Raciocínio Lógico | Estruturas e argumentos, raciocínio lógico, diagramas lógicos e sequências',
-      'Redação | Tese, coerência, argumentação e articulação do texto',
-    ].join('\n'),
-  },
+  tjsp2607: mappedProgram('Escrevente Técnico Judiciário do Interior', contestProgramRows.tjsp2607),
   'iffar-406': {
     subtitle: iffar.role, preset: ['inferencia','conectivos','artigo37','oficio','estoque'], topics: iffar.topics,
   },
@@ -203,7 +164,7 @@ export function availableBooks(today: string, active?: Contest, includeScope?: s
         scope: 'concurso:' + c.id, title: c.organization, contest: c,
         subtitle: (program?.subtitle ?? 'Revisão geral') + ' · ' + (c.exam < today ? 'Prova anterior' : 'Prova prevista') + ' em ' + c.exam.split('-').reverse().join('/'),
         source: notices[c.id] ?? { label: 'Edital ' + c.notice + ' e retificações', url: c.official },
-        preset: program?.preset ?? contestChapters.slice(0,8), topics: program?.topics,
+        preset: program?.preset ?? contestChapters.slice(0,8), topics: program?.topics, programRows: program?.programRows,
       }
     }), tjsp] as Edition[]
 }
@@ -213,7 +174,7 @@ export function chapterPlan(contestTrack: boolean, syllabus?: Syllabus, selectio
   const supplemental = syllabus?.source === 'catalog' ? [] : catalog.filter(id => lines.some(line => rules[id]?.test(line)))
   const ids = preset?.length ? [...new Set([...preset, ...supplemental])] : catalog
   const coverage = lines.map(line => ({
-    line, matches: ids.filter(id => rules[id]?.test(line)),
+    line, matches: officialTopicChapters(line)?.filter(id => ids.includes(id)) ?? ids.filter(id => rules[id]?.test(line)),
   }))
   const recommended = [...new Set(coverage.flatMap(item => item.matches))]
   const manual = Array.isArray(selection) ? ids.filter(id => selection.includes(id)) : []
@@ -232,6 +193,13 @@ export function chapterReferences(edition: Edition, chapter: string): Reference[
   }
   if (!edition.preset.includes(chapter) || !edition.topics) return []
   const sources = [edition.source]
+  if (chapter === 'atualidadesPanorama2026') {
+    const [label,url] = lessons[chapter].source!
+    return [...sources,{label,url,external:true},
+      {label:'TSE · Eleições 2026',url:'https://www.tse.jus.br/eleicoes/cde-2026',external:true},
+      {label:'ONU · COP31',url:'https://unfccc.int/cop31',external:true},
+      {label:'FIFA · Copa do Mundo de 2026',url:'https://www.fifa.com/en/articles/world-cup-2026-who-has-qualified',external:true}]
+  }
   if (['processoCivil','processoPenal','execucaoPenal','acessoInformacao','inclusao'].includes(chapter)) {
     const reference = lessons[chapter].source
     if (reference) sources.push({ label: reference[0], url: reference[1], external: true })
@@ -254,7 +222,7 @@ export function chapterReferences(edition: Edition, chapter: string): Reference[
   if (edition.scope === 'concurso:pmes2603' && chapter.startsWith('pmes')) {
     const reference = lessons[chapter].source
     if (reference && reference[1] !== pmesNoticeUrl) sources.push({label:reference[0],url:reference[1],external:true})
-    if (chapter === 'pmesLai') sources.push({label:'Lei de Acesso à Informação · Lei 12.527/2011',url:'https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2011/lei/l12527.htm',external:true})
+    if (chapter === 'pmesLai' || chapter === 'pmesSic') sources.push({label:'Lei de Acesso à Informação · Lei 12.527/2011',url:'https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2011/lei/l12527.htm',external:true})
   }
   if (edition.scope === 'concurso:tjsp2607') {
     if (chapter.startsWith('tj')) {
@@ -263,6 +231,7 @@ export function chapterReferences(edition: Edition, chapter: string): Reference[
         tjJuizados: [tjspLegislation.fazenda],
         tjAdministrativo: [tjspLegislation.improbidade],
         tjCorregedoria: [tjspLegislation.teletrabalho,tjspLegislation.eproc,tjspLegislation.carreira,tjspLegislation.regimento],
+        tjCarreiraRegimento: [tjspLegislation.regimento],
         tjTrabalhoDigital: [tjspLegislation.teletrabalho],
       }
       const official = lessons[chapter].source

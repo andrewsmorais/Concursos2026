@@ -57,6 +57,8 @@ export default function StudyMaterials({ active, onFocus, edition, editions, pla
   const index = visible.indexOf(id)
   const done = chapters.filter(key => reads[key]).length
   const practiceQuestions = examPreview ? chapterPractice(chapters) : []
+  const programRows = edition.programRows ?? []
+  const officialAreas = [...new Set(programRows.map(([area]) => area))]
   const studyIndex = isContestTrack
     ? bySubject(ids).map(area=>({area,chapters:ids.filter(key=>lessons[key].subject===area)}))
     : enemMap(ids)
@@ -66,6 +68,11 @@ export default function StudyMaterials({ active, onFocus, edition, editions, pla
     setExamPreview(false)
     turn({scope,chapter,view:nextView})
     setMessage('')
+  }
+  function openSheet(chapter: string) {
+    setSubject('')
+    change(chapter,'sheet')
+    setLayout('sheet')
   }
   function updateSelection(next: string[]) {
     if (!next.length) return
@@ -144,10 +151,25 @@ export default function StudyMaterials({ active, onFocus, edition, editions, pla
       <details className={css.configure}>
         <summary>{isContestTrack ? 'Mapa do edital' : 'Mapa de estudo do Enem'}</summary>
         <p><a href={edition.source.url} target="_blank" rel="noreferrer">{edition.source.label}</a></p>
-        {studyIndex.map(group => <details key={group.area}>
+        {officialAreas.length > 0 && <p>{programRows.length} tópicos vinculados a capítulos de estudo.</p>}
+        {officialAreas.length > 0 ? officialAreas.map(area => {
+          const rows = programRows.filter(([subject]) => subject === area)
+          const studied = rows.filter(([, , keys]) => keys.every(key => reads[key])).length
+          return <details key={area}>
+            <summary>{area} · {studied}/{rows.length} tópicos estudados</summary>
+            <ul>{rows.map(([, topic, keys]) => <li key={topic}>
+              <p>{topic}</p>
+              <div className={styles.actions}>
+                {keys.map(key => <button key={key} type="button" className="study-secondary" onClick={() => openSheet(key)}>
+                  {lessons[key].title}{reads[key] ? ' · Estudado' : ''}
+                </button>)}
+              </div>
+            </li>)}</ul>
+          </details>
+        }) : studyIndex.map(group => <details key={group.area}>
           <summary>{group.area} · {group.chapters.filter(key=>reads[key]).length}/{group.chapters.length}</summary>
           <ul className={css.studyIndex}>{group.chapters.map(key => <li key={key}>
-            <button type="button" className="study-secondary" onClick={() => {setSubject('');change(key,'sheet');setLayout('sheet')}}>{lessons[key].title}</button>
+            <button type="button" className="study-secondary" onClick={() => openSheet(key)}>{lessons[key].title}</button>
             <small>{reads[key] ? 'Estudado' : 'A estudar'}</small>
           </li>)}</ul>
         </details>)}
@@ -185,7 +207,7 @@ export default function StudyMaterials({ active, onFocus, edition, editions, pla
           ? 'A apostila organiza o Anexo B em capítulos de revisão, com roteiro de redação e links das normas. Confira na fonte o conteúdo de cada disciplina e as retificações.'
           : 'Seleção de apoio para revisão. A cobertura do programa é parcial.'} <a href={edition.source.url} target="_blank" rel="noreferrer">{edition.source.label}</a></p>
         {!isContestTrack && <p><a target="_blank" rel="noreferrer" href={enemNotice.url}>{enemNotice.label}</a> · Edital de 2027 ainda não confirmado neste acervo.</p>}
-        {edition.topics && !syllabus?.topics && <ul>{studySubjects(edition.topics).map(line => <li key={line}>{line}</li>)}</ul>}
+        {edition.topics && !edition.programRows && !syllabus?.topics && <ul>{studySubjects(edition.topics).map(line => <li key={line}>{line}</li>)}</ul>}
         {coverage.length > 0 && !coverage.some(row => row.matches.length) && <p role="status">Ainda não há capítulos associados aos assuntos que você informou. Os capítulos visíveis são uma revisão geral da edição.</p>}
         {contest && <>
           {isIffar && <div className={styles.actions}>

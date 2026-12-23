@@ -71,8 +71,10 @@ O acervo é uma seleção editorial de revisão e tem cobertura parcial. No Enem
 
 Em **Pesquisar concursos**, abra o edital e escolha **Focar neste concurso** para vincular o plano, a agenda e o histórico. Os capítulos de revisão, exercícios e mapas podem ser lidos no portal ou baixados em A4.
 
-- **PM-SP Aluno-Soldado.** 19 capítulos e um simulado autoral de 60 questões, com correção por disciplina. O acervo inclui a prova Vunesp de setembro de 2026, seu gabarito definitivo e a prova FGV de 2025. Em **Redação**, a proposta anterior da Vunesp vem com roteiro de leitura e há dois temas autorais guiados. [Edital e comunicados](https://www.vunesp.com.br/PMES2603)
-- **TJSP Escrevente do Interior.** 21 capítulos e um simulado autoral de 70 questões, com os três mínimos da objetiva indicados separadamente. O acervo inclui links para provas anteriores e o caderno e gabarito de 2025. Em **Redação**, há a proposta anterior e três temas autorais guiados. [Edital e comunicados](https://www.vunesp.com.br/TJSP2607)
+- **PM-SP Aluno-Soldado.** 26 capítulos, 28 tópicos no Mapa do edital e um simulado autoral de 60 questões, com correção por disciplina. O acervo inclui a prova Vunesp de setembro de 2026, seu gabarito definitivo e a prova FGV de 2025. Em **Redação**, a proposta anterior da Vunesp vem com roteiro de leitura e há dois temas autorais guiados. [Edital e comunicados](https://www.vunesp.com.br/PMES2603)
+- **TJSP Escrevente do Interior.** 33 capítulos, 31 tópicos no Mapa do edital e um simulado autoral de 70 questões, com os três mínimos da objetiva indicados separadamente. O acervo inclui links para provas anteriores e o caderno e gabarito de 2025. Em **Redação**, há a proposta anterior e três temas autorais guiados. [Edital e comunicados](https://www.vunesp.com.br/TJSP2607)
+
+O **Mapa do edital** liga cada tópico resumido aos capítulos correspondentes. As fichas e os exercícios apoiam a revisão, e os links dão acesso ao texto integral das normas. O panorama de Atualidades traz fatos de 2026 com fontes e deve ser complementado à medida que surgirem fatos novos. Na PM-SP, as outras etapas do certame são descritas no edital.
 
 Nos dois concursos, o roteiro de redação acompanha os critérios do edital. A revisão pessoal e a consulta às versões salvas funcionam sem IA. O feedback adicional é qualitativo e depende da configuração do provedor. Os simulados autorais não reproduzem a prova futura.
 
@@ -88,7 +90,7 @@ Para ampliar o acervo, atualize o calendário em `lib/exam-catalog.ts`, a seleç
 
 O treino de questões oficiais abre a página do caderno azul no leitor do portal. Os vínculos de ano, aplicação, caderno, língua, página e gabarito ficam em `lib/exam-history.ts`. Confira cada item contra seu gabarito, inclusive anulações. As propostas de escrita ficam em `lib/writing-topics.ts`. Rode `npm test` e `npm run build` antes de publicar.
 
-A montagem, a leitura, o PDF, a correção objetiva e a revisão programada funcionam sem chamada de IA. No ambiente de teste com NVIDIA, a Lumi explica trechos ou a página completa quando solicitada. A rota valida o texto contra os capítulos e não envia as anotações pessoais.
+A montagem, a leitura, o PDF e a correção objetiva funcionam sem chamada de IA. No ambiente de teste com NVIDIA, a Lumi explica trechos ou a página completa quando solicitada. A rota valida o texto contra os capítulos e não envia as anotações pessoais.
 
 **Notícias e avisos** mostra comunicados conferidos pelo responsável do portal. A prévia lê os avisos cadastrados em `lib/study-news.ts`, com data, resumo e URL oficial. A trilha de concursos destaca avisos dos certames acompanhados. Cadastre novas publicações no arquivo ao atualizar o portal.
 
