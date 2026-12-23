@@ -733,7 +733,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
             onPrint={(note,page) => printWriting({ theme: note.title || 'Notas', text: notebookText(note.blocks), blocks: note.blocks },page)}/>}
           {(section==='agenda'||section==='plano') && <nav className={styles.profileTabs} aria-label={copy.agenda}>
             <button type="button" className="study-secondary" aria-current={section==='agenda'?'page':undefined} onClick={()=>navigate('agenda')}>Agenda</button>
-            <button type="button" className="study-secondary" aria-current={section==='plano'?'page':undefined} onClick={()=>navigate('plano')}>{plan?'Ajustar plano':'Criar plano'}</button>
+            <button type="button" className="study-secondary" aria-current={section==='plano'?'page':undefined} onClick={()=>navigate('plano')}>Plano de estudo</button>
           </nav>}
           {section === 'agenda' && <><StudyToday entries={studyLog} key={'today-' + scope} plan={plan} track={track} syllabus={planSyllabus}
             focus={contest ? `${contest.organization} · ${contest.title.split(' · ')[0]}` : tracks[track]}
@@ -743,7 +743,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
           <StudyCalendar groups={cycleSubjects(track,planSyllabus,study.profiles[scope])} onSave={savePlan} key={scope} plan={plan} contest={contest} entries={studyLog}
             onAdd={entry => addStudyLog(scope, entry)} onRemove={removeStudyLog}
             onMaterials={() => navigate('materiais')} onPractice={() => navigate('simulado')} onWriting={() => navigate('redacao')}
-            onPlan={() => navigate('plano')} onOfficial={() => navigate(track === 'enem' ? 'calendario' : 'pesquisar')} /></>}
+            onOfficial={() => navigate(track === 'enem' ? 'calendario' : 'pesquisar')} /></>}
           {(section === 'calendario' || Object.hasOwn(contestViews, section)) && <Agenda key={`${track}-${section}`} track={track}
             onSeeCourses={() => navigate('sisu')}
             selectedContestId={contest?.id} onSelectContest={selectContest}

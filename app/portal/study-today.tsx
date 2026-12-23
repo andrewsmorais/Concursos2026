@@ -51,9 +51,7 @@ export default function StudyToday({ entries, track, plan, syllabus, exam, focus
     </section>
     <div className={styles.today}>
     <div className={styles.schedule}>
-      <div className={styles.row}><strong><CalendarDays size={18}/>Hoje · {formatPlanDate(today)}</strong>
-        {onPlan && <button className="study-secondary" onClick={onPlan}>{plan ? 'Ver plano' : 'Criar plano'}</button>}
-      </div>
+      <div className={styles.row}><strong><CalendarDays size={18}/>Hoje · {formatPlanDate(today)}</strong></div>
       {plan && blocks.length > 0 ? <>
         <p>{syllabus?.role || 'Ciclo de estudo'}</p>
         {blocks.map((block, index) => <label key={index} className={styles.block}>

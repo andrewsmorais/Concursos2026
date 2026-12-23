@@ -7,7 +7,7 @@ import styles from './portal.module.css'
 const kinds = { estudo: 'Estudo', simulado: 'Simulado', redacao: 'Redação' }
 const studyDays = Object.keys(kinds) as StudyLogEntry['kind'][]
 
-export default function StudyCalendar({ plan, groups, onSave, contest, entries, onAdd, onRemove, onPlan, onOfficial, onMaterials, onPractice, onWriting }: {
+export default function StudyCalendar({ plan, groups, onSave, contest, entries, onAdd, onRemove, onOfficial, onMaterials, onPractice, onWriting }: {
   groups: ReturnType<typeof cycleSubjects>
   onSave: (plan:StudyPlan)=>void
   plan?: StudyPlan
@@ -15,7 +15,6 @@ export default function StudyCalendar({ plan, groups, onSave, contest, entries, 
   entries: StudyLogEntry[]
   onAdd: (entry: StudyLogEntry) => void
   onRemove: (id: string) => void
-  onPlan: () => void
   onOfficial: () => void
   onMaterials: () => void
   onPractice: () => void
@@ -49,8 +48,7 @@ export default function StudyCalendar({ plan, groups, onSave, contest, entries, 
   return <>
     <h3>Agenda da semana</h3>
     <div className={styles.actions}>
-      {plan ? <p>Plano iniciado em <time dateTime={plan.startsOn}>{formatPlanDate(plan.startsOn)}</time></p>
-        : <button type="button" className="study-secondary" onClick={onPlan}>Montar meu plano</button>}
+      {plan && <p>Plano iniciado em <time dateTime={plan.startsOn}>{formatPlanDate(plan.startsOn)}</time></p>}
       <button type="button" className="study-secondary" onClick={onOfficial}>{contest ? 'Ver concurso e edital' : 'Ver calendário de provas'}</button>
     </div>
     {contest && <p><strong>{contest.organization}</strong> · Edital {contest.notice} · Prova em <time dateTime={contest.exam}>{formatPlanDate(contest.exam)}</time>
