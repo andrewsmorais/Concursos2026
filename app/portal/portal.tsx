@@ -28,7 +28,7 @@ import { pastQuestions } from '../../lib/exam-history'
 import { StudyPdf } from './study-pdf'
 import { internalContestNotice, seresWritingFile } from '../../lib/contest-documents'
 import type { PerformanceTopic, Topic, Track } from '../../lib/study'
-import { contests, essayGuide, examFormats } from '../../lib/exam-catalog'
+import { contests, isPublishedContest, publishedContests, essayGuide, examFormats } from '../../lib/exam-catalog'
 import type { Contest } from '../../lib/exam-catalog'
 import { cycleSubjects, daysBetween, nearExamDays, studyDate } from '../../lib/study-plan'
 import type { ContestChange, StudyLogEntry, StudyPlan, StudyProfile, Syllabus } from '../../lib/study-plan'
@@ -253,7 +253,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
   const [collapsed, setCollapsed] = useState(false)
   const [selectedNote, setSelectedNote] = useState<string>()
   const { track } = study
-  const contest = track === 'concursos' ? contests.find(item => item.id === study.contestId) : undefined
+  const contest = track === 'concursos' ? publishedContests.find(item => item.id === study.contestId) : undefined
   const examFormat = contest && examFormats[contest.id]
   const contestExams = objectiveExams(contest?.id)
   const historicalContest = contestBooklets.find(item => item.contestId === contest?.id)
@@ -287,7 +287,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
   const studyLog = study.studyLog[scope] ?? []
   const scopedHistory = study.history.filter(item => preparationScope(item.track, item.contestId) === scope)
   const contestDays = contest ? daysBetween(studyDate(), contest.exam) : undefined
-  const savedContests = track === 'concursos' ? contests.filter(item => {
+  const savedContests = track === 'concursos' ? publishedContests.filter(item => {
     const key = preparationScope('concursos', item.id)
     return item.id === contest?.id || study.followedContests.includes(item.id) || study.plans[key] || study.attempts[key] || study.syllabi[key]
       || study.history.some(result => result.contestId === item.id)
@@ -350,7 +350,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
   }
 
   function saveSetup(choice: ProfileChoice) {
-    const target = choice.track === 'concursos' ? contests.find(item => item.id === choice.contestId) : undefined
+    const target = choice.track === 'concursos' ? publishedContests.find(item => item.id === choice.contestId) : undefined
     const change = target ? confirmContestChange(target) : undefined
     if (change === false) return false
     const key = preparationScope(choice.track, target?.id)
@@ -451,7 +451,8 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
   const completed = active ? questions.filter(item => completeAnswer(active.mode, active.answers[item.id])).length : 0
   const correct = questions.filter(item => matchesAnswer(active?.answers[item.id]?.result ?? '', item.result)).length
   const savedChoice = study.lastWriting?.[scope]
-  const writingChoice = essayChoice ?? (savedChoice && preparationScope(savedChoice.track,savedChoice.contestId) === scope ? savedChoice : {
+  const writingChoice = (essayChoice && (!essayChoice.contestId || isPublishedContest(essayChoice.contestId)) ? essayChoice : undefined)
+    ?? (savedChoice && preparationScope(savedChoice.track,savedChoice.contestId) === scope ? savedChoice : {
     track: track ?? 'enem', contestId: contest?.id ?? '', year: '', topicId: writingTopics(track ?? 'enem',contest?.id ?? '',[])[0].id,
   })
   const writingScope = preparationScope(writingChoice.track, writingChoice.contestId || undefined)

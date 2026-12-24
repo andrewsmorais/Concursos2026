@@ -1,4 +1,4 @@
-import { contests } from '../../lib/exam-catalog'
+import { publishedContests } from '../../lib/exam-catalog'
 import type { Track } from '../../lib/study'
 import { formatPlanDate, studyDate } from '../../lib/study-plan'
 import type { StudyAvailability, StudyProfile } from '../../lib/study-plan'
@@ -18,7 +18,7 @@ export default function StudySetup({ choice, initialContestId, onChange }: {
 }) {
   const { track, contestId, profile } = choice
   const today = studyDate()
-  const selectable = contests.filter(item => item.exam >= today || item.id === initialContestId)
+  const selectable = publishedContests.filter(item => item.exam >= today || item.id === initialContestId)
     .sort((a, b) => a.exam.localeCompare(b.exam))
   const contest = selectable.find(item => item.id === contestId)
 

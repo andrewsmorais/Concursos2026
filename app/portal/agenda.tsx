@@ -3,7 +3,7 @@
 import { programs } from '../../lib/study-library'
 
 import { useState } from 'react'
-import { catalogChecked, contests, enemCalendar, enemEditions, enemParticipant, essayGuide, inepArchive } from '../../lib/exam-catalog'
+import { catalogChecked, publishedContests as contests, enemCalendar, enemEditions, enemParticipant, essayGuide, inepArchive } from '../../lib/exam-catalog'
 import type { Contest } from '../../lib/exam-catalog'
 import type { Track } from '../../lib/study'
 import { studyDate } from '../../lib/study-plan'

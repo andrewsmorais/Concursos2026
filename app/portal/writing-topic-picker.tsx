@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { contests, enemEditions } from '../../lib/exam-catalog'
+import { publishedContests, enemEditions } from '../../lib/exam-catalog'
 import type { Track } from '../../lib/study'
 import { writingTopics, type WritingTopic } from '../../lib/writing-topics'
 import styles from './portal.module.css'
@@ -29,7 +29,7 @@ export default function WritingTopicPicker({ choice, topics, selected, onChange,
           onChange({ ...choice, contestId, topicId: writingTopics('concursos',contestId,[])[0].id })
         }}>
           <option value="">Treino geral</option>
-          {contests.map(item => <option key={item.id} value={item.id}>{item.organization} · {item.title}</option>)}
+          {publishedContests.map(item => <option key={item.id} value={item.id}>{item.organization} · {item.title}</option>)}
         </select>
       </div> : <div><label htmlFor="essay-year">Edição</label>
         <select id="essay-year" value={choice.year} onChange={event => {

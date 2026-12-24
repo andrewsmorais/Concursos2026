@@ -186,16 +186,16 @@ export const contests: Contest[] = [
   {
     id: 'seduc-sp-01-2026',
     organization: 'Secretaria da Educação de São Paulo',
-    title: 'Professor de Ensino Fundamental e Médio',
+    title: 'Professor de Língua Portuguesa',
     notice: '01/2026',
     state: 'SP',
-    roles: ['Professor de Ensino Fundamental e Médio', 'Professor de Matemática', 'Professor de Língua Portuguesa', 'Professor de Educação Física'],
+    roles: ['Professor de Língua Portuguesa'],
     registration: ['2026-11-26', '2027-02-15'],
     exam: '2027-04-25',
     board: 'FGV',
-    positions: '5.000 cargos efetivos. São 2.000 vagas para jornada de 25 h e 3.000 para 40 h.',
+    positions: 'O edital oferece 5.000 cargos efetivos somando todas as disciplinas. Consulte a distribuição de vagas de Língua Portuguesa no edital.',
     pay: 'Licenciatura plena: R$ 3.478,13 para 25 h ou R$ 5.565,00 para 40 h semanais.',
-    vacancySummary: '5.000 cargos efetivos',
+    vacancySummary: 'Vagas por disciplina',
     paySummary: 'R$ 3.478,13 a R$ 5.565,00',
     fee: 'R$ 64,00',
     details: 'As inscrições encerram às 16h de 15/02/2027. As provas objetiva e discursiva estão previstas para 25/04/2027. O edital também prevê classificação para contratações temporárias em 2028.',
@@ -239,3 +239,11 @@ export const contests: Contest[] = [
     archive: 'https://conhecimento.fgv.br/cpnu2',
   },
 ]
+
+const publishedContestIds = new Set(['pmes2603', 'tjsp2607', 'seap-pe-26', 'sjp-545', 'seduc-sp-01-2026'])
+
+export const publishedContests = contests.filter(contest => publishedContestIds.has(contest.id))
+
+export function isPublishedContest(id: string | undefined) {
+  return id !== undefined && publishedContestIds.has(id)
+}

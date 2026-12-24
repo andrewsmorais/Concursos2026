@@ -44,7 +44,28 @@ test('cada capítulo tem seis ramos, exercício, referência e revisão recuper�
       assert.deepEqual(attemptItems(attempt),quiz)
     }
   }
-  assert.deepEqual(found,new Set(Object.keys(lessons)))
+  for (const id of Object.keys(lessons)) {
+    if (found.has(id)) continue
+    assert.equal(lessons[id].branches.length,6)
+    const quiz = chapterQuestions.filter(question => question.chapter === id)
+    assert.equal(quiz.length,1)
+    assert.equal(new Set(quiz[0].options).size,4)
+    assert.ok(quiz[0].options.includes(quiz[0].result))
+  }
+})
+
+test('catálogo e apostilas mostram somente as preparações publicadas', async () => {
+  const { contests, publishedContests } = await import('../lib/exam-catalog.ts')
+  const { publishedPapers } = await import('../lib/study-library.ts')
+  assert.deepEqual(publishedContests.map(contest => contest.id).sort(),
+    ['pmes2603', 'seduc-sp-01-2026', 'seap-pe-26', 'sjp-545', 'tjsp2607'].sort())
+  assert.deepEqual(publishedContests.find(contest => contest.id === 'seduc-sp-01-2026').roles, ['Professor de Língua Portuguesa'])
+  const archived = contests.find(contest => contest.id === 'spaguas26')
+  assert.ok(archived)
+  assert.deepEqual(availableBooks('2026-12-15', archived, 'concurso:spaguas26').map(book => book.scope).sort(),
+    ['enem', 'concurso:tjsp2503', ...publishedContests.map(contest => 'concurso:' + contest.id)].sort())
+  assert.ok(publishedPapers.every(paper => paper.contest === 'tjsp2503' ||
+    publishedContests.some(contest => contest.id === paper.contest)))
 })
 
 test('seleção e capítulos de edital ficam restritos ao objetivo', () => {
@@ -204,7 +225,8 @@ test('rotina usa o maior tempo entre atividade e bloco, sem somar a mesma sessã
 test('Lumi distingue reserva, total de edital, busca sem resultado e ajuda local',()=>{
   const context={today:'2026-12-15',contest:contests.find(c=>c.id==='tjsp2607')}
   assert.match(localHelp('Quantas vagas nessa área?',context).text,/reserva/)
-  assert.match(localHelp('Quais concursos estão abertos?',context).text,/SP Águas/)
+  assert.match(localHelp('Quais concursos estão abertos?',context).text,/PM-SP/)
+  assert.doesNotMatch(localHelp('Quais concursos estão abertos?',context).text,/SP Águas/)
   assert.doesNotMatch(localHelp('Quais concursos estão abertos?',context).text,/TJSP/)
   assert.match(localHelp('Concurso em 2028',context).text,/Não encontrei/)
   assert.match(localHelp('Quais as vagas no INSS?',context).text,/Não encontrei/)

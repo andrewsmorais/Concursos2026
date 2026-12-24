@@ -1,4 +1,4 @@
-import { contests, catalogChecked, type Contest } from './exam-catalog'
+import { publishedContests as contests, catalogChecked, type Contest } from './exam-catalog'
 import { formatPlanDate } from './study-plan'
 import { lessons } from './visual-lessons'
 import { internalContestNotice } from './contest-documents'

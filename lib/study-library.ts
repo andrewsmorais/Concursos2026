@@ -1,6 +1,6 @@
 import { pmesp2025, pmesp2026, seresPe2022, tjsp2025 } from './exam-history-sources'
 import { pastQuestions, essayPaper } from './exam-history'
-import { contests, enemEditions, enemPdf, type Contest } from './exam-catalog'
+import { isPublishedContest, publishedContests, enemEditions, enemPdf, type Contest } from './exam-catalog'
 import { studySubjects, type Syllabus } from './study-plan'
 import { iffar, lessons } from './visual-lessons'
 import { tjspLegislation, tjspLessons } from './tjsp-lessons'
@@ -141,7 +141,7 @@ export const notices: Record<string,Reference> = {
 export const enemNotice: Reference = {label:'Inep · Edital 64/2026 e retificações',url:'https://www.gov.br/inep/pt-br/centrais-de-conteudo/legislacao/enem/',external:true}
 export function availableBooks(today: string, active?: Contest, includeScope?: string) {
   const lastYear = Number(today.slice(0,4)) + 2
-  return [enem, ...contests.filter(c => (c.exam >= today && Number(c.exam.slice(0,4)) <= lastYear)
+  return [enem, ...publishedContests.filter(c => (c.exam >= today && Number(c.exam.slice(0,4)) <= lastYear)
     || c.id === active?.id || 'concurso:' + c.id === includeScope)
     .sort((a,b) => a.exam.localeCompare(b.exam))
     .map(c => {
@@ -329,6 +329,8 @@ export const papers: Paper[] = [
     ],
   },
 ]
+
+export const publishedPapers = papers.filter(paper => paper.contest === 'tjsp2503' || isPublishedContest(paper.contest))
 
 export const enemArchive = enemEditions.map(({year}) => ({
   year, guide: { label: 'Cartilha de redação ' + year, url: '/editais/' + (year === 2026 ? 'cartilha_enem_2026.pdf' : 'a_redacao_no_enem_' + year + '_cartilha_do_participante.pdf') },

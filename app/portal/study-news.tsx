@@ -1,4 +1,4 @@
-import { enemCalendar } from '../../lib/exam-catalog'
+import { enemCalendar, isPublishedContest } from '../../lib/exam-catalog'
 import type { Contest } from '../../lib/exam-catalog'
 import { daysBetween, formatPlanDate, nearExamDays, studyDate } from '../../lib/study-plan'
 import { studyNotices } from '../../lib/study-news'
@@ -17,6 +17,7 @@ export default function StudyNews({ track, contest, followed }: {
   const registration = contest ? daysBetween(today, contest.registration[1]) : undefined
   const notice = internalContestNotice(contest?.id)
   const notices = studyNotices.filter(item => item.published <= today && Boolean(item.contestId) === (track === 'concursos'))
+    .filter(item => !item.contestId || isPublishedContest(item.contestId))
     .sort((a, b) => {
       const follows = (id?: string) => Number(Boolean(id && (id === contest?.id || followed.includes(id))))
       return follows(b.contestId) - follows(a.contestId) || b.published.localeCompare(a.published)

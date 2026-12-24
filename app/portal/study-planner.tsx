@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { contests } from '../../lib/exam-catalog'
+import { publishedContests } from '../../lib/exam-catalog'
 import type { Contest } from '../../lib/exam-catalog'
 import { topicLabels as topics } from '../../lib/study'
 import type { Topic, Track } from '../../lib/study'
@@ -37,7 +37,7 @@ export default function StudyPlanner({ track, plan, contest, syllabus, profile, 
   const [saved, setSaved] = useState(false)
   const today = studyDate()
   const remaining = contest ? daysBetween(today, contest.exam) : undefined
-  const target = contests.find(item => choice.track === 'concursos' && choice.contestId === item.id)
+  const target = publishedContests.find(item => choice.track === 'concursos' && choice.contestId === item.id)
   const targetPassed = Boolean(target && target.exam <= today)
   const priority = performance.find(item => item.correct < item.answered)
   const examTopics = studySubjects(syllabus?.topics)
