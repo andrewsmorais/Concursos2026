@@ -17,7 +17,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       : status === 'google' ? 'O Google está indisponível para entrar agora. Você pode usar o acesso por e-mail.' : undefined
   return <main className={styles.authPage}>
     <div className={styles.card}>
-      <Link href="/" className={styles.brand}>Trilha da Prova</Link>
+      <Link href="/" className={styles.brand}><img src="/logo-trilha-da-prova.png" alt="" width={34} height={34}/>Trilha da Prova</Link>
       <h1>Entre no portal</h1>
       {message && <p role="status">{message}</p>}
       {process.env.NODE_ENV === 'development' ? <>

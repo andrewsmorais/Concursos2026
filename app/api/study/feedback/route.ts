@@ -91,14 +91,14 @@ export async function POST(request: Request) {
   }
 
   if (!(nvidia ? providers.nvidia || productionEssay : providers.openai)) {
-    return Response.json({ error: 'O provedor desta atividade está indisponível.' }, { status: 503 })
+    return Response.json({ error: 'Não foi possível concluir a solicitação. Tente novamente mais tarde.' }, { status: 503 })
   }
   if (productionEssay) {
     const account = await currentAccount()
     if (!account) return Response.json({ error: 'Entre para pedir uma correção.' }, { status: 401 })
     const regularAccess = !productionEssay.ownerOnly && (await membership(account)).active
     if (!regularAccess && !await isOwner()) {
-      return Response.json({ error: 'A correção com IA está indisponível para esta conta.' }, { status: 403 })
+      return Response.json({ error: 'Não foi possível iniciar a correção.' }, { status: 403 })
     }
     try {
       const { data } = await privateDb().rpc('reserve_study_essay', { account })

@@ -15,6 +15,7 @@
   font-size: .93rem;
 }
 
+.brand img { border-radius:.55rem; object-fit:contain; }
 .brand {
   display:flex; align-items:center; gap:.55rem;
   color: inherit;

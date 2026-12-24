@@ -77,6 +77,7 @@ export type Study = {
   bookmarks?: Record<string, Place>
   notes?: StudyNote[]
   paperPrefs?: PaperPrefs
+  bookPaperPrefs?: PaperPrefs
   chapterSelection?: Record<string, string[]>
   reads?: Record<string, Record<string, number>>
   track?: Track
@@ -273,6 +274,8 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
     topics: focus.topics, role:focus.subtitle.split(' · Prova')[0], source:'catalog' as const,
   } : undefined)
   const prefs = study.paperPrefs ?? { tone: 'white', zoom: 100 }
+  const bookPrefs = study.bookPaperPrefs ?? { tone: 'system', zoom: 100 }
+  const bookTone = bookPrefs.tone === 'system' ? (colorTheme === 'dark' ? 'night' : 'white') : bookPrefs.tone
   function turn(value: Place) {
     const url = new URL(window.location.href)
     const focusScope = preparationScope(study.track ?? 'enem', focusedContest?.id)
@@ -656,7 +659,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
         aria-controls="portal-navigation" onClick={() => window.matchMedia("(min-width:851px)").matches ? setCollapsed(!collapsed) : setMobileMenu(!mobileMenu)}>
         {mobileMenu ? <X size={22} /> : <Menu size={22} />}
       </button>
-      <Link className={styles.brand} href="/"><img src="/trilha.svg" alt="" width={34} height={34}/>Trilha da Prova</Link>
+      <Link className={styles.brand} href="/"><img src="/logo-trilha-da-prova.png" alt="" width={34} height={34}/>Trilha da Prova</Link>
       <div className={styles.headerTools}>
         <button type="button" className={styles.avatar} aria-label="Abrir meu perfil" title={personalProfile.name||copy.profile}
           disabled={!ready} onClick={()=>{navigate('configuracoes'); setInitialTab('profile')}}>
@@ -780,8 +783,10 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
               {editions.map(item => <option key={item.scope} value={item.scope}>{item.title}</option>)}
             </select>
           </>}
-          {section === 'materiais' && chosenEdition && <div data-book><StudyMaterials nvidia={providers.nvidia} key={bookScope} edition={edition} editions={editions} place={place}
-            paperTools={<PaperTools prefs={prefs} showFocus={false} change={paperPrefs => setStudy(prev => ({ ...prev, paperPrefs }))}/>}
+          {section === 'materiais' && chosenEdition && <div data-book data-book-tone={bookTone}
+            style={{'--page-zoom': bookPrefs.zoom / 100} as React.CSSProperties}>
+            <StudyMaterials nvidia={providers.nvidia} key={bookScope} edition={edition} editions={editions} place={place}
+            paperTools={<PaperTools prefs={bookPrefs} followPortal showFocus={false} change={bookPaperPrefs => setStudy(prev => ({ ...prev, bookPaperPrefs }))}/>}
             active={scope} onFocus={edition.contest ? () => selectContest(edition.contest!, 'materiais') : bookScope === 'enem' ? () => {
               selectTrack('enem')
               navigate('materiais')
@@ -1178,7 +1183,6 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                   onFeedback={text => saveFeedback(savedVersions[0].id, 'OpenAI', text)}
                   payload={{ kind: 'essay', provider: 'openai', track: writingChoice.track, contestId: writingChoice.contestId, theme, answer: draft }} />
               </details>}
-              {!providers.nvidia && !providers.openai && !providers.productionEssay && <p>A correção com IA está indisponível. Você pode usar a checagem de português e o roteiro de escrita.</p>}
             </>}
             {savedVersions.length > 0 && <>
               <h3>Minhas versões deste tema</h3>

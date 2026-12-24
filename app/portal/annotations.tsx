@@ -101,12 +101,13 @@ export default function Annotations({ edition, chapter, view, notes, nvidia, sav
             {pieces.length > 0 && <button className="study-secondary" onClick={() => {setPieces([]);setResponse('');window.getSelection()?.removeAllRanges()}}>Usar página inteira</button>}
           </div>
         </>}
-        <h3><MessageCircle size={16}/> Perguntar à Lumi</h3>
-        {nvidia ? <Feedback key={JSON.stringify([data,preview?.id])} label="NVIDIA" actionLabel={data.fragments.length ? 'Explicar trecho' : 'Explicar página'}
+        {nvidia && <>
+          <h3><MessageCircle size={16}/> Perguntar à Lumi</h3>
+          <Feedback key={JSON.stringify([data,preview?.id])} label="NVIDIA" actionLabel={data.fragments.length ? 'Explicar trecho' : 'Explicar página'}
           payload={{ kind:'lesson', lesson: chapter, track: edition.scope === 'enem' ? 'enem' : 'concursos', answer:data.quote,
             page:data.fragments.length ? undefined : data.view, fragments:data.fragments }}
           notice="A NVIDIA receberá o conteúdo da apostila. Suas anotações ficam de fora." onFeedback={setResponse}/>
-          : <p>Explicações com NVIDIA indisponíveis neste ambiente. Você pode salvar e revisar o conteúdo em Notas.</p>}
+        </>}
         {response && <button onClick={() => {
           if (preview) { save({...preview,explanation:response,updated:Date.now()},true); close() }
           else add(true)

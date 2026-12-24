@@ -24,7 +24,8 @@
   font-weight: 620; background: #414bcf; border-radius: .7rem;
 }
 .card .previewLink:hover { background: #313ba1; }
-.card .brand { font-weight: 720; text-decoration: none; letter-spacing: -.025em; }
+.card .brand { display:inline-flex; align-items:center; gap:.55rem; font-weight:720; text-decoration:none; letter-spacing:-.025em; }
+.brand img { border-radius:.55rem; object-fit:contain; }
 .card h1 { font: 740 clamp(1.65rem, 5vw, 2rem)/1.15 'Inter Variable', sans-serif; margin: .6rem 0 1.45rem; color: #111; letter-spacing: -.035em; }
 .card button { font-weight: 615; font-size: .96rem; border-radius: .7rem; margin: 0; }
 .card button:disabled { opacity: .67; cursor: default; }

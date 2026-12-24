@@ -47,9 +47,8 @@ export default function Reading({ id, nvidia }: { id: string; nvidia: boolean })
         {excerpt?.index === index && <aside className={book.help} aria-live="polite">
           <strong>Lumi · Trecho selecionado</strong>
           <blockquote>{excerpt.text}</blockquote>
-          {nvidia ? <Feedback key={excerpt.text} label="NVIDIA" actionLabel="Falar com a Lumi" notice="A NVIDIA receberá apenas o trecho e o contexto deste parágrafo."
-            payload={{ kind: 'lesson', track: id === 'artigo37' ? 'concursos' : 'enem', lesson: id, answer: excerpt.text }}/> :
-            <p>A explicação com NVIDIA está indisponível neste ambiente. Consulte o ramo {name} no mapa visual.</p>}
+          {nvidia && <Feedback key={excerpt.text} label="NVIDIA" actionLabel="Falar com a Lumi" notice="A NVIDIA receberá apenas o trecho e o contexto deste parágrafo."
+            payload={{ kind: 'lesson', track: id === 'artigo37' ? 'concursos' : 'enem', lesson: id, answer: excerpt.text }}/>}
           <button className="study-secondary" onClick={() => setExcerpt(undefined)}>Fechar ajuda</button>
         </aside>}
       </Fragment>

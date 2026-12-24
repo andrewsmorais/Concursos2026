@@ -7,7 +7,7 @@ import { Brain, Lightbulb, Leaf, Sun, Globe, Droplets, Sprout, FlaskConical, Zap
 import type { Lesson } from '../../lib/visual-lessons'
 import styles from './mind-map.module.css'
 
-const colors = ['#68a627','#f37714','#d8498c','#9149bf','#088ac2','#edab0c']
+const colors = ['#414bcf','#31539d','#31539d','#414bcf','#414bcf','#31539d']
 const icons = {
   persuadir: [Brain, PenLine, Search, MessageCircle, BookOpen, Eye, Lightbulb],
   mobilidade: [Globe, Map, Search, Coins, Clock, Users, Calculator],
@@ -46,12 +46,10 @@ export default function MindMap({ id, lesson, svgRef, initialPart }: {
     return lines
   }, [])
   return <div className={styles.sheet}>
-    <div className={styles.title}>
-      <Lightbulb size={62} fill="#ffcf28" strokeWidth={1.75}/>
-      <div><small>{lesson.subject} · Mapa mental</small><strong>{lesson.title}</strong></div>
-      <Brain size={62} fill="#ff92be" strokeWidth={1.5}/>
-    </div>
-    <div className={styles.ribbon}>{lesson.focus}</div>
+    <header className={styles.mapHeading}>
+      <img src="/logo-trilha-da-prova.png" alt="" width={36} height={36}/>
+      <div><small>Mapa visual</small><strong>{lesson.subject}</strong></div>
+    </header>
     <div className={styles.canvas} aria-hidden="true">
       <svg ref={svgRef} viewBox="0 0 1080 424" width="100%" xmlns="http://www.w3.org/2000/svg" role="group" aria-label={lesson.title}
         fontFamily="Arial, sans-serif" fill="#101934">
@@ -88,22 +86,22 @@ export default function MindMap({ id, lesson, svgRef, initialPart }: {
           <text y={4 - centerLines.length * 15} fontSize={centerLines.length > 2 ? 14 : 18} fontWeight="900">
             {centerLines.map((line,index) => <tspan key={index} x="0" dy={index === 0 ? 0 : 16}>{line}</tspan>)}
           </text>
-          <Center x="-20" y="13" width="40" height="40" fill="#9acb42" stroke="#101934" strokeWidth={1.6}/>
+          <Center x="-20" y="13" width="40" height="40" fill="#dfe4ff" stroke="#414bcf" strokeWidth={1.6}/>
         </g>
       </svg>
     </div>
     <div className={styles.branchGrid} role="group" aria-label="Ramos do mapa visual">
-      <div className={styles.mapCenter}><Center size={30}/><strong>{lesson.focus}</strong></div>
+      <div className={styles.mapCenter}><Center size={29}/><strong>{lesson.title}</strong><small>{lesson.focus}</small></div>
       {lesson.branches.map(([title, words], index) => {
         const Icon = pictures[index]
-        return <button type="button" key={title} aria-pressed={selected === index}
-          style={{ '--branch-tone': colors[index] } as React.CSSProperties} onClick={() => setSelected(index)}>
-          <strong><Icon size={19}/> {title}</strong>
-          <span>{words.join(' · ')}</span>
+        return <button type="button" key={title} aria-pressed={selected === index} data-side={index % 2 ? 'right' : 'left'}
+          style={{ '--branch-tone': colors[index], '--branch-row': 1 + Math.floor(index / 2) } as React.CSSProperties} onClick={() => setSelected(index)}>
+          <strong><span className={styles.branchNumber}>{index + 1}</span>{title}<Icon size={18}/></strong>
+          <span className={styles.keywords}>{words.map(word => <span key={word}>{word}</span>)}</span>
         </button>
       })}
     </div>
-    <div className={styles.detail} style={{ borderColor: colors[selected] }} aria-live="polite">
+    <div className={styles.detail} aria-live="polite">
       <strong><Target size={21} /> {lesson.branches[selected][0]}</strong>
       <p><Passage part={'p'+selected} text={lesson.branches[selected][2]}/></p>
     </div>

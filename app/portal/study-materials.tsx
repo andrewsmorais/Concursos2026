@@ -260,7 +260,7 @@ export default function StudyMaterials({ active, onFocus, edition, editions, pla
       </details>
     </div>
     {reader === 'closed' && message && <p role="status">{message}</p>}
-    <dialog ref={dialog} className={css.reader} data-size={reader} aria-labelledby={readerTitle}
+    <dialog ref={dialog} className={css.reader} data-book-reader data-size={reader} aria-labelledby={readerTitle}
       onClose={() => { setReader('closed'); openButton.current?.focus() }}>
       <header className={css.readerHeader}>
         <div className={css.readerTop}>
