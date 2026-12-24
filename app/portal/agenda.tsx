@@ -53,7 +53,7 @@ function ContestDetails({ contest, status, selected, onSelect, onAgenda, onBook,
   const book = programs[contest.id]
   const exams = objectiveExams(contest.id)
   const notice = internalContestNotice(contest.id)
-  return <CatalogCard logo={contest.logo ?? '/instituicoes/'+contest.id+'.png'} title={contest.organization} subtitle={`${contest.title} · ${contest.state}`}
+  return <CatalogCard expandDetails logo={contest.logo ?? '/instituicoes/'+contest.id+'.png'} title={contest.organization} subtitle={`${contest.title} · ${contest.state}`}
     status={selected ? 'Seu concurso' : status}
     facts={[
       { label: 'Prova prevista no edital', value: formatDate(contest.exam) },
