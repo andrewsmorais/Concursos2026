@@ -10,7 +10,7 @@ import { objectiveExams } from '../../lib/study'
 import { studyDate } from '../../lib/study-plan'
 import { internalContestNotice } from '../../lib/contest-documents'
 import CatalogCard from './catalog-card'
-import PaperLibrary, { EnemFiles } from './paper-library'
+import { ContestPapers, EnemFiles } from './paper-library'
 import { StudyPdf } from './study-pdf'
 import catalog from './catalog.module.css'
 import styles from './portal.module.css'
@@ -19,12 +19,6 @@ const date = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeZone: 'U
 const formatDate = (iso: string) => date.format(new Date(iso))
 const normalize = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 const contestYears = [...new Set(contests.map(contest => Number(contest.exam.slice(0, 4))))].sort((a, b) => b - a)
-export const contestViews = {
-  pesquisar: 'Pesquisar concursos',
-  provas: 'Pesquisar provas',
-} as const
-export type ContestView = keyof typeof contestViews
-
 const registrationLabels = {
   upcoming: 'Inscrições previstas',
   open: 'Inscrições abertas',
@@ -76,6 +70,7 @@ function ContestDetails({ contest, status, selected, onSelect, onAgenda, onBook,
       {contest.city && <div><dt>Município</dt><dd>{contest.city}</dd></div>}
     </dl>
     {contest.details && <p>{contest.details}</p>}
+    <ContestPapers contestId={contest.id}/>
     <div className={styles.actions}>
       <button type="button" className="study-secondary" onClick={onSelect}>{selected ? 'Ver meu plano neste concurso' : 'Focar neste concurso'}</button>
       <button type="button" className="study-secondary" onClick={onAgenda}>{selected ? 'Ver minha agenda' : 'Acompanhar na minha agenda'}</button>
@@ -98,7 +93,7 @@ function ContestDetails({ contest, status, selected, onSelect, onAgenda, onBook,
 
 export default function Agenda({ track, view, selectedContestId, onSelectContest, onContestAgenda, onContestBook, onContestSimulation, onTrainEssay, onSeeCourses }: {
   track: Track
-  view?: ContestView
+  view?: 'pesquisar'
   selectedContestId?: string
   onSelectContest: (contest: Contest) => void
   onContestAgenda: (contest: Contest) => void
@@ -110,7 +105,6 @@ export default function Agenda({ track, view, selectedContestId, onSelectContest
   const [year, setYear] = useState(view ? 0 : 2027)
   const [state, setState] = useState('')
   const [query, setQuery] = useState('')
-  const [allPapers, setAllPapers] = useState(false)
   const [city, setCity] = useState('')
   const [statusFilter, setStatusFilter] = useState<RegistrationStatus | ''>('')
 
@@ -163,14 +157,6 @@ export default function Agenda({ track, view, selectedContestId, onSelectContest
     <a href={inepArchive}>Ver o acervo completo do Inep</a>
   </>
 
-  if (view === 'provas') return <>
-    <h2 id="study-heading">{contestViews.provas}</h2>
-    <button type="button" className="study-secondary" aria-pressed={allPapers} onClick={() => setAllPapers(!allPapers)}>
-      {allPapers ? 'Voltar à minha trilha' : 'Pesquisar em todas as trilhas'}
-    </button>
-    <PaperLibrary key={String(allPapers)} track={allPapers ? undefined : track} contestId={selectedContestId}/>
-  </>
-
   const isContestSearch = view === 'pesquisar'
   const today = studyDate()
   const byYear = contests.filter(contest => (!year || Number(contest.exam.slice(0, 4)) === year))
@@ -205,7 +191,7 @@ export default function Agenda({ track, view, selectedContestId, onSelectContest
   }
 
   return <>
-    <h2 id="study-heading">{view ? contestViews[view] : 'Agenda de concursos'}</h2>
+    <h2 id="study-heading">{isContestSearch ? 'Pesquisar concursos' : 'Agenda de concursos'}</h2>
     <p className="study-note">Seleção de editais oficiais conferida em {catalogChecked}. As datas seguem os cronogramas publicados e podem mudar por retificação.</p>
     <div className={isContestSearch ? styles.contestFilters : styles.fields} role={isContestSearch ? 'search' : undefined}
       aria-label={isContestSearch ? 'Filtros de concursos' : undefined}>

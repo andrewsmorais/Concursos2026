@@ -34,8 +34,7 @@ import type { Contest } from '../../lib/exam-catalog'
 import { cycleSubjects, daysBetween, nearExamDays, studyDate } from '../../lib/study-plan'
 import type { ContestChange, StudyLogEntry, StudyPlan, StudyProfile, Syllabus } from '../../lib/study-plan'
 import WritingReview from './writing-review'
-import Agenda, { contestViews } from './agenda'
-import type { ContestView } from './agenda'
+import Agenda from './agenda'
 import Feedback, { FeedbackText } from './feedback'
 import Notebook, { asBlocks, notebookText, NotebookPrint, NotebookText } from './notebook'
 import type { WritingBlock } from './notebook'
@@ -62,7 +61,7 @@ import styles from './portal.module.css'
 
 type Mode = 'written' | 'objective'
 type ColorTheme = 'light' | 'dark'
-type Section = 'agenda' | 'calendario' | 'simulado' | 'redacao' | 'progresso' | 'plano' | 'perfil' | 'configuracoes' | 'noticias' | 'materiais' | 'notas' | 'sisu' | ContestView
+type Section = 'agenda' | 'calendario' | 'simulado' | 'redacao' | 'progresso' | 'plano' | 'perfil' | 'configuracoes' | 'noticias' | 'materiais' | 'notas' | 'sisu' | 'pesquisar'
 type Answer = { result: string; reasoning: string }
 type Timer = { elapsed: number; runningSince?: number }
 type Attempt = {
@@ -211,8 +210,14 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
       setStudy(previous => ({ ...previous, track: previous.track ?? requestedTrack }))
       setSection(requestedTrack === 'enem' ? 'calendario' : 'pesquisar')
     }
-    const target = new URLSearchParams(window.location.search).get('secao')
-    if (target === 'agenda' || target === 'plano' || target === 'progresso' || target === 'simulado' || target === 'pesquisar' || target === 'provas') {
+    const url = new URL(window.location.href)
+    const requestedSection = url.searchParams.get('secao')
+    const target = requestedSection === 'provas' ? 'pesquisar' : requestedSection
+    if (requestedSection === 'provas') {
+      url.searchParams.set('secao', 'pesquisar')
+      window.history.replaceState(null, '', url)
+    }
+    if (target === 'agenda' || target === 'plano' || target === 'progresso' || target === 'simulado' || target === 'pesquisar') {
       setStudy(previous => ({ ...previous, track: previous.track ?? (target === 'pesquisar' ? 'concursos' : 'enem') }))
       setSection(target)
     }
@@ -614,7 +619,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
 
   function navigate(next: Section) {
     const url = new URL(window.location.href)
-    if (!track) selectTrack(Object.hasOwn(contestViews, next) ? 'concursos' : 'enem')
+    if (!track) selectTrack(next === 'pesquisar' ? 'concursos' : 'enem')
     if(next==='configuracoes') setSettingsKey(n=>n+1)
     setInitialTab('preferences')
     if (next !== 'simulado') setSimulationTarget(undefined)
@@ -622,7 +627,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
     url.searchParams.delete('trilha')
     if (next !== 'materiais') { setPreview(undefined); url.searchParams.delete('livro') }
     if (next !== 'redacao') { setEssayChoice(undefined); setWritingPanel(undefined) }
-    if (['agenda','plano','progresso','simulado','redacao','pesquisar','provas'].includes(next)) url.searchParams.set('secao',next)
+    if (['agenda','plano','progresso','simulado','redacao','pesquisar'].includes(next)) url.searchParams.set('secao',next)
     if (next === 'materiais' || next === 'notas') url.searchParams.set('secao', next === 'materiais' ? 'apostila' : next)
     window.history.replaceState(null, '', url)
     setMobileMenu(false)
@@ -711,8 +716,8 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
             onClick={() => navigate('sisu')}>{copy.sisu}</button>}
         </nav>
         <nav className={styles.nav} aria-label={copy.searchMenu}>
-          {Object.keys(contestViews).map(id => <button key={id} disabled={!ready}
-            aria-current={section === id ? 'page' : undefined} onClick={() => navigate(id as ContestView)}>{id === 'pesquisar' ? copy.contests : copy.papers}</button>)}
+          <button disabled={!ready} aria-current={section === 'pesquisar' ? 'page' : undefined}
+            onClick={() => navigate('pesquisar')}>{copy.contests}</button>
         </nav>
         {owner && <Link className={styles.owner} href="/super-admin" prefetch={false}>Super Admin ↗</Link>}
       </aside>
@@ -763,7 +768,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
             onAdd={entry => addStudyLog(scope, entry)} onRemove={removeStudyLog}
             onMaterials={() => navigate('materiais')} onPractice={() => navigate('simulado')} onWriting={() => navigate('redacao')}
             onOfficial={() => navigate(track === 'enem' ? 'calendario' : 'pesquisar')} /></>}
-          {(section === 'calendario' || Object.hasOwn(contestViews, section)) && <Agenda key={`${track}-${section}`} track={track}
+          {(section === 'calendario' || section === 'pesquisar') && <Agenda key={`${track}-${section}`} track={track}
             onSeeCourses={() => navigate('sisu')}
             selectedContestId={contest?.id} onSelectContest={selectContest}
             onContestAgenda={item => selectContest(item, 'agenda')}
@@ -772,7 +777,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
               navigate('simulado')
               selectSimulationTarget(item.id)
             }}
-            view={section === 'calendario' ? undefined : section as ContestView} onTrainEssay={theme => {
+            view={section === 'pesquisar' ? section : undefined} onTrainEssay={theme => {
             chooseTheme({ track: 'enem', contestId: '', year: '', topicId: String(writingThemes.enem.indexOf(theme)) })
             setWritingPanel(undefined)
             setSection('redacao')
@@ -911,7 +916,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                     ? <StudyPdf title={focus.title} source={focus.source.url}>Ler edital</StudyPdf>
                     : <a href={focus.source.url} target="_blank" rel="noreferrer">{focus.source.label}</a>)}
                   <button className="study-secondary" onClick={() => openContestBook(scope)}>Revisar pela apostila</button>
-                  <button className="study-secondary" onClick={() => navigate('provas')}>Pesquisar provas</button>
+                  <button className="study-secondary" onClick={() => navigate('pesquisar')}>Ver provas de concursos</button>
                 </div>
               </div>}
               {examFormat && <div className={styles.sourceBox}>

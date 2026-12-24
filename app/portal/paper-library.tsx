@@ -31,6 +31,28 @@ export function EnemFiles({ year }: { year: number }) {
   </>
 }
 
+function PaperFiles({ paper }: { paper: (typeof papers)[number] }) {
+  return <div className={styles.actions}>
+    {paper.files.map(file => <DocumentLink key={file.url} title={paper.title} file={file}/>)}
+    {!internalContestNotice(paper.contest) && <a href={paper.archive} target="_blank" rel="noreferrer">
+      {paper.files.length ? 'Acervo da banca' : 'Provas e gabaritos na banca'}
+    </a>}
+  </div>
+}
+
+export function ContestPapers({ contestId }: { contestId: string }) {
+  const archiveId = contestId === 'tjsp2607' ? 'tjsp2503' : contestId
+  const editions = papers.filter(paper => paper.contest === archiveId).sort((a, b) => b.year - a.year)
+  return <details className={styles.exitNotice}>
+    <summary>Provas e gabaritos anteriores</summary>
+    {editions.length ? <ul className={styles.list}>{editions.map(paper => <li key={paper.title + paper.year}>
+      <strong>{paper.year} · {paper.title}</strong>
+      <p className="study-note">{paper.board}</p>
+      <PaperFiles paper={paper}/>
+    </li>)}</ul> : <p>O acervo deste concurso ainda não tem provas anteriores cadastradas.</p>}
+  </details>
+}
+
 export default function PaperLibrary({ track, contestId }: { track?: 'enem' | 'concursos'; contestId?: string }) {
   const [year, setYear] = useState('')
   const [state, setState] = useState('')
@@ -89,10 +111,7 @@ export default function PaperLibrary({ track, contestId }: { track?: 'enem' | 'c
     {results.map(p => <div key={p.title + p.year} className={shelf.edition}>
       <small>{p.year} · {p.state} · {p.board}{contestId && (p.contest === contestId ? ' · Mesmo órgão' : ' · Outro órgão, para treino')}</small>
       <strong>{p.title}</strong>
-      <div className={styles.actions}>
-        {p.files.map(file => <DocumentLink key={file.url} title={p.title} file={file}/>)}
-        {!internalContestNotice(p.contest) && <a href={p.archive} target="_blank" rel="noreferrer">{p.files.length ? 'Acervo da banca' : 'Provas e gabaritos na Vunesp'}</a>}
-      </div>
+      <PaperFiles paper={p}/>
     </div>)}
     {!forContest && <p><a href={inepArchive} target="_blank" rel="noreferrer">Consultar todas as edições do Enem no Inep</a></p>}
   </div>
