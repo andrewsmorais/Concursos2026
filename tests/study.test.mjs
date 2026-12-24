@@ -35,7 +35,7 @@ test('cada capítulo tem seis ramos, exercício, referência e revisão recuper�
       found.add(id)
       assert.equal(lessons[id].branches.length,6)
       const refs = chapterReferences(book,id)
-      assert.ok(refs.length && refs.every(ref => ref.url.startsWith('https://')), book.scope+' '+id)
+      assert.ok(refs.length && refs.every(ref => ref.url.startsWith('https://') || ref.url.startsWith('/editais/')), book.scope+' '+id)
       const quiz = chapterQuestions.filter(q => q.chapter === id)
       assert.equal(quiz.length,1)
       assert.equal(new Set(quiz[0].options).size,4)
@@ -86,7 +86,9 @@ test('Enem inclui propostas guiadas e mantém os temas históricos e personaliza
   assert.deepEqual(topics.filter(topic => topic.source).map(topic => topic.id),['2','3','4'])
   assert.equal(topics.filter(topic => topic.guide?.length === 3).length,3)
   assert.equal(topics.at(-1).id,'custom:Meu tema')
-  assert.ok(writingTopics('concursos','seap-pe-26',[]).every(topic => !topic.guide))
+  const seap = writingTopics('concursos','seap-pe-26',[])
+  assert.ok(seap[0].source.startsWith('/editais/'))
+  assert.equal(seap.filter(topic => topic.guide?.length && topic.model?.length).length,3)
 })
 
 test('pontuação do Enem aceita zero e compara somente versões da mesma origem', async () => {
@@ -235,7 +237,7 @@ test('concursos de 2027 usam dados do edital e separam o treino das edições an
   const books = availableBooks(ctx.today)
   for (const [id, date, end, count, year, board, historicalBoard, query] of [
     ['pmes2603','2027-02-28','2027-01-07',26,2026,'Vunesp','Vunesp','Quantas vagas para a PM-SP?'],
-    ['seap-pe-26','2027-03-21','2027-01-04',7,2022,'Cebraspe','Cebraspe','Quantas vagas na Polícia Penal PE?'],
+    ['seap-pe-26','2027-03-21','2027-01-04',30,2022,'Cebraspe','Cebraspe','Quantas vagas na Polícia Penal PE?'],
   ]) {
     const book = books.find(b => b.contest?.id === id)
     assert.equal(book.contest.exam, date)
@@ -250,7 +252,7 @@ test('concursos de 2027 usam dados do edital e separam o treino das edições an
     assert.ok(topic.label.includes(String(year)))
     assert.ok(paper.files.some(f => topic.source.startsWith(f.url)))
     assert.ok(chapterReferences(book,'tese').some(ref => ref.url === topic.source))
-    assert.equal(localHelp(query,ctx).source, book.contest.official)
+    assert.equal(localHelp(query,ctx).source, id === 'seap-pe-26' ? book.source.url.split('#')[0] : book.contest.official)
   }
   for (const query of ['Vagas da PM-PR soldado?', 'PM-SP Saúde', 'Polícia Penal CE', 'PM-SP 2028']) {
     assert.equal(localHelp(query,ctx).source, undefined)
@@ -407,4 +409,43 @@ test('TJSP aplica a distribuição oficial e confere os três mínimos separadam
   const plan = chapterPlan(true,{topics:book.topics,source:'catalog'},undefined,book.preset)
   assert.ok(plan.coverage.every(row => row.matches.length), plan.coverage.filter(row => !row.matches.length).map(row => row.line).join(' | '))
   assert.deepEqual(plan.ids,book.preset)
+})
+
+test('simulados SEAP-PE e Agente Administrativo reabrem com os blocos e a pontuação do edital', async () => {
+  const { localContestExam, localExamResult } = await import('../lib/study.ts')
+  for (const [id,counts,min] of [['seap-pe-26',[20,40],30],['sjp-545',[10,10,5,10,15],60]]) {
+    const exam = localContestExam(id)
+    const book = availableBooks('2026-12-15').find(book => book.contest?.id === id)
+    assert.ok(book.source.url.startsWith('/editais/'))
+    assert.ok(book.programRows.every(([, , chapters]) => chapters.every(chapter => book.preset.includes(chapter))))
+    const ids = exam.questions.map(question => question.id)
+    assert.equal(ids.length,counts.reduce((sum,count)=>sum+count,0))
+    assert.equal(new Set(ids).size,ids.length)
+    assert.ok(exam.questions.every(question => new Set(question.options).size === 5 &&
+      question.options.includes(question.result) && book.preset.includes(question.chapter)))
+    assert.deepEqual(attemptItems(JSON.parse(JSON.stringify({track:'concursos',topic:'misto',count:ids.length,ids}))),exam.questions)
+    const all = Object.fromEntries(exam.questions.map(item => [item.id,{result:String(item.result)}]))
+    assert.equal(localExamResult(exam,all).score, ids.length * exam.points)
+    assert.equal(localExamResult(exam,all).meetsMinimum,true)
+    assert.deepEqual(localExamResult(exam,all).sections.map(section => section.total),counts)
+    assert.equal(exam.minimum,min)
+    const later = Object.fromEntries(Object.entries(all).slice(counts[0]))
+    assert.equal(localExamResult(exam,later).meetsMinimum,id === 'seap-pe-26')
+  }
+})
+
+test('discursivas de PE e SJP aplicam escalas e validam os campos', async () => {
+  const { parseContestAssessment, seapEssayScore } = await import('../lib/contest-writing.ts')
+  const { contestWritingRubric } = await import('../lib/writing-topics.ts')
+  assert.equal(contestWritingRubric('seap-pe-26').scale,10)
+  assert.equal(contestWritingRubric('sjp-545').scale,20)
+  assert.equal(seapEssayScore(9,5,20),8.5)
+  assert.equal(seapEssayScore(1,15,20),0)
+  assert.equal(seapEssayScore(9,5,31),undefined)
+  const form = new FormData()
+  for(const [key,value] of Object.entries({ source:'self','next-draft':'Rever a estrutura.',topic:'4,5',language:'3,5',cohesion:'4',form:'5' })) form.set(key,value)
+  assert.equal(parseContestAssessment(form,20).score,17)
+  form.set('cohesion','6')
+  assert.equal(parseContestAssessment(form,20),undefined)
+  assert.equal(writingTopics('concursos','sjp-545',[]).filter(topic => topic.model?.length).length,3)
 })

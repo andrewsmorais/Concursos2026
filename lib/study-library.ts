@@ -7,6 +7,9 @@ import { tjspLegislation, tjspLessons } from './tjsp-lessons'
 import { enemExtraChapters } from './enem-lessons-extra'
 import { pmesLessons, pmesNoticeUrl } from './pmes-lessons'
 import { contestProgramRows, mappedProgram, officialTopicChapters } from './contest-programs'
+import { seapLessons, seapNotice } from './seap-lessons'
+import { sjpLessons } from './sjp-lessons'
+import { internalContestNotice, seapNoticeFile, seresWritingFile, sjpNoticeFile } from './contest-documents'
 
 const rules: Record<string, RegExp> = {
   tjGramatica: /concord[âa]ncia.*reg[êe]ncia/i,
@@ -59,7 +62,7 @@ const rules: Record<string, RegExp> = {
 }
 export const enemChapters = ['fotossintese','inferencia','conectivos','tese','porcentagem','proporcao','escala','fontes','energia','solucoes','persuadir','mobilidade','retrato','esporte','ingles','espanhol',...enemExtraChapters]
 export const contestChapters = ['artigo37','oficio','estoque','inferencia','conectivos','porcentagem','proporcao','tese','escala','fontes','fotossintese','energia','solucoes','logica','planilhas','evidencias','processoCivil','processoPenal','execucaoPenal','acessoInformacao','inclusao',
-  ...Object.keys(tjspLessons),...Object.keys(pmesLessons)]
+  ...Object.keys(tjspLessons),...Object.keys(pmesLessons),...Object.keys(seapLessons),...Object.keys(sjpLessons)]
 
 export type Edition = {
   scope: string; title: string; subtitle: string; preset: string[]
@@ -103,19 +106,7 @@ export const programs: Record<string, Pick<Edition,'subtitle'|'preset'|'topics'|
     ].join('\n'),
   },
   pmes2603: mappedProgram('Aluno-Soldado · Vunesp', contestProgramRows.pmes2603),
-  'seap-pe-26': {
-    subtitle: 'Policial Penal · Cebraspe',
-    preset: ['inferencia','conectivos','planilhas','artigo37','tese','execucaoPenal','processoPenal'],
-    topics: [
-      'Português | Interpretação, coesão e reescrita',
-      'Conhecimentos gerais | Ética no serviço público e legislação do estado de Pernambuco',
-      'Informática | Windows, planilhas no Office 365, internet e proteção de dados',
-      'Direito | Princípios da administração pública e direito constitucional',
-      'Direito | Direito penal, processo penal, legislação especial e execução penal',
-      'Direitos humanos | Direitos humanos e participação social',
-      'Discursiva | Atualidades, tese e desenvolvimento em até 30 linhas',
-    ].join('\n'),
-  },
+  'seap-pe-26': mappedProgram('Policial Penal · Cebraspe',contestProgramRows['seap-pe-26']),
   spaguas26: {
     subtitle:'Conhecimentos gerais · Dados e raciocínio crítico', preset:['evidencias','logica','porcentagem','proporcao'],
     topics:['Dados | Decisões baseadas em evidências','Raciocínio lógico-crítico | Dedução, indução e validade de argumentos','Dados | Treino de leitura quantitativa com porcentagem e proporção'].join('\n'),
@@ -128,10 +119,7 @@ export const programs: Record<string, Pick<Edition,'subtitle'|'preset'|'topics'|
     subtitle: 'Assistente em Administração', preset: ['inferencia','artigo37','conectivos'],
     topics: ['Português | Interpretação de texto e sintaxe','Conhecimentos específicos | Administração pública e princípios','Conhecimentos específicos | Orçamento público e legislação federal'].join('\n'),
   },
-  'sjp-545': {
-    subtitle: 'Agente administrativo', preset: ['oficio','inferencia','conectivos'],
-    topics: ['Administração | Planejamento, organização, direção e controle','Comunicação | Redação oficial, atendimento e comunicação escrita','Arquivos | Protocolo e gestão documental'].join('\n'),
-  },
+  'sjp-545': mappedProgram('Agente Administrativo · Cargo 201 · Instituto AOCP',contestProgramRows['sjp-545']),
   'seduc-sp-01-2026': {
     subtitle: 'Professor · Língua Portuguesa', preset: ['inferencia','conectivos','tese'],
     topics: ['Português | Inferência, gêneros discursivos e leitura','Português | Coesão e organização do texto','Escrita | Argumentação'].join('\n'),
@@ -144,12 +132,12 @@ export const notices: Record<string,Reference> = {
     external: true,
   },
   pmes2603: { label: 'PM-SP · Edital DP-4/321/26 no DOESP', url: pmesNoticeUrl, external: true },
-  'seap-pe-26': { label: 'SEAP-PE · Edital 1/2026 · Item 20.2', url: 'https://cdn.cebraspe.org.br/concursos/seap_pe_26/arquivos/2327822CE642EE75B289D1FEF1BD0A9FCD699F971AC65A85CA07D3786DCF7AC4.pdf#page=70', external: true },
+  'seap-pe-26': { label: 'SEAP-PE · Edital 1/2026 · Item 20.2', url: seapNoticeFile+'#page=70' },
   spaguas26: {label:'SP Águas · Edital 01/2026, pág. 45',url:'https://conhecimento.fgv.br/sites/default/files/concursos/edital_sp_aguas_versao-final-revisao-comissao-versao-aprovada-1.pdf#page=45',external:true},
   tjsp2607: { label: 'TJSP · Programa do edital 02/2026, págs. 61 a 63', url: 'https://documento.vunesp.com.br/documento/stream/NzkyMDQ1Nw==#page=61', external: true },
   'iffar-406': {label:'IFFar · Edital 406/2026, págs. 62 a 64 e 70',url:iffar.pdf+'#page=62'},
   'ifsudeste-10': {label:'IF Sudeste MG · Edital 10/2026, págs. 63 e 64',url:'https://www.ifsudestemg.edu.br/editais/reitoria/concurso-servidor-efetivo/edital-no-10-2026-tecnico-administrativo-em-educacao/edital-de-aberturatae-if-sudeste-mg.pdf#page=63'},
-  'sjp-545': {label:'São José dos Pinhais · Programa, pág. 64',url:'https://editaisconcursos.sjp.pr.gov.br/servicos/editaisconcursos/anexos/4157.pdf#page=64'},
+  'sjp-545': {label:'São José dos Pinhais · Edital 545/2026, Anexo III',url:sjpNoticeFile+'#page=63'},
   'seduc-sp-01-2026': {label:'Seduc SP · Programa de Português, pág. 90',url:'https://conhecimento.fgv.br/sites/default/files/concursos/edital_pefm_2027_retificado_02-25.11.2026.pdf#page=90',external:true},
 }
 export const enemNotice: Reference = {label:'Inep · Edital 64/2026 e retificações',url:'https://www.gov.br/inep/pt-br/centrais-de-conteudo/legislacao/enem/',external:true}
@@ -193,6 +181,14 @@ export function chapterReferences(edition: Edition, chapter: string): Reference[
   }
   if (!edition.preset.includes(chapter) || !edition.topics) return []
   const sources = [edition.source]
+  const lesson = edition.contest?.id === 'seap-pe-26' ? seapLessons[chapter]
+    : edition.contest?.id === 'sjp-545' ? sjpLessons[chapter] : undefined
+  if (lesson?.source) {
+    const [label,url] = lesson.source
+    if (url !== edition.source.url && !url.startsWith(seapNotice)) {
+      sources.push({label,url,external:!url.startsWith('/editais/')})
+    }
+  }
   if (chapter === 'atualidadesPanorama2026') {
     const [label,url] = lessons[chapter].source!
     return [...sources,{label,url,external:true},
@@ -211,13 +207,13 @@ export function chapterReferences(edition: Edition, chapter: string): Reference[
   }
   const page = edition.contest && pages[edition.contest.id]?.[chapter]
   if (page && edition.contest) {
-    sources[0] = { label: edition.contest.organization + ' · Edital · pág. ' + page, url: edition.source.url.split('#')[0] + '#page=' + page, external: true }
+    sources[0] = { ...edition.source, label: edition.contest.organization + ' · Edital · pág. ' + page, url: edition.source.url.split('#')[0] + '#page=' + page }
   }
   if (chapter === 'tese' && edition.contest?.id === 'pmes2603') {
     sources.push({ label: 'Redação anterior · Vunesp 2026 · pág. 22', url: pmesp2026.paper + '#page=22', external: true })
   }
   if (chapter === 'tese' && edition.contest?.id === 'seap-pe-26') {
-    sources.push({ label: 'Padrão de resposta anterior · Cebraspe 2022', url: seresPe2022.writingKey, external: true })
+    sources.push({ label: 'Padrão de resposta anterior · Cebraspe 2022', url: seresWritingFile })
   }
   if (edition.scope === 'concurso:pmes2603' && chapter.startsWith('pmes')) {
     const reference = lessons[chapter].source
@@ -280,8 +276,9 @@ export const papers: Paper[] = [
     title: 'SERES-PE · Policial Penal', year: 2022, state: 'PE', board: 'Cebraspe',
     contest: 'seap-pe-26', archive: seresPe2022.archive,
     files: [
-      { label: 'Prova objetiva · Gabarito definitivo · Caderno 671', url: 'https://cdn.cebraspe.org.br/concursos/seres_pe_21/arquivos/gab_definitivo_671_serespe_001_01.pdf', external: true },
-      { label: 'Discursiva · Padrão definitivo de resposta', url: seresPe2022.writingKey, external: true },
+      { label: 'Gabarito definitivo · Conhecimentos gerais · Caderno 671', url: '/editais/seres-pe-2022-gabarito-gerais.pdf' },
+      { label: 'Gabarito definitivo · Conhecimentos específicos · Caderno 671', url: '/editais/seres-pe-2022-gabarito-especificos.pdf' },
+      { label: 'Discursiva · Padrão definitivo de resposta', url: seresWritingFile },
     ],
   },
   {
@@ -346,6 +343,11 @@ export function bookReferences(contestTrack: boolean, contest?: Contest): Refere
       { label: 'Enem ' + year + ' · Dia ' + day + ' · Gabarito azul', url: key },
     ]),
   ])]
+  const notice = internalContestNotice(contest?.id)
+  if (notice && contest) return [
+    { label: 'Edital · ' + contest.notice, url: notice },
+    ...papers.filter(paper => paper.contest === contest.id).flatMap(paper => paper.files),
+  ]
   const list: Reference[] = [manual]
   if (contest) list.unshift({ label: 'Edital e retificações · ' + contest.notice, url: contest.official })
   if (contest?.id === 'tjsp2607') list.push({label:'TJSP · Retificação de novembro de 2026',url:'https://www.tjsp.jus.br/atc/dejesp/consultaSimples.do?cdCaderno=10&cdVolume=4566&nuDiario=4566&nuSeqpagina=81',external:true})

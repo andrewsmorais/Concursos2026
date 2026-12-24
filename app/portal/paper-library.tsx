@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ExternalLink, LibraryBig } from 'lucide-react'
 import { contests, enemEditions, inepArchive } from '../../lib/exam-catalog'
 import { enemArchive, manual, matrix, papers, type Reference } from '../../lib/study-library'
+import { internalContestNotice } from '../../lib/contest-documents'
 import { StudyPdf } from './study-pdf'
 import styles from './portal.module.css'
 import shelf from './book.module.css'
@@ -37,6 +38,7 @@ export default function PaperLibrary({ track, contestId }: { track?: 'enem' | 'c
   const forEnem = track === 'enem'
   if (contestId === 'tjsp2607') contestId = 'tjsp2503'
   const forContest = track === 'concursos'
+  const focusedNotice = forContest ? internalContestNotice(contestId) : undefined
   const tokens = normalize(query).split(/\s+/).filter(Boolean)
   const match = (y: number, text: string) => (!year || String(y) === year)
     && tokens.every(t => normalize(text + ' ' + y).includes(t))
@@ -44,7 +46,8 @@ export default function PaperLibrary({ track, contestId }: { track?: 'enem' | 'c
     enemEditions.filter(e => match(e.year, 'Enem Inep redação cartilha ' + e.theme))
   const results = forEnem ? [] : papers.filter(p => {
     const org = p.contest && contests.find(c => c.id === p.contest)
-    return (!state || state === p.state) && match(p.year, [p.title,p.state,p.board,org && org.organization,org && org.title].join(' '))
+    return (!focusedNotice || contestId === p.contest) && (!state || state === p.state) &&
+      match(p.year, [p.title,p.state,p.board,org && org.organization,org && org.title].join(' '))
   }).sort((a,b) => Number(!!contestId && b.contest === contestId) - Number(!!contestId && a.contest === contestId))
   const years = [...new Set([...(forContest ? [] : enemEditions), ...(forEnem ? [] : papers)].map(p => p.year))].sort((a,b) => b-a)
   const total = results.length + editions.length
@@ -53,7 +56,8 @@ export default function PaperLibrary({ track, contestId }: { track?: 'enem' | 'c
     <p>Seleção de arquivos oficiais. Confira o ano, a versão da prova e o cargo antes de corrigir.</p>
     <div className={styles.actions}>
       {!forContest && <DocumentLink title="Enem" file={matrix}/>}
-      {!forEnem && <DocumentLink title="Presidência da República" file={manual}/>}
+      {!forEnem && !focusedNotice && <DocumentLink title="Presidência da República" file={manual}/>}
+      {focusedNotice && <StudyPdf title="Edital do concurso" source={focusedNotice}>Ler edital do concurso</StudyPdf>}
     </div>
     <div className={styles.fields} role="search" aria-label="Filtros do acervo">
       <label>Prova, órgão, banca ou ano
@@ -87,7 +91,7 @@ export default function PaperLibrary({ track, contestId }: { track?: 'enem' | 'c
       <strong>{p.title}</strong>
       <div className={styles.actions}>
         {p.files.map(file => <DocumentLink key={file.url} title={p.title} file={file}/>)}
-        <a href={p.archive} target="_blank" rel="noreferrer">{p.files.length ? 'Acervo da banca' : 'Provas e gabaritos na Vunesp'}</a>
+        {!internalContestNotice(p.contest) && <a href={p.archive} target="_blank" rel="noreferrer">{p.files.length ? 'Acervo da banca' : 'Provas e gabaritos na Vunesp'}</a>}
       </div>
     </div>)}
     {!forContest && <p><a href={inepArchive} target="_blank" rel="noreferrer">Consultar todas as edições do Enem no Inep</a></p>}

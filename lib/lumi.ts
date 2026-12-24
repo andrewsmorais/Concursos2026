@@ -1,6 +1,7 @@
 import { contests, catalogChecked, type Contest } from './exam-catalog'
 import { formatPlanDate } from './study-plan'
 import { lessons } from './visual-lessons'
+import { internalContestNotice } from './contest-documents'
 
 export type Destination = 'agenda'|'plano'|'materiais'|'configuracoes'|'notas'|'simulado'|'progresso'|'redacao'|'noticias'|'pesquisar'|'provas'|'sisu'|'calendario'
 export type Context = { today:string; contest?:Contest; enem?:boolean; routine?:string; weakness?:string }
@@ -60,7 +61,7 @@ export function localHelp(question:string,ctx:Context):Reply {
     return {text:'Totais do edital, sem estimar vagas por cargo. Consulta de '+catalogChecked+'.\n'+matches.map(c=>{
       const status=ctx.today<c.registration[0]?'Inscrições a partir de '+formatPlanDate(c.registration[0]):ctx.today>c.registration[1]?'Inscrições encerradas':'Prazo até '+formatPlanDate(c.registration[1])+'. Confira o horário'
       return c.organization+' · '+c.positions+' '+c.paySummary+'. '+status+'. Prova de '+formatPlanDate(c.exam)+'.'
-    }).join('\n'),source:matches.length===1?matches[0].official:undefined,go,button:'Conferir concursos'}
+    }).join('\n'),source:matches.length===1?(internalContestNotice(matches[0].id) ?? matches[0].official):undefined,go,button:'Conferir concursos'}
   }
   for(const [re,destination,button,text] of guide) if(re.test(q)) return {text,go:destination,button}
   const lesson=Object.entries(lessons).find(([id,l])=>mentions(l.title)||mentions(id))

@@ -7,8 +7,10 @@ import { catalogChecked, contests, enemCalendar, enemEditions, enemParticipant, 
 import type { Contest } from '../../lib/exam-catalog'
 import type { Track } from '../../lib/study'
 import { studyDate } from '../../lib/study-plan'
+import { internalContestNotice } from '../../lib/contest-documents'
 import CatalogCard from './catalog-card'
 import PaperLibrary, { EnemFiles } from './paper-library'
+import { StudyPdf } from './study-pdf'
 import catalog from './catalog.module.css'
 import styles from './portal.module.css'
 
@@ -46,6 +48,7 @@ function ContestDetails({ contest, status, selected, onSelect, onAgenda }: {
 }) {
 
   const book = programs[contest.id]
+  const notice = internalContestNotice(contest.id)
   return <CatalogCard logo={contest.logo ?? '/instituicoes/'+contest.id+'.png'} title={contest.organization} subtitle={`${contest.title} · ${contest.state}`}
     status={selected ? 'Seu concurso' : status}
     facts={[
@@ -71,10 +74,12 @@ function ContestDetails({ contest, status, selected, onSelect, onAgenda }: {
     <button type="button" className="study-secondary" onClick={onSelect}>{selected ? 'Ver meu plano neste concurso' : 'Focar neste concurso'}</button>
     <button type="button" className="study-secondary" onClick={onAgenda}>{selected ? 'Ver minha agenda' : 'Abrir na minha agenda'}</button>
     <div className={styles.links}>
-      <a href={contest.official} target="_blank" rel="noreferrer">Edital e retificações</a>
-      {contest.archive && <a href={contest.archive} target="_blank" rel="noreferrer">Provas e gabaritos na banca</a>}
+      {notice ? <StudyPdf title={contest.notice} source={notice}>Ler edital</StudyPdf> :
+        <a href={contest.official} target="_blank" rel="noreferrer">Edital e retificações</a>}
+      {!notice && contest.archive && <a href={contest.archive} target="_blank" rel="noreferrer">Provas e gabaritos na banca</a>}
     </div>
-    {contest.apply && <details className={styles.exitNotice}>
+    {notice && contest.apply && <p>Inscrições oficiais administradas por {contest.board}. As regras e o prazo estão no edital acima.</p>}
+    {!notice && contest.apply && <details className={styles.exitNotice}>
       <summary>Consultar inscrição</summary>
       <p>Você vai sair da Trilha da Prova e abrir o site da banca {contest.board} em outra aba. Confira o cargo, o prazo e qualquer retificação antes de se inscrever.</p>
       <a href={contest.apply} target="_blank" rel="noreferrer">Continuar para {new URL(contest.apply).hostname}</a>

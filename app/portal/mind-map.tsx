@@ -31,13 +31,20 @@ const icons = {
   porcentagem: [Percent, Calculator, Coins, Plus, Minus, ChartLine, Percent],
   conectivos: [NotebookPen, Pencil, MessageCircle, Clock, BookOpen, PenLine, BookText],
 }
+const defaultIcons = [BookOpen, Search, PenLine, Landmark, Clock, Lightbulb, Target]
 
 export default function MindMap({ id, lesson, svgRef, initialPart }: {
   initialPart?: string
   id: string; lesson: Lesson; svgRef: React.RefObject<SVGSVGElement | null>
 }) {
   const [selected, setSelected] = useState(initialPart && /^p[0-5]$/.test(initialPart) ? Number(initialPart.slice(1)) : 0)
-  const [Center, ...pictures] = icons[id as keyof typeof icons]
+  const [Center, ...pictures] = icons[id as keyof typeof icons] ?? defaultIcons
+  const centerLines = lesson.title.split(' ').reduce<string[]>((lines, word) => {
+    const last = lines.at(-1)
+    if (last && last.length + word.length < 23) lines[lines.length - 1] += ' ' + word
+    else lines.push(word)
+    return lines
+  }, [])
   return <div className={styles.sheet}>
     <div className={styles.title}>
       <Lightbulb size={62} fill="#ffcf28" strokeWidth={1.75}/>
@@ -79,8 +86,10 @@ export default function MindMap({ id, lesson, svgRef, initialPart }: {
         <g transform="translate(540 212)" textAnchor="middle" pointerEvents="none">
           <path d="M-96 -18 Q-106 -55 -70 -57 Q-56 -87 -22 -71 Q6 -95 34 -70 Q68 -78 76 -50 Q110 -45 99 -17 Q127 10 96 29 Q103 56 67 57 Q54 84 22 68 Q-6 91 -35 68 Q-74 80 -76 52 Q-110 49 -97 24 Q-123 5 -96 -18Z"
             stroke="#101934" fill="white" strokeWidth="3"/>
-          <text y="-6" fontSize="22" fontWeight="900">{lesson.title}</text>
-          <Center x="-23" y="6" width="46" height="46" fill="#9acb42" stroke="#101934" strokeWidth={1.6}/>
+          <text y={4 - centerLines.length * 15} fontSize={centerLines.length > 2 ? 14 : 18} fontWeight="900">
+            {centerLines.map((line,index) => <tspan key={index} x="0" dy={index === 0 ? 0 : 16}>{line}</tspan>)}
+          </text>
+          <Center x="-20" y="13" width="40" height="40" fill="#9acb42" stroke="#101934" strokeWidth={1.6}/>
         </g>
       </svg>
     </div>

@@ -3,6 +3,8 @@ import type { Contest } from '../../lib/exam-catalog'
 import { daysBetween, formatPlanDate, nearExamDays, studyDate } from '../../lib/study-plan'
 import { studyNotices } from '../../lib/study-news'
 import type { Track } from '../../lib/study'
+import { internalContestNotice } from '../../lib/contest-documents'
+import { StudyPdf } from './study-pdf'
 import styles from './portal.module.css'
 
 export default function StudyNews({ track, contest, followed }: {
@@ -13,6 +15,7 @@ export default function StudyNews({ track, contest, followed }: {
   const today = studyDate()
   const days = contest ? daysBetween(today, contest.exam) : undefined
   const registration = contest ? daysBetween(today, contest.registration[1]) : undefined
+  const notice = internalContestNotice(contest?.id)
   const notices = studyNotices.filter(item => item.published <= today && Boolean(item.contestId) === (track === 'concursos'))
     .sort((a, b) => {
       const follows = (id?: string) => Number(Boolean(id && (id === contest?.id || followed.includes(id))))
@@ -36,7 +39,9 @@ export default function StudyNews({ track, contest, followed }: {
         {days !== undefined && days >= 0 && days <= nearExamDays && <li><strong>{days === 0 ? 'Hoje é o dia da prova no cronograma' : `A prova está prevista para daqui a ${days} ${days === 1 ? 'dia' : 'dias'}`}</strong></li>}
         {registration !== undefined && registration >= 0 && registration <= 7 && <li><strong>Prazo de inscrição</strong> · Consulte o encerramento e o horário no edital.</li>}
         <li>Inscrições publicadas de {formatPlanDate(contest.registration[0])} a {formatPlanDate(contest.registration[1])}.</li>
-        <li>Prova no cronograma em {formatPlanDate(contest.exam)}. <a href={contest.official}>Conferir edital e retificações</a></li>
+        <li>Prova no cronograma em {formatPlanDate(contest.exam)}. {notice
+          ? <StudyPdf title={contest.notice} source={notice}>Ler edital</StudyPdf>
+          : <a href={contest.official}>Conferir edital e retificações</a>}</li>
       </ul>
     </>}
   </>

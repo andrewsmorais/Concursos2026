@@ -4,6 +4,8 @@ import { extraChapters } from './book-chapters'
 import { tjspLessons } from './tjsp-lessons'
 import { enemExtraLessons } from './enem-lessons-extra'
 import { pmesLessons } from './pmes-lessons'
+import { seapLessons } from './seap-lessons'
+import { sjpLessons } from './sjp-lessons'
 
 export type Lesson = {
   subject: string; title: string; focus: string; intro: string; tip: string
@@ -19,6 +21,8 @@ export const lessons: Record<string, Lesson> = {
   ...tjspLessons,
   ...enemExtraLessons,
   ...pmesLessons,
+  ...seapLessons,
+  ...sjpLessons,
   fotossintese: {
     subject: 'Biologia', title: 'Fotossíntese', focus: 'Da luz à matéria orgânica',
     intro: 'Como uma planta produz açúcares? Siga o caminho da luz, da água e do carbono.',

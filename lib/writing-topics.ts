@@ -1,10 +1,14 @@
-import { pmesp2025, pmesp2026, seresPe2022, tjsp2025 } from './exam-history-sources'
+import { pmesp2025, pmesp2026, tjsp2025 } from './exam-history-sources'
+import { seresWritingFile } from './contest-documents'
 import { enemEditions } from './exam-catalog'
 import { essayPaper } from './exam-history'
 import { writingThemes } from './study'
 import type { Track } from './study'
 
-export type WritingTopic = { id: string; title: string; label: string; year?: number; source?: string; guide?: readonly [string, ...string[]] }
+export type WritingTopic = {
+  id: string; title: string; label: string; year?: number; source?: string
+  guide?: readonly [string, ...string[]]; model?: readonly string[]
+}
 
 const enemPractice: WritingTopic[] = [
   {
@@ -59,6 +63,31 @@ export function vunespWriting(contestId: string | undefined) {
   }
 }
 
+export function contestWritingRubric(contestId: string | undefined) {
+  if (contestId === 'seap-pe-26') return {
+    name:'Policial Penal de Pernambuco', scale:10,
+    format:'Cebraspe · texto de atualidades, com até 30 linhas. Nota de conteúdo até 10. A banca desconta duas vezes o número de erros dividido pelas linhas escritas. Mínimo de 5 pontos.',
+    criteria:[
+      ['Conteúdo','Respondi aos aspectos pedidos e expliquei as relações de causa e consequência?'],
+      ['Organização','A tese está clara e a progressão entre os parágrafos evita repetição?'],
+      ['Língua portuguesa','Revisei grafia, morfossintaxe e propriedade vocabular?'],
+      ['Limite de linhas','O texto definitivo cabe em 30 linhas e permanece no tema?'],
+    ] as const,
+  }
+  if (contestId === 'sjp-545') return {
+    name:'Agente Administrativo de São José dos Pinhais', scale:20,
+    format:'Instituto AOCP · dissertação de 15 a 25 linhas, com 20 pontos disponíveis e mínimo de 12.',
+    criteria:[
+      ['Tema e argumentação','As informações e os argumentos respondem ao recorte proposto? Até 5 pontos.'],
+      ['Norma-padrão','Revisei grafia, pontuação, concordância e regência? Até 5 pontos.'],
+      ['Coerência e coesão','Há progressão, relações explícitas e ausência de contradição? Até 5 pontos.'],
+      ['Tipo textual','O texto é dissertativo-argumentativo, bem organizado e com vocabulário adequado? Até 5 pontos.'],
+    ] as const,
+  }
+  const vunesp = vunespWriting(contestId)
+  return vunesp && { ...vunesp, scale:40 }
+}
+
 const cpnuAdministration = 'https://conhecimento.fgv.br/sites/default/files/concursos/bloco-tematico-5-administracao-bl5-tipo-1.pdf'
 const contestTopics: Record<string, WritingTopic[]> = {
   'ipa-sp-2026': [
@@ -104,7 +133,51 @@ const contestTopics: Record<string, WritingTopic[]> = {
     },
   ],
   'seap-pe-26': [
-    { id: 'seres-pe-2022', title: 'Desafios da ressocialização e o papel do trabalho prisional', label: 'SERES-PE · Cebraspe 2022 · Síntese do padrão de resposta', source: seresPe2022.writingKey },
+    { id: 'seres-pe-2022', title: 'Desafios da ressocialização e o papel do trabalho prisional', label: 'SERES-PE · Cebraspe 2022 · Síntese do padrão de resposta', source: seresWritingFile },
+    { id:'seap-saude', title:'Continuidade do atendimento à saúde no sistema prisional',label:'SEAP-PE · Treino autoral · Saúde prisional',
+      guide:['Uma unidade registra interrupções no tratamento de pessoas submetidas a transferências. Em até 30 linhas, explique a relevância da continuidade do cuidado, discuta um obstáculo institucional e indique uma medida de melhoria com um indicador.',
+        'Relacione o direito à saúde à articulação entre a equipe local e a rede do SUS.','Escolha um obstáculo concreto e explique como ele provoca a interrupção.'],
+      model:['A continuidade do cuidado na prisão depende da articulação entre a unidade e a rede do SUS. A transferência de uma pessoa não encerra a necessidade de acompanhamento nem suspende o seu direito à saúde.',
+        'Quando o histórico do atendimento chega incompleto ao destino, a equipe precisa refazer avaliações ou aguardar informações. Esse intervalo pode atrasar intervenções e torna mais difícil identificar quem ficou sem acompanhamento.',
+        'Um registro de encaminhamento com acesso restrito, equipe responsável e confirmação de recebimento ajuda a manter o seguimento. A gestão pode acompanhar o percentual de encaminhamentos confirmados no prazo definido.',
+        'Comentário. O texto cobre os três aspectos do comando. O obstáculo tem causa e efeito claros. A medida responde ao obstáculo e o indicador tem denominador identificável.'] },
+    { id:'seap-educacao',title:'Educação, trabalho e reintegração após o cumprimento da pena',label:'SEAP-PE · Treino autoral · Reintegração',
+      guide:['Em até 30 linhas, explique de que modo educação e trabalho podem apoiar a reintegração, aponte duas barreiras e descreva uma resposta institucional.',
+        'Relacione oportunidades na unidade a acesso a serviços depois da saída.','Diferencie formação, experiência de trabalho e continuidade de apoio.'],
+      model:['A reintegração depende tanto do acesso à educação e à formação quanto da continuidade das oportunidades após a saída. Aprender e obter certificação ampliam as possibilidades de procurar trabalho formal.',
+        'A falta de documentos e a discriminação no acesso ao emprego podem impedir a utilização da formação recebida. Assim, oferecer vagas em cursos cobre apenas parte do caminho.',
+        'A administração pode articular escolas, assistência social e iniciativas de trabalho para encaminhar a pessoa egressa antes da saída. A confirmação do atendimento ajuda a verificar se o encaminhamento produziu acesso.',
+        'Comentário. O exemplo distingue duas barreiras e relaciona as duas ao resultado. A conclusão identifica agentes e uma ação. Evite afirmar que uma única medida garante a reintegração.'] },
+    { id:'seap-direitos',title:'Segurança prisional e respeito aos direitos humanos',label:'SEAP-PE · Treino autoral · Segurança e direitos',
+      guide:['Em até 30 linhas, explique a relação entre legalidade e segurança prisional, discuta um efeito de registros pouco confiáveis e proponha uma forma de controle.',
+        'Use um exemplo institucional e vincule a solução ao problema.','Conclua retomando como o controle favorece decisões verificáveis.'],
+      model:['A segurança prisional depende da aplicação previsível das regras e da proteção da integridade das pessoas. Quando atos e decisões têm fundamento identificável, fica mais fácil corrigir falhas e prevenir arbitrariedades.',
+        'Registros incompletos dificultam distinguir versões de um incidente e podem atrasar a apuração. A falta de informação também impede identificar ocorrências repetidas que exigem uma resposta institucional.',
+        'Padronizar registros e acompanhar reclamações com prazo, responsável e resposta fundamentada fortalece o controle. Relatórios agregados, sem expor dados pessoais, permitem verificar padrões.',
+        'Comentário. A tese liga segurança e legalidade. O desenvolvimento mostra dois efeitos do mesmo problema. A solução é verificável e preserva dados pessoais.'] },
+  ],
+  'sjp-545': [
+    { id:'sjp-acesso',title:'Como oferecer serviços públicos digitais sem excluir parte da população',label:'Agente Administrativo · Treino autoral · Atendimento',
+      guide:['Uma prefeitura disponibilizou requerimentos pela internet. O volume de atendimentos aumentou, mas parte do público passou a depender de familiares. Defenda uma tese em 15 a 25 linhas.',
+        'Use o cenário para distinguir disponibilidade de acesso efetivo.','Explique como o atendimento assistido pode coexistir com o canal digital.'],
+      model:['A digitalização pode simplificar o acesso aos serviços municipais, desde que preserve alternativas de atendimento para quem não consegue usar o canal sozinho. Oferecer um formulário on-line é diferente de torná-lo utilizável por todos.',
+        'Linguagem técnica e falta de familiaridade com a plataforma podem tornar o pedido dependente de terceiros. Um ponto de atendimento assistido e mensagens claras sobre o andamento ajudam a preservar a autonomia.',
+        'Ao comparar conclusão de pedidos por canal, o município consegue identificar obstáculos e corrigir etapas. O ganho de eficiência passa a ser acompanhado também pela capacidade de incluir.',
+        'Comentário. A tese estabelece uma condição. O segundo parágrafo demonstra a barreira, e o último retoma a tese com um modo de verificação.'] },
+    { id:'sjp-protocolo',title:'A relação entre transparência e gestão de documentos',label:'Agente Administrativo · Treino autoral · Gestão documental',
+      guide:['Em um órgão público, dois setores registram o mesmo pedido com números diferentes. Escreva uma dissertação de 15 a 25 linhas sobre como gestão documental e atendimento podem reduzir o problema.',
+        'Diferencie rastreabilidade interna e informação ao cidadão.','Justifique a medida com uma consequência concreta.'],
+      model:['A transparência depende de registros internos que permitam localizar a demanda e informar seu andamento. Quando os setores duplicam o protocolo, o cidadão pode receber orientações incompatíveis sobre o mesmo pedido.',
+        'Registrar a entrada uma única vez e anotar cada movimentação no processo reduz a perda de contexto. A indicação de responsável e prazo também permite identificar gargalos e orientar o atendimento.',
+        'Informar um número de consulta e preservar dados pessoais permite ao órgão dar visibilidade ao andamento com segurança. A qualidade do registro aparece, assim, na qualidade da resposta ao cidadão.',
+        'Comentário. O texto relaciona o erro de registro com uma consequência, descreve a melhoria interna e explica o que pode ser mostrado ao público.'] },
+    { id:'sjp-qualidade',title:'O papel dos indicadores para melhorar o atendimento municipal',label:'Agente Administrativo · Treino autoral · Qualidade',
+      guide:['Um setor passou a contar atendimentos concluídos. O volume subiu, mas aumentaram os pedidos que precisaram ser refeitos. Escreva de 15 a 25 linhas defendendo critérios para avaliar a qualidade.',
+        'Separe volume, tempo e resolução.','Explique como avaliar se uma mudança trouxe melhora.'],
+      model:['A qualidade do atendimento público não pode ser avaliada apenas pelo volume de solicitações encerradas. Um setor pode produzir mais registros e ainda deixar sem solução uma parcela relevante das demandas.',
+        'Quando o procedimento induz o usuário a apresentar o mesmo pedido mais de uma vez, o total de atendimentos cresce sem representar melhora. A taxa de resolução no primeiro contato e o tempo até a conclusão esclarecem partes diferentes do problema.',
+        'Ao testar orientações mais claras, o setor pode comparar indicadores antes e depois e ouvir os usuários. Assim, a gestão acompanha tanto a capacidade de atender quanto a efetividade da resposta.',
+        'Comentário. A tese é específica, o exemplo explica uma distorção do indicador e a proposta fecha a lógica do argumento.'] },
   ],
   tjsp2607: [
     {id:'tjsp-2025',title:'Envelhecimento da população, trabalho na terceira idade e desafios do cuidado',label:'TJSP · Escrevente 2025 · Tema em síntese', source:tjsp2025.paper + '#page=24'},

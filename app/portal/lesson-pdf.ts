@@ -45,7 +45,7 @@ async function chapter(pdf: jsPDF, lesson: Lesson, layout: Layout, svg: SVGSVGEl
     pdf.setDrawColor('#cdd6ed').line(17, 35, 193, 35)
     if (lesson.source) {
       write(lesson.source[0], 17, 288, 166, 9, false, '#3949bf')
-      pdf.link(17, 283, 155, 7, { url: lesson.source[1] })
+      if (lesson.source[1]) pdf.link(17, 283, 155, 7, { url: lesson.source[1] })
     }
     write(String(pdf.getNumberOfPages()), 189, 288, 10, 9)
   }
@@ -97,6 +97,9 @@ export async function downloadBook(edition: Edition, ids: string[], layout: Layo
   const pdf = new jsPDF({ unit: 'mm', format: 'a4', compress: true })
   pdf.setProperties({ title: edition.title, author: 'Trilha da Prova' })
   const navy = '#122555', blue = '#404ac4'
+  const portalEdition = edition.source.url.startsWith('/editais/')
+  const referenceLink = (url?: string) => !portalEdition ? url
+    : url?.startsWith('/editais/') ? window.location.origin + url : undefined
   let y = 0
   function heading(title: string) {
     pdf.setFillColor(navy).rect(0,0,210,44,'F')
@@ -109,7 +112,8 @@ export async function downloadBook(edition: Edition, ids: string[], layout: Layo
     if (y + lines.length * 5 > 280) {pdf.addPage(); heading('Continuação')}
     pdf.setFont('helvetica','normal').setFontSize(11).setTextColor(url || page ? blue : navy)
     pdf.text(lines,17,y,{lineHeightFactor:1.24})
-    if (url || page) pdf.link(17,y-4,175,lines.length*5,url ? {url} : {pageNumber:page!})
+    const href = referenceLink(url)
+    if (href || page) pdf.link(17,y-4,175,lines.length*5,href ? {url:href} : {pageNumber:page!})
     y += lines.length * 5 + 4
   }
   if (full) {
@@ -136,7 +140,7 @@ export async function downloadBook(edition: Edition, ids: string[], layout: Layo
       flushSync(() => root.render(createElement(MindMap,{id,lesson:lessons[id],svgRef})))
       const [ref] = chapterReferences(edition,id)
       const lesson = lessons[id]
-      await chapter(pdf,ref ? { ...lesson,source:[ref.label,ref.url] } : lesson,layout,svgRef.current!)
+      await chapter(pdf,ref ? { ...lesson,source:[ref.label,referenceLink(ref.url) ?? ''] } : lesson,layout,svgRef.current!)
     } finally { root.unmount() }
   }
   if (full) {
@@ -147,7 +151,7 @@ export async function downloadBook(edition: Edition, ids: string[], layout: Layo
     }
     pdf.addPage()
     heading('Provas e referências')
-    line('Clique no material desejado. As provas de outros órgãos servem para treino.')
+    line(portalEdition ? 'Os editais e documentos do acervo podem ser lidos no portal.' : 'Clique no material desejado. As provas de outros órgãos servem para treino.')
     for (const id of ids) {
       for (const ref of chapterReferences(edition,id).slice(1)) line(ref.label,ref.url)
       const source = lessons[id].source

@@ -2,6 +2,7 @@ import { jsPDF } from 'jspdf'
 import { chapterPractice } from '../../lib/study-map'
 import { chapterReferences, type Edition } from '../../lib/study-library'
 import { lessons } from '../../lib/visual-lessons'
+import type { Question } from '../../lib/study'
 
 const ink = '#17244a'
 const tones = ['#244d9b','#a33229','#16675e','#71500a','#65358c','#225a86']
@@ -71,18 +72,24 @@ export function makeStudySheets(edition:Edition, ids:string[]) {
       pdf.setFont('helvetica','normal').setFontSize(size).setTextColor(ink).text(lines,16,y+4,{lineHeightFactor:1.15})
       y += height(lines)+6
     }
-    pdf.setFontSize(8).setTextColor('#244d9b').textWithLink(pdfText(ref.label).slice(0,105),14,288,{url:ref.url})
+    const label = pdfText(ref.label).slice(0,105)
+    pdf.setFontSize(8).setTextColor('#244d9b')
+    if (ref.url.startsWith('/editais/')) pdf.text(label,14,288)
+    else pdf.textWithLink(label,14,288,{url:ref.url})
   })
   return pdf
 }
 
 export function makePracticePaper(edition:Edition,ids:string[]) {
+  return makeQuestionPaper(edition.title,chapterPractice(ids))
+}
+
+export function makeQuestionPaper(title:string, questions:Question[], sections?:[string,number][]) {
   const pdf = new jsPDF({unit:'mm',format:'a4',compress:true})
-  const questions = chapterPractice(ids)
   let y = 0
-  function heading(title:string) {
-    pdf.setFont('helvetica','bold').setFontSize(21).setTextColor(ink).text(title,15,20)
-    pdf.setFontSize(11).setFont('helvetica','normal').text(pdfText(edition.title),15,28)
+  function heading(label:string) {
+    pdf.setFont('helvetica','bold').setFontSize(21).setTextColor(ink).text(label,15,20)
+    pdf.setFontSize(11).setFont('helvetica','normal').text(pdfText(title),15,28,{maxWidth:180})
     y=40
   }
   function block(lines:string[],size=11,bold=false) {
@@ -90,12 +97,20 @@ export function makePracticePaper(edition:Edition,ids:string[]) {
     pdf.setTextColor(ink).setFont('helvetica',bold?'bold':'normal').setFontSize(size).text(lines,15,y,{lineHeightFactor:1.25})
     y += lines.length*5+3
   }
-  heading('Apostila · Versão prova')
+  heading(sections ? 'Simulado objetivo' : 'Apostila · Versão prova')
   block(wrap(pdf,'Questões autorais. Marque uma alternativa por questão. Consulte o gabarito comentado no final.',180,11))
+  let start = 0
+  const labels = new Map(sections?.map(([label,count]) => {
+    const entry = [start,label] as const
+    start += count
+    return entry
+  }))
   questions.forEach((question,index) => {
     const prompt=wrap(pdf,`${index+1}. ${question.prompt}`,180,11,true)
     const options=question.options.map((option,i)=>wrap(pdf,`${letters[i]}) ${option}`,174,11))
-    if(y+prompt.length*5+3+options.reduce((sum,lines)=>sum+lines.length*5+3,0)>282) {pdf.addPage();heading('Versão prova')}
+    const label = labels.get(index)
+    if(y+prompt.length*5+3+options.reduce((sum,lines)=>sum+lines.length*5+3,0)+(label?13:0)>282) {pdf.addPage();heading('Versão prova')}
+    if (label) block(wrap(pdf,label,180,12,true),12,true)
     block(prompt,11,true)
     options.forEach(lines=>block(lines))
     y+=3

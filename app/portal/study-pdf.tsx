@@ -18,7 +18,9 @@ export function StudyPdf({ title, source, children }: { title: string; source: s
         <form method="dialog"><button className="study-secondary">Fechar PDF</button></form>
       </div>
       {open && <iframe className={styles.pdfDocument} src={source} title={title} referrerPolicy="no-referrer" />}
-      <p className="study-note"><a href={source} target="_blank" rel="noreferrer">Abrir PDF em outra aba</a></p>
+      <p className="study-note">{source.startsWith('/editais/')
+        ? <a href={source.split('#')[0]} download>Baixar PDF</a>
+        : <a href={source} target="_blank" rel="noreferrer">Abrir PDF em outra aba</a>}</p>
     </dialog>
   </>
 }

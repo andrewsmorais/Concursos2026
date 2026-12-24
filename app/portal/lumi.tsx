@@ -5,6 +5,7 @@ import { dayBlocks, studyDate, studyWeek, cycleSubjects, type StudyPlan, type To
 import { topicLabels } from '../../lib/study'
 import type { Contest } from '../../lib/exam-catalog'
 import { Lumi } from './study-today'
+import { StudyPdf } from './study-pdf'
 import css from './lumi.module.css'
 
 type Message={question:string; reply:Reply; ai?:boolean}
@@ -62,7 +63,9 @@ export default function Helper({contest,plan,groups,stats,enabled,navigate}:{
           {question && <p className={css.user}>{question}</p>}
           <p>{ai && <small>Resposta da NVIDIA · Confira com a referência de estudo</small>}{reply.text}</p>
           {reply.go && <button className="study-secondary" onClick={()=>{dialog.current?.close();navigate(reply.go!,reply.button)}}>{reply.button} <ArrowRight size={14}/></button>}
-          {reply.source && <a target="_blank" rel="noopener noreferrer" href={reply.source}>Fonte oficial ↗</a>}
+          {reply.source && (reply.source.startsWith('/editais/')
+            ? <StudyPdf title="Edital do concurso" source={reply.source}>Ler edital</StudyPdf>
+            : <a target="_blank" rel="noopener noreferrer" href={reply.source}>Fonte oficial ↗</a>)}
         </div>)}
         {enabled && last?.reply.ask && !busy && <>
           <small>Somente esta pergunta será enviada à NVIDIA. Evite dados pessoais e informações sigilosas.</small>

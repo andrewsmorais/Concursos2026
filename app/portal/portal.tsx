@@ -12,7 +12,7 @@ import Helper from './lumi'
 import { validPhoto } from './photo-picker'
 import StudyToday from './study-today'
 import { performanceBySubject, type Memory } from '../../lib/reviews'
-import { attemptLabel, attemptItems, draw, formatNumber, matchesAnswer, revisionCriteria, topicLabels, topics, tracks, writingGuide, writingThemes, type Question } from '../../lib/study'
+import { attemptLabel, attemptItems, draw, formatNumber, localContestExam, localExamForQuestion, localExamResult, matchesAnswer, revisionCriteria, topicLabels, topics, tracks, writingGuide, writingThemes, type Question } from '../../lib/study'
 import { chapterQuestions } from '../../lib/chapter-quiz'
 import { chapterPractice, relatedChapters } from '../../lib/study-map'
 import { pmesObjective } from '../../lib/pmes-simulation'
@@ -27,6 +27,7 @@ import EssayComparison from './essay-comparison'
 import { lessons } from '../../lib/visual-lessons'
 import { pastQuestions } from '../../lib/exam-history'
 import { StudyPdf } from './study-pdf'
+import { internalContestNotice, seresWritingFile } from '../../lib/contest-documents'
 import type { PerformanceTopic, Topic, Track } from '../../lib/study'
 import { contests, essayGuide, examFormats } from '../../lib/exam-catalog'
 import type { Contest } from '../../lib/exam-catalog'
@@ -53,7 +54,7 @@ import type { ProfileChoice } from './study-setup'
 import Sisu from './sisu'
 import WritingTopicPicker from './writing-topic-picker'
 import type { WritingChoice } from './writing-topic-picker'
-import { vunespWriting, writingTopics } from '../../lib/writing-topics'
+import { contestWritingRubric, writingTopics } from '../../lib/writing-topics'
 import { portalLanguages, portalText } from './portal-language'
 import type { PortalLanguage } from './portal-language'
 import { signOut } from '../entrar/actions'
@@ -255,6 +256,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
   const { track } = study
   const contest = track === 'concursos' ? contests.find(item => item.id === study.contestId) : undefined
   const examFormat = contest && examFormats[contest.id]
+  const contestExam = localContestExam(contest?.id)
   const historicalContest = contestBooklets.find(item => item.contestId === contest?.id)
   const scope = preparationScope(track ?? 'enem', contest?.id)
   const editions = availableBooks(studyDate(), contest, preview)
@@ -443,6 +445,8 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
   const activeContestBooklet = contestBookletForId(active?.ids?.[0])
   const activeBooklet = isEnemBooklet || activeContestBooklet ? questions[0]?.exam : undefined
   const isTjspSimulation = active?.ids?.[0]?.startsWith('tjsp2607-v1-') ?? false
+  const localExam = localExamForQuestion(active?.ids?.[0])
+  const localResult = active?.finished && localExam ? localExamResult(localExam,active.answers) : undefined
   const answered = questions.filter(item => isAnswered(active?.answers[item.id])).length
   const completed = active ? questions.filter(item => completeAnswer(active.mode, active.answers[item.id])).length : 0
   const correct = questions.filter(item => matchesAnswer(active?.answers[item.id]?.result ?? '', item.result)).length
@@ -451,7 +455,8 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
     track: track ?? 'enem', contestId: contest?.id ?? '', year: '', topicId: writingTopics(track ?? 'enem',contest?.id ?? '',[])[0].id,
   })
   const writingScope = preparationScope(writingChoice.track, writingChoice.contestId || undefined)
-  const writingRubric = writingChoice.track === 'concursos' ? vunespWriting(writingChoice.contestId) : undefined
+  const writingRubric = writingChoice.track === 'concursos' ? contestWritingRubric(writingChoice.contestId) : undefined
+  const writingNotice = internalContestNotice(writingChoice.contestId)
   const essayTopics = writingTopics(writingChoice.track, writingChoice.contestId, study.customEssayThemes[writingScope] ?? [])
   const selectedTopic = essayTopics.find(item => item.id === writingChoice.topicId)
   const theme = selectedTopic?.title ?? ''
@@ -532,7 +537,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
   }
 
   function assessContestEssay(version: EssayVersion) {
-    return <ContestAssessmentForm key={version.id} assessment={version.contestAssessment} onSave={contestAssessment => {
+    return <ContestAssessmentForm key={version.id} scale={writingRubric?.scale} assessment={version.contestAssessment} onSave={contestAssessment => {
       setStudy(previous => ({ ...previous, essays: previous.essays.map(item =>
         item.id === version.id ? { ...item, contestAssessment } : item) }))
     }}/>
@@ -838,7 +843,9 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                 <h3>{contest?.organization || 'Concursos'} · Programa e acervo</h3>
                 <p>{planSyllabus?.role || 'Escolha um concurso para consultar seu programa.'} {contest && 'Veja os assuntos na apostila e confira se a prova anterior é do mesmo cargo.'}</p>
                 <div className={styles.actions}>
-                  {focus && <a href={focus.source.url} target="_blank" rel="noreferrer">{focus.source.label}</a>}
+                  {focus && (contestExam
+                    ? <StudyPdf title={focus.title} source={focus.source.url}>Ler edital</StudyPdf>
+                    : <a href={focus.source.url} target="_blank" rel="noreferrer">{focus.source.label}</a>)}
                   <button className="study-secondary" onClick={() => navigate('materiais')}>Revisar pela apostila</button>
                   <button className="study-secondary" onClick={() => navigate('provas')}>Pesquisar provas</button>
                 </div>
@@ -847,7 +854,20 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                 <h3>Formato da prova no edital</h3>
                 <p>{examFormat.objective}</p>
                 <p>{examFormat.writing}</p>
-                <a href={examFormat.source} target="_blank" rel="noreferrer">Conferir na banca</a>
+                {contestExam ? <button className="study-secondary" onClick={() => navigate('materiais')}>Ver mapa do edital na apostila</button>
+                  : <a href={examFormat.source} target="_blank" rel="noreferrer">Conferir na banca</a>}
+              </div>}
+              {contestExam && <div className={styles.sourceBox}>
+                <h3>{contestExam.title} · Simulado objetivo</h3>
+                <p>{contestExam.questions.length} questões autorais de cinco alternativas. O resultado mostra os acertos por bloco e as resoluções comentadas.</p>
+                <div className={styles.actions}>
+                  <button onClick={() => start(contestExam.questions.map(item => item.id))}>Iniciar simulado {contest?.organization}</button>
+                  <button className="study-secondary" onClick={async () => {
+                    const { makeQuestionPaper } = await import('./study-sheet-pdf')
+                    makeQuestionPaper(contestExam.title,contestExam.questions,contestExam.sections).save(`simulado-${contest?.id}.pdf`)
+                  }}>Baixar simulado em PDF</button>
+                  <button className="study-secondary" onClick={() => navigate('redacao')}>Treinar redação</button>
+                </div>
               </div>}
               {contest?.id === 'pmes2603' && <div className={styles.sourceBox}>
                 <h3>PM-SP · Simulado objetivo</h3>
@@ -984,6 +1004,14 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                   <p>Os acertos são deste treino. A correção oficial da redação também depende da classificação na objetiva e das regras do edital.</p>
                 </div>
               })()}
+              {localResult && localExam && <div className={styles.sourceBox}>
+                <h3>Resultado por bloco</h3>
+                <ul>{localResult.sections.map(({label,correct,total}) => <li key={label}>{label} · {correct} de {total} acertos</li>)}</ul>
+                <p><strong>{localResult.score} de {localExam.questions.length * localExam.points} pontos.</strong> {localResult.meetsMinimum
+                  ? 'Atingiu os mínimos da objetiva neste treino.' : 'Ficou abaixo dos mínimos da objetiva neste treino.'}
+                  {localExam.noZero && ' A referência exige pelo menos 60 pontos e acertos em todas as disciplinas.'}</p>
+                <button className="study-secondary" onClick={() => navigate('redacao')}>Treinar redação</button>
+              </div>}
               {activeBooklet && <div className={styles.sourceBox}>
                 <h3>{isEnemBooklet ? 'Acertos por área' : 'Acertos por disciplina'}</h3>
                 <ul>{[...new Set(questions.map(item => item.subject))].map(subject => {
@@ -1101,9 +1129,10 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
               <div className={styles.actions}>
                 {selectedTopic?.source && (selectedTopic.source.includes('www.vunesp.com.br')
                   ? <a href={selectedTopic.source} target="_blank" rel="noreferrer">Acervo da Vunesp · 2025</a>
-                  : <StudyPdf title={selectedTopic.label} source={selectedTopic.source}>Ler proposta original</StudyPdf>)}
+                  : <StudyPdf title={selectedTopic.label} source={selectedTopic.source}>{selectedTopic.source === seresWritingFile ? 'Ler padrão oficial de resposta' : 'Ler proposta original'}</StudyPdf>)}
                 {writingChoice.track === 'enem' ? <a href={enemNotice.url} target="_blank" rel="noreferrer">{enemNotice.label}</a>
-                  : writingChoice.contestId && <a href={contests.find(c => c.id === writingChoice.contestId)?.official} target="_blank" rel="noreferrer">Conferir edital da banca</a>}
+                  : writingNotice ? <StudyPdf title="Edital da prova discursiva" source={writingNotice}>Ler edital</StudyPdf>
+                    : writingChoice.contestId && <a href={contests.find(c => c.id === writingChoice.contestId)?.official} target="_blank" rel="noreferrer">Conferir edital da banca</a>}
               </div>
               {writingChoice.track === 'concursos' && !selectedTopic?.source && !selectedTopic?.id.startsWith('custom:') &&
                 <p>Exercício autoral. Confira no edital se há prova discursiva e qual o gênero exigido.</p>}
@@ -1137,6 +1166,10 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
               {!checkedText && <button type="button" className="study-secondary" onClick={() => setCheckedText(draft)}>Revisar português</button>}
               {checkedText && <WritingReview key={checkedText} text={checkedText} />}
               {savedVersions[0] && selfReview(savedVersions[0])}
+              {selectedTopic?.model && <details className={styles.exitNotice}>
+                <summary>Ver resposta comentada</summary>
+                {selectedTopic.model.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
+              </details>}
               {writingChoice.track === 'enem' && savedVersions[0] && assessEnemEssay(savedVersions[0])}
               {writingRubric && savedVersions[0] && assessContestEssay(savedVersions[0])}
               {savedVersions[0] && <button type="button" className="study-secondary"
@@ -1161,7 +1194,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
             {savedVersions.length > 0 && <>
               <h3>Minhas versões deste tema</h3>
               {writingChoice.track === 'enem' && <EnemAssessmentHistory versions={savedVersions} />}
-              {writingRubric && <ContestAssessmentHistory versions={savedVersions} />}
+              {writingRubric && <ContestAssessmentHistory versions={savedVersions} scale={writingRubric.scale} />}
               {savedVersions.length>=2 && <EssayComparison key={draftKey} versions={savedVersions}/>}
               <div className={styles.review}>{savedVersions.map(version => <details key={version.id}>
                 <summary>Versão de {formatStudyDate(version.id)}{version.feedback && ' · Com correção'}</summary>

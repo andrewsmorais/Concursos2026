@@ -28,6 +28,7 @@ export default function StudyMaterials({ active, onFocus, edition, editions, pla
   onQuiz?: (ids: string[]) => void
 }) {
   const {contest,scope} = edition
+  const portalEdition = edition.source.url.startsWith('/editais/')
   const isContestTrack = scope !== 'enem'
   const isIffar = contest?.id === 'iffar-406'
   const [role,setRole] = useState(syllabus?.role ?? (edition.topics ? edition.subtitle.split(' · Prova')[0] : ''))
@@ -150,7 +151,7 @@ export default function StudyMaterials({ active, onFocus, edition, editions, pla
       <progress value={done} max={chapters.length} aria-label="Progresso na apostila"/>
       <details className={css.configure}>
         <summary>{isContestTrack ? 'Mapa do edital' : 'Mapa de estudo do Enem'}</summary>
-        <p><a href={edition.source.url} target="_blank" rel="noreferrer">{edition.source.label}</a></p>
+        <p><DocumentLink title={edition.title} file={edition.source}/></p>
         {officialAreas.length > 0 && <p>{programRows.length} tópicos vinculados a capítulos de estudo.</p>}
         {officialAreas.length > 0 ? officialAreas.map(area => {
           const rows = programRows.filter(([subject]) => subject === area)
@@ -205,7 +206,10 @@ export default function StudyMaterials({ active, onFocus, edition, editions, pla
           ? 'A apostila traz revisão dos blocos do Anexo VIII. Use os links dos capítulos para ler na íntegra os artigos e as normas que o edital enumera.'
           : contest?.id === 'pmes2603'
           ? 'A apostila organiza o Anexo B em capítulos de revisão, com roteiro de redação e links das normas. Confira na fonte o conteúdo de cada disciplina e as retificações.'
-          : 'Seleção de apoio para revisão. A cobertura do programa é parcial.'} <a href={edition.source.url} target="_blank" rel="noreferrer">{edition.source.label}</a></p>
+          : portalEdition
+          ? 'Os capítulos acompanham o conteúdo programático do cargo. Consulte o edital nesta tela para conferir a redação oficial.'
+          : 'Seleção de apoio para revisão. A cobertura do programa é parcial.'}</p>
+        <DocumentLink title={edition.title} file={edition.source}/>
         {!isContestTrack && <p><a target="_blank" rel="noreferrer" href={enemNotice.url}>{enemNotice.label}</a> · Edital de 2027 ainda não confirmado neste acervo.</p>}
         {edition.topics && !edition.programRows && !syllabus?.topics && <ul>{studySubjects(edition.topics).map(line => <li key={line}>{line}</li>)}</ul>}
         {coverage.length > 0 && !coverage.some(row => row.matches.length) && <p role="status">Ainda não há capítulos associados aos assuntos que você informou. Os capítulos visíveis são uma revisão geral da edição.</p>}
@@ -283,7 +287,9 @@ export default function StudyMaterials({ active, onFocus, edition, editions, pla
       <>
         <div className={css.references} data-desk-tools>
           <strong>{!isContestTrack ? 'Como já caiu' : references.length ? 'Base do capítulo' : 'Treino complementar · Confira a relação com o cargo'}</strong>
-          {references.map(ref => <DocumentLink key={ref.url} title={lesson.title} file={ref}/>)}
+          {references.map(ref => portalEdition && ref.external
+            ? <span key={ref.url}>{ref.label}</span>
+            : <DocumentLink key={ref.url} title={lesson.title} file={ref}/>)}
         </div>
         <p className={css.hint}>Selecione um trecho para grifar ou anotar.{nvidia && ' A Lumi também pode explicar a página.'}</p>
         <Annotations key={id+view} edition={edition} chapter={id} view={view} notes={notes} nvidia={nvidia}
@@ -307,7 +313,8 @@ export default function StudyMaterials({ active, onFocus, edition, editions, pla
           </div>
         </Annotations>
         <div className={book.noPrint}>
-          {lesson.source && <p><a target="_blank" rel="noreferrer" href={lesson.source[1]}>{lesson.source[0]}</a></p>}
+          {lesson.source && <p>{portalEdition ? lesson.source[0]
+            : <a target="_blank" rel="noreferrer" href={lesson.source[1]}>{lesson.source[0]}</a>}</p>}
           <div className={styles.actions}>
             <button aria-pressed={Boolean(reads[id])} onClick={() => onRead(id)}>{reads[id] ? 'Estudado · Desmarcar' : 'Marcar como estudado'}</button>
             {onQuiz && <button className="study-secondary" onClick={() => onQuiz(chapterPractice([id]).map(item=>item.id))}>{ongoing ? 'Retomar simulado' : 'Resolver exercício do capítulo'}</button>}

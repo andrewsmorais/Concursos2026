@@ -1,6 +1,8 @@
 import { chapterQuestions } from './chapter-quiz'
 import { pmesArchivedQuestions, pmesObjective } from './pmes-simulation'
 import { tjspObjective } from './tjsp-simulation'
+import { seapObjective, seapPrefix } from './seap-simulation'
+import { sjpObjective, sjpPrefix } from './sjp-simulation'
 import { additional, enemAreas, professional, pastQuestions, sciences, type ExamReference, type ExamSubject } from './exam-history'
 import { fullEnemQuestions } from './enem-booklets'
 import { contestBookletForId, contestBookletQuestions } from './contest-booklets'
@@ -13,6 +15,34 @@ export type Topic = 'percentual' | 'proporcao' | Discipline | 'misto'
 export type Question = {
   chapter?: string; number?: number; subject: ExamSubject; exam?: ExamReference; id: string; prompt: string; result: string | number
   options: (string | number)[]; explanation: string; tip: string
+}
+export const localContestExams = {
+  'seap-pe-26': {
+    title:'Policial Penal PE', prefix:seapPrefix, questions:seapObjective, points:1, minimum:30, noZero:false,
+    sections:[['Conhecimentos gerais',20],['Conhecimentos específicos',40]] as [string,number][],
+  },
+  'sjp-545': {
+    title:'São José dos Pinhais · Agente Administrativo', prefix:sjpPrefix, questions:sjpObjective, points:2, minimum:60, noZero:true,
+    sections:[['Português',10],['Matemática/Raciocínio Lógico',10],['Informática',5],['Legislação',10],['Conhecimentos específicos',15]] as [string,number][],
+  },
+}
+
+export const localContestExam = (id?: string) => id && Object.hasOwn(localContestExams,id)
+  ? localContestExams[id as keyof typeof localContestExams] : undefined
+
+export const localExamForQuestion = (id?: string) => id
+  ? Object.values(localContestExams).find(exam => id.startsWith(exam.prefix)) : undefined
+
+export function localExamResult(exam: NonNullable<ReturnType<typeof localExamForQuestion>>, answers: Record<string,{result:string}>) {
+  let from = 0
+  const sections = exam.sections.map(([label,total]) => {
+    const questions = exam.questions.slice(from, from + total)
+    from += total
+    const correct = questions.filter(question => matchesAnswer(answers[question.id]?.result ?? '',question.result)).length
+    return { label, total, correct }
+  })
+  const score = sections.reduce((sum,section) => sum + section.correct * exam.points,0)
+  return { sections, score, meetsMinimum:score >= exam.minimum && (!exam.noZero || sections.every(section => section.correct > 0)) }
 }
 export const topics: Record<Topic, string> = {
   misto: 'Matérias misturadas', ...disciplines,
@@ -96,6 +126,10 @@ export function attemptItems(attempt: { track: Track; topic: Topic; count: numbe
   if (attempt.ids.some(id => id.startsWith('book-'))) pool.push(...chapterQuestions)
   if (attempt.track === 'concursos' && attempt.ids.some(id => id.startsWith('pmes2603-'))) pool.push(...pmesObjective,...pmesArchivedQuestions)
   if (attempt.track === 'concursos' && attempt.ids.some(id => id.startsWith('tjsp2607-v1-'))) pool.push(...tjspObjective)
+  if (attempt.track === 'concursos') {
+    const localExams = new Set(attempt.ids.map(localExamForQuestion))
+    for (const exam of localExams) if (exam) pool.push(...exam.questions)
+  }
   if (attempt.track === 'concursos' && attempt.ids.some(id => id.startsWith('vunesp-caderno-'))) pool.push(...contestBookletQuestions)
   if (attempt.track === 'enem' && attempt.ids.some(id => id.startsWith('inep-'))) pool.push(...pastQuestions)
   if (attempt.track === 'enem' && attempt.ids.some(id => id.startsWith('inep-caderno-'))) pool.push(...fullEnemQuestions)
@@ -158,5 +192,7 @@ export function attemptLabel(attempt: { topic:Topic; ids?:string[] }) {
   if (first?.startsWith('book-')) return 'Treino da apostila'
   if (first?.startsWith('pmes2603-')) return 'PM-SP · Simulado objetivo'
   if (first?.startsWith('tjsp2607-v1-')) return 'TJSP · Simulado de Escrevente'
+  const localExam = localExamForQuestion(first)
+  if (localExam) return localExam.title + ' · Simulado objetivo'
   return topics[attempt.topic]
 }
