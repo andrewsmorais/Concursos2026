@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
-import { Highlighter, MessageCircle, NotebookPen, Sparkles, X } from 'lucide-react'
-import { captureSelection, extract, pageText, type Anchor, type Fragment, type PageView } from '../../lib/annotations'
+import { Highlighter, MessageCircle, NotebookPen, X } from 'lucide-react'
+import { captureSelection, explainFromBook, extract, pageText, type Anchor, type Fragment, type PageView } from '../../lib/annotations'
 import { lessons } from '../../lib/visual-lessons'
 import type { Edition } from '../../lib/study-library'
 import type { StudyNote } from './notes'
@@ -39,6 +39,7 @@ export default function Annotations({ edition, chapter, view, notes, nvidia, sav
   const [opened,setOpened] = useState(false)
   const [preview,setPreview] = useState<StudyNote>()
   const [response,setResponse] = useState('')
+  const [question,setQuestion] = useState('')
   const lesson = lessons[chapter]
   const related = notes.filter(n => n.anchor?.scope === edition.scope && n.anchor.chapter === chapter)
   const quote = extract(lesson, pieces) || pageText(lesson, view)
@@ -48,7 +49,7 @@ export default function Annotations({ edition, chapter, view, notes, nvidia, sav
     setOpened(true)
   }
   function close() {
-    setOpened(false); setPreview(undefined); setPieces([]); setResponse('')
+    setOpened(false); setPreview(undefined); setPieces([]); setResponse(''); setQuestion('')
     window.getSelection()?.removeAllRanges()
   }
   useEffect(() => {
@@ -59,7 +60,7 @@ export default function Annotations({ edition, chapter, view, notes, nvidia, sav
       if (!root.current.contains(range.commonAncestorContainer)) return
       const selected = captureSelection(root.current,range)
       if (extract(lesson,selected)) {
-        setPieces(selected); setResponse(''); setPreview(undefined); setOpened(true)
+        setPieces(selected); setResponse(''); setQuestion(''); setPreview(undefined); setOpened(true)
       }
     }
     document.addEventListener('selectionchange',capture)
@@ -82,10 +83,12 @@ export default function Annotations({ edition, chapter, view, notes, nvidia, sav
         <summary>Minhas anotações neste capítulo · {related.length}</summary>
         {related.map(n => <button className="study-secondary" key={n.id} onClick={() => show(n)}>{n.title} · {n.anchor?.quote.slice(0,40)}…</button>)}
       </details>}
-      <button className={css.lumi} aria-expanded={opened} aria-label="Anotar e grifar" onClick={() => opened ? close() : show()}>
-        {opened ? <X size={19}/> : <Sparkles size={19}/>} Anotar
+      <button className={css.lumi} aria-expanded={opened} aria-label="Corujinha, anotações e grifos" onClick={() => opened ? close() : show()}>
+        {opened ? <X size={19}/> : <img src="/logo-trilha-da-prova.png" width={23} height={23} alt=""/>} Corujinha
       </button>
-      {opened && <aside className={css.popover} aria-label="Lumi e anotações" onKeyDown={e => { if (e.key === 'Escape') close() }}>
+      {opened && <aside className={css.popover} aria-label="Corujinha e anotações" onKeyDown={e => {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close() }
+      }}>
         <div className={css.heading}><strong>{preview ? 'Minha anotação' : pieces.length ? 'Trecho selecionado' : 'Página atual'} · {lesson.title}</strong>
           <button aria-label="Fechar anotações" className="study-secondary" onClick={close}><X size={17}/></button>
         </div>
@@ -101,13 +104,24 @@ export default function Annotations({ edition, chapter, view, notes, nvidia, sav
             {pieces.length > 0 && <button className="study-secondary" onClick={() => {setPieces([]);setResponse('');window.getSelection()?.removeAllRanges()}}>Usar página inteira</button>}
           </div>
         </>}
-        {nvidia && <>
-          <h3><MessageCircle size={16}/> Perguntar à Lumi</h3>
-          <Feedback key={JSON.stringify([data,preview?.id])} label="NVIDIA" actionLabel={data.fragments.length ? 'Explicar trecho' : 'Explicar página'}
+        <h3><MessageCircle size={16}/> Perguntar à Corujinha</h3>
+        <label>Qual é a sua dúvida?
+          <textarea value={question} onChange={event => {setQuestion(event.target.value); setResponse('')}}
+            rows={2} maxLength={300} placeholder="Ou peça uma explicação do conteúdo selecionado."/>
+        </label>
+        {nvidia ? <Feedback key={JSON.stringify([data,preview?.id,question])} label="Corujinha"
+          actionLabel={question.trim() ? 'Responder minha dúvida' : data.fragments.length ? 'Explicar trecho' : 'Explicar página'}
           payload={{ kind:'lesson', lesson: chapter, track: edition.scope === 'enem' ? 'enem' : 'concursos', answer:data.quote,
-            page:data.fragments.length ? undefined : data.view, fragments:data.fragments }}
-          notice="A NVIDIA receberá o conteúdo da apostila. Suas anotações ficam de fora." onFeedback={setResponse}/>
-        </>}
+            page:data.fragments.length ? undefined : data.view === 'sheet' ? 'text' : data.view, fragments:data.fragments, question:question.trim() }}
+          notice="O trecho da apostila e a pergunta serão usados para responder. Suas anotações ficam de fora." onFeedback={setResponse}/>
+          : <>
+            <button type="button" onClick={() => setResponse(explainFromBook(lesson, data.fragments, question))}>
+              {question.trim() ? 'Consultar a apostila' : data.fragments.length ? 'Explicar trecho' : 'Explicar página'}
+            </button>
+            {response && <div className={css.quote} aria-live="polite">
+              <strong>Da sua apostila</strong><p>{response}</p>
+            </div>}
+          </>}
         {response && <button onClick={() => {
           if (preview) { save({...preview,explanation:response,updated:Date.now()},true); close() }
           else add(true)

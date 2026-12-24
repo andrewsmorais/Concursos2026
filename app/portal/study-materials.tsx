@@ -19,7 +19,7 @@ import book from './mind-map.module.css'
 import css from './book.module.css'
 
 export type Place = { scope: string; chapter: string; view: PageView; part?: string }
-export default function StudyMaterials({ active, onFocus, edition, editions, place, turn, nvidia, syllabus, onSave, onPractice, onQuiz, reads, onRead, ongoing, selection, onSelection, notes, saveNote, paperTools }: {
+export default function StudyMaterials({ active, onFocus, edition, editions, place, turn, nvidia, syllabus, onSave, onPractice, onQuiz, reads, onRead, ongoing, selection, onSelection, notes, saveNote, paperTools, openOnMount, onClose, onSelectBook }: {
   active: string; onFocus?: () => void
   edition: Edition; editions: Edition[]; place?: Place; turn: (value: Place) => void
   selection?: string[]; onSelection: (ids: string[]) => void
@@ -28,6 +28,7 @@ export default function StudyMaterials({ active, onFocus, edition, editions, pla
   notes: StudyNote[]; saveNote: (note: StudyNote, open: boolean) => void
   onQuiz?: (ids: string[]) => void
   paperTools: ReactNode
+  openOnMount: boolean; onClose: () => void; onSelectBook: (scope: string) => void
 }) {
   const {contest,scope} = edition
   const portalEdition = edition.source.url.startsWith('/editais/')
@@ -39,7 +40,7 @@ export default function StudyMaterials({ active, onFocus, edition, editions, pla
   const [subject,setSubject] = useState('')
   const [ipaCode,setIpaCode] = useState(0)
   const ipaSpecialty = ipaSpecialties.find(item => item.code === ipaCode)
-  const [reader, setReader] = useState<'closed' | 'full' | 'compact'>('full')
+  const [reader, setReader] = useState<'closed' | 'full' | 'compact'>(openOnMount ? 'full' : 'closed')
   const [layout,setLayout] = useState<'book'|'a4'|'cards'|'caderno'>('book')
   const dialog = useRef<HTMLDialogElement>(null)
   const openButton = useRef<HTMLButtonElement>(null)
@@ -60,6 +61,7 @@ export default function StudyMaterials({ active, onFocus, edition, editions, pla
   const visible = filter ? order.filter(key => lessons[key].subject === filter) : order
   const id = place?.scope === scope && visible.includes(place.chapter) ? place.chapter : visible[0]
   const references = chapterReferences(edition,id)
+  const annotatedChapters = new Set(notes.flatMap(note => note.anchor?.scope === scope ? [note.anchor.chapter] : []))
   const lesson = lessons[id]
   const worked = isContestTrack ? workedExamples[id] : undefined
   const extraExercise = objectiveExams(contest?.id)?.[1]?.questions.find(question => question.chapter === id)
@@ -73,14 +75,14 @@ export default function StudyMaterials({ active, onFocus, edition, editions, pla
     : enemMap(ids)
 
   function change(chapter: string, nextView: 'text' | 'map' = view) {
-    setReader(current => current === 'closed' ? 'full' : current)
     turn({scope,chapter,view:nextView})
     setMessage('')
     if (dialog.current) dialog.current.scrollTop = 0
   }
   function openChapter(chapter: string) {
     setSubject('')
-    change(chapter,'text')
+    change(chapter)
+    setReader('full')
   }
   function updateSelection(next: string[]) {
     if (!next.length) return
@@ -108,15 +110,11 @@ export default function StudyMaterials({ active, onFocus, edition, editions, pla
             <option value="caderno">Caderno · 4 folhas A4</option>
           </select>
           <button disabled={busy} onClick={download}><Download size={16}/>{busy ? 'Gerando…' : 'Baixar PDF'}</button>
-          <button ref={openButton} onClick={() => setReader('full')}><BookOpen size={16}/>Abrir caderno</button>
         </div>
       </div>
       <div className={css.catalog}>
         <label>Escolher apostila
-          <select value={scope} onChange={e => {
-            const next = editions.find(item => item.scope === e.target.value)!
-            turn({scope:next.scope,chapter:'',view})
-          }}>
+          <select value={scope} onChange={e => onSelectBook(e.target.value)}>
             {editions.map(entry => <option key={entry.scope} value={entry.scope}>{entry.title}</option>)}
           </select>
         </label>
@@ -133,10 +131,18 @@ export default function StudyMaterials({ active, onFocus, edition, editions, pla
         <label>Capítulo
           <select id="chapter" value={id} onChange={e => change(e.target.value)}>
             {visible.map(key => <option key={key} value={key}>
-              {reads[key] ? '✓ ' : ''}{lessons[key].subject} · {lessons[key].title}
+              {reads[key] ? '✓ ' : ''}{lessons[key].subject} · {lessons[key].title}{annotatedChapters.has(key) ? ' · Anotações salvas' : ''}
             </option>)}
           </select>
         </label>
+      </div>
+      <div className={css.readerTools}>
+        <label className={css.paperTheme}>Formato de estudo
+          <select value={view} onChange={event => change(id,event.target.value === 'map' ? 'map' : 'text')}>
+            <option value="text">Modo leitura</option><option value="map">Mapa visual</option>
+          </select>
+        </label>
+        <button ref={openButton} onClick={() => { change(id); setReader('full') }}><BookOpen size={16}/>Abrir apostila</button>
       </div>
       {active !== scope && <div className={css.references}>
         <strong>Consulta de outra apostila</strong>
@@ -261,7 +267,7 @@ export default function StudyMaterials({ active, onFocus, edition, editions, pla
     </div>
     {reader === 'closed' && message && <p role="status">{message}</p>}
     <dialog ref={dialog} className={css.reader} data-book-reader data-size={reader} aria-labelledby={readerTitle}
-      onClose={() => { setReader('closed'); openButton.current?.focus() }}>
+      onClose={() => { setReader('closed'); onClose(); openButton.current?.focus() }}>
       <header className={css.readerHeader}>
         <div className={css.readerTop}>
           <div><small>{edition.title} · {lesson.subject}</small><h2 id={readerTitle}>{lesson.title}</h2></div>

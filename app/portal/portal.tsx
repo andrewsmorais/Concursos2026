@@ -154,6 +154,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
   const [simulationTarget, setSimulationTarget] = useState<string>()
   const [mobileMenu, setMobileMenu] = useState(false)
   const [preview,setPreview] = useState<string>()
+  const [bookOpening, setBookOpening] = useState<string>()
   const [suggestedSubject, setSuggestedSubject] = useState<PerformanceTopic>()
   const [foreign,setForeign] = useState<EnemLanguage>('ingles')
   const [bookletYear,setBookletYear] = useState<number>(enemYearsWithFullPapers[0])
@@ -283,7 +284,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
     else url.searchParams.set('livro',value.scope)
     window.history.replaceState(null,'',url)
     setPreview(value.scope === focusScope ? undefined : value.scope)
-    if (value.chapter) setStudy(current => ({ ...current, bookmarks: { ...current.bookmarks, [value.scope]:value } }))
+    setStudy(current => ({ ...current, bookmarks: { ...current.bookmarks, [value.scope]: value } }))
   }
   function saveNote(note: StudyNote, open: boolean) {
     setStudy(current => ({ ...current, notes: [note,...(current.notes ?? []).filter(n => n.id !== note.id)] }))
@@ -306,6 +307,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
     // The URL can set the initial track. Explicit selections take precedence on reload.
     const url = new URL(window.location.href)
     setPreview(undefined)
+    setBookOpening(undefined)
     setSuggestedSubject(undefined)
     setTopic('misto')
     if (url.searchParams.has('livro') || url.searchParams.has('trilha') || url.searchParams.has('secao')) {
@@ -367,9 +369,11 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
     setDeliveryOpen(false)
   }
 
-  function openContestBook(targetScope: string) {
+  function openContestBook(targetScope: string, view?: 'text' | 'map') {
     navigate('materiais')
-    turn({ scope: targetScope, chapter: '', view: 'text' })
+    const bookmark = study.bookmarks?.[targetScope]
+    turn({ scope: targetScope, chapter: bookmark?.chapter ?? '', view: view ?? (bookmark?.view === 'map' ? 'map' : 'text') })
+    setBookOpening(targetScope)
   }
 
   function clearContestFocus() {
@@ -618,7 +622,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
     }
     url.searchParams.delete('secao')
     url.searchParams.delete('trilha')
-    if (next !== 'materiais') { setPreview(undefined); url.searchParams.delete('livro') }
+    if (next !== 'materiais') { setPreview(undefined); setBookOpening(undefined); url.searchParams.delete('livro') }
     if (next !== 'redacao') { setEssayChoice(undefined); setWritingPanel(undefined) }
     if (['agenda','plano','progresso','simulado','redacao','pesquisar'].includes(next)) url.searchParams.set('secao',next)
     if (next === 'materiais' || next === 'notas') url.searchParams.set('secao', next === 'materiais' ? 'apostila' : next)
@@ -727,7 +731,11 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
           {section === 'notas' && <Notes scope={scope} key={scope} notes={study.notes ?? []} selected={selectedNote} onSelect={setSelectedNote}
             paperTools={<PaperTools prefs={prefs} showFocus={false} change={paperPrefs => setStudy(prev => ({ ...prev, paperPrefs }))}/>}
             storageFailed={storageFailed} onChange={notes => setStudy(prev => ({ ...prev, notes }))}
-            onBack={({scope,chapter,view,fragments}) => { turn({scope,chapter,view, part:fragments[0]?.part}); navigate('materiais') }}
+            onBack={({scope,chapter,view,fragments}) => {
+              navigate('materiais')
+              turn({scope,chapter,view, part:fragments[0]?.part})
+              setBookOpening(scope)
+            }}
             onPrint={(note,page) => printWriting({ theme: note.title || 'Notas', text: notebookText(note.blocks), blocks: note.blocks },page)}/>}
           {(section==='agenda'||section==='plano') && <nav className={styles.profileTabs} aria-label={copy.agenda}>
             <button type="button" className="study-secondary" aria-current={section==='agenda'?'page':undefined} onClick={()=>navigate('agenda')}>Agenda</button>
@@ -777,15 +785,30 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
 
           {section === 'materiais' && !chosenEdition && <>
             <h2 id="study-heading">Apostila digital</h2>
-            <label htmlFor="book-choice">Escolher apostila</label>
-            <select id="book-choice" value="" onChange={event => turn({scope:event.target.value,chapter:'',view:'text'})}>
-              <option value="" disabled>Selecione uma apostila</option>
-              {editions.map(item => <option key={item.scope} value={item.scope}>{item.title}</option>)}
-            </select>
+            <form onSubmit={event => {
+              event.preventDefault()
+              const fields = new FormData(event.currentTarget)
+              const selected = editions.find(item => item.scope === fields.get('book'))
+              if (selected) openContestBook(selected.scope, fields.get('format') === 'map' ? 'map' : 'text')
+            }}>
+              <div className={`${styles.fields} ${styles.objectiveFields}`}>
+                <div><label htmlFor="book-choice">Escolher apostila</label>
+                  <select id="book-choice" name="book" defaultValue="" required>
+                    <option value="" disabled>Selecione uma apostila</option>
+                    {editions.map(item => <option key={item.scope} value={item.scope}>{item.title}</option>)}
+                  </select></div>
+                <div><label htmlFor="book-format">Formato de estudo</label>
+                  <select id="book-format" name="format"><option value="text">Modo leitura</option><option value="map">Mapa visual</option></select>
+                </div>
+              </div>
+              <button type="submit">Abrir apostila</button>
+            </form>
           </>}
           {section === 'materiais' && chosenEdition && <div data-book data-book-tone={bookTone}
             style={{'--page-zoom': bookPrefs.zoom / 100} as React.CSSProperties}>
             <StudyMaterials nvidia={providers.nvidia} key={bookScope} edition={edition} editions={editions} place={place}
+            openOnMount={bookOpening === bookScope} onClose={() => setBookOpening(undefined)}
+            onSelectBook={target => turn(study.bookmarks?.[target] ?? { scope: target, chapter: '', view: 'text' })}
             paperTools={<PaperTools prefs={bookPrefs} followPortal showFocus={false} change={bookPaperPrefs => setStudy(prev => ({ ...prev, bookPaperPrefs }))}/>}
             active={scope} onFocus={edition.contest ? () => selectContest(edition.contest!, 'materiais') : bookScope === 'enem' ? () => {
               selectTrack('enem')

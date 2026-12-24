@@ -23,7 +23,7 @@ export function NoteSource({ note }: {note: StudyNote}) {
   return <>
     {note.anchor && <div className={css.quote}><strong>{note.anchor.book} · {lessons[note.anchor.chapter]?.title}</strong>
       <blockquote>{note.anchor.quote}</blockquote></div>}
-    {note.explanation && <div className={css.quote}><strong>Lumi · NVIDIA</strong><p>{note.explanation}</p></div>}
+    {note.explanation && <div className={css.quote}><strong>Corujinha</strong><p>{note.explanation}</p></div>}
   </>
 }
 

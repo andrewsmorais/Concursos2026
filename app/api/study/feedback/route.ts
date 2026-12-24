@@ -56,11 +56,13 @@ export async function POST(request: Request) {
     const full = body.page === 'map' || body.page === 'text'
     const matches = full ? pageText(lesson, body.page) === answer :
       body.fragments ? extract(lesson, body.fragments) === answer : Object.values(passages(lesson)).some(p => p.includes(answer))
+    const question = typeof body.question === 'string' ? body.question.trim() : ''
     if (!matches || answer.length < 2) {
       return Response.json({ error: 'Selecione o trecho novamente ou abra a página completa.' }, { status: 400 })
     }
+    if (question.length > 300) return Response.json({ error: 'Resuma a dúvida em até 300 caracteres.' }, { status: 400 })
     nvidia = true
-    context = JSON.stringify({ capitulo: lesson.title, assunto: lesson.focus, escopo: full ? 'página' : 'trecho',
+    context = JSON.stringify({ capitulo: lesson.title, assunto: lesson.focus, escopo: full ? 'página' : 'trecho', pergunta: question || undefined,
       contexto: full ? undefined : lesson.branches.filter(b => answer.includes(b[2]) || b[2].includes(answer)).map(b => b[2]) })
   } else if (kind === 'plan') {
     const { performance, days, minutes, contestId } = body
@@ -119,7 +121,7 @@ export async function POST(request: Request) {
     ? 'Use as cinco competências do Enem em ordem, sem atribuir pontuação.'
     : 'Use critérios gerais de treino de discursivas. Não presuma uma rubrica específica da banca, limite de linhas, enunciado completo ou exigência de intervenção social.'
   const instructions = kind === 'lesson'
-    ? baseInstructions + ' Você é a Lumi. Explique a ideia central do trecho ou página, desenvolva o raciocínio passo a passo, dê um exemplo resolvido, aponte uma confusão comum e termine com uma pergunta de revisão. Em até 220 palavras.'
+    ? baseInstructions + ' Você é a Corujinha. Responda à dúvida sobre o capítulo quando houver uma pergunta, usando o trecho como referência. Caso contrário, explique a ideia central, dê um exemplo e proponha uma pergunta de revisão. Em até 220 palavras.'
     : kind === 'plan'
     ? `${baseInstructions} Avalie somente os resultados por tema apresentados. Aponte o primeiro ponto para revisar, cite a proporção de acertos observada, proponha uma atividade dentro da disponibilidade quando informada e explique como conferir a melhora. Não infira a causa de um erro nem as disciplinas, os pesos ou as datas do edital. Em até 180 palavras.`
     : kind === 'essay'

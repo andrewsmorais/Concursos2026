@@ -20,8 +20,16 @@ const { availableBooks, chapterPlan, chapterReferences } = await import('../lib/
 const { pastQuestions } = await import('../lib/exam-history.ts')
 const { chapterQuestions } = await import('../lib/chapter-quiz.ts')
 const { lessons } = await import('../lib/visual-lessons.ts')
-const { extract, pageText } = await import('../lib/annotations.ts')
+const { explainFromBook, extract, pageText } = await import('../lib/annotations.ts')
 const { writingTopics } = await import('../lib/writing-topics.ts')
+
+test('a resposta local da Corujinha cita o capítulo e sinaliza dúvidas de fora do conteúdo', () => {
+  const lesson = lessons.fotossintese
+  const branch = lesson.branches[0]
+  const selection = [{part:'p0',start:0,text:branch[2]}]
+  assert.ok(explainFromBook(lesson, selection, '').includes(branch[2]))
+  assert.match(explainFromBook(lesson, [], 'Como funciona um submarino nuclear?'), /Não encontrei/)
+})
 
 test('cada capítulo tem seis ramos, exercício, referência e revisão recuperável', () => {
   const books = availableBooks('2026-12-15')

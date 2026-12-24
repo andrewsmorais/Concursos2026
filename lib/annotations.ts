@@ -32,6 +32,28 @@ export function extract(lesson: Lesson, fragments: Fragment[]) {
   return fragments.map(f => f.text).join('\n\n')
 }
 
+export function explainFromBook(lesson: Lesson, fragments: Fragment[], question: string) {
+  const terms = (text: string): string[] => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').match(/[a-z0-9]+/g) ?? []
+  const ignored = ['qual', 'quais', 'como', 'quando', 'porque', 'esse', 'essa', 'isso', 'trecho', 'significa', 'explica', 'explique', 'sobre']
+  const words = [...new Set(terms(question).filter(word => word.length >= 4 && !ignored.includes(word)))]
+  const selectedPart = fragments.find(fragment => /^p[0-5]$/.test(fragment.part))?.part
+  const selected = selectedPart ? lesson.branches[Number(selectedPart.slice(1))] : undefined
+  const found = lesson.branches.map(branch => {
+    const wordsInTitle = new Set(terms([branch[0], ...branch[1]].join(' ')))
+    const wordsInBody = new Set(terms(branch[2]))
+    const score = words.reduce((total, word) => total + (wordsInTitle.has(word) ? 2 : Number(wordsInBody.has(word))), 0)
+    return { branch, score }
+  }).sort((a,b) => b.score - a.score)[0]
+  const branch = found?.score ? found.branch : selected
+  if (branch) return [branch[0] + '. ' + branch[2], 'Para revisar: ' + lesson.tip].join('\n\n')
+  if (words.length && !words.some(word => terms(lesson.title + ' ' + lesson.intro).includes(word))) {
+    return 'Não encontrei essa resposta neste capítulo. Experimente perguntar por um termo do texto ou selecionar o trecho que gerou a dúvida.'
+  }
+  const part = fragments[0]?.part
+  const text = part === 'question' || part === 'solution' ? lesson.exercise[1] : lesson.intro
+  return [text, 'Para revisar: ' + lesson.tip].join('\n\n')
+}
+
 export function captureSelection(root: HTMLElement, range: Range) {
   if (!root.contains(range.startContainer) || !root.contains(range.endContainer) || range.collapsed) return []
   const pieces: Fragment[] = []
