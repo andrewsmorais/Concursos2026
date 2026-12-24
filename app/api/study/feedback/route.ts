@@ -11,6 +11,7 @@ import type { TopicPerformance } from '../../../../lib/study-plan'
 import { contestWritingRubric } from '../../../../lib/writing-topics'
 
 type Output = { content?: { type?: string; text?: string }[] }
+export const maxDuration = 60
 
 function isTopicPerformance(value: unknown): value is TopicPerformance {
   if (!value || typeof value !== 'object') return false
@@ -78,7 +79,9 @@ export async function POST(request: Request) {
     nvidia = true
   } else if (kind === 'essay' && theme && theme.length <= 180 && (track === 'enem' || track === 'concursos')) {
     const essayTrack: Track = track
-    context = `Tema informado pelo aluno: ${theme}\nCritérios de treino da trilha ${tracks[essayTrack]}: ${writingGuide[essayTrack].join(' ')}`
+    const specificRubric = essayTrack === 'concursos' && typeof body.contestId === 'string' && contestWritingRubric(body.contestId)
+    context = `Tema informado pelo aluno: ${theme}\nTrilha: ${tracks[essayTrack]}`
+    if (!specificRubric) context += `\nOrientação geral: ${writingGuide[essayTrack].join(' ')}`
     nvidia = body.provider !== 'openai'
   } else {
     return Response.json({ error: 'Atividade indisponível.' }, { status: 400 })
@@ -93,7 +96,7 @@ export async function POST(request: Request) {
     ? contestWritingRubric(body.contestId) : undefined
   const criteria = contestRubric?.criteria ?? (track === 'enem' ? revisionCriteria.enem : revisionCriteria.concursos)
   const rubric = contestRubric
-    ? `Aplique os critérios do treino de redação para ${contestRubric.name}. ${contestRubric.format} Dê orientação qualitativa. Não avalie quantidade de linhas manuscritas com base em quebras digitais.`
+    ? `Aplique os critérios do treino de prova escrita para ${contestRubric.name}. ${contestRubric.format} Dê orientação qualitativa. Não avalie quantidade de linhas manuscritas com base em quebras digitais.${body.contestId === 'seduc-sp-01-2026' ? ' Avalie uma única resposta técnico-didática. Não exija tese argumentativa, estrutura de redação do Enem nem proposta de intervenção social.' : ''}`
     : track === 'enem'
     ? 'Use as cinco competências do Enem em ordem, sem atribuir pontuação.'
     : 'Use critérios gerais de treino de discursivas. Não presuma uma rubrica específica da banca, limite de linhas, enunciado completo ou exigência de intervenção social.'
@@ -122,7 +125,7 @@ export async function POST(request: Request) {
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(25_000),
+      signal: AbortSignal.timeout(nvidia && kind === 'essay' ? 42_000 : 25_000),
     })
     if (!nvidia && response.status === 429) {
       const error = await response.json().catch(() => null)
@@ -144,8 +147,10 @@ export async function POST(request: Request) {
         return Response.json({ feedback: feedback.trim() })
       }
     }
-  } catch {
-    // The local reference remains available when the provider fails.
+  } catch (error) {
+    if (error instanceof Error && error.name === 'TimeoutError') {
+      return Response.json({error:'A correção demorou mais que o esperado. Seu texto está salvo. Tente novamente ou use o roteiro de revisão.'},{status:504})
+    }
   }
   return Response.json({ error: 'A revisão com IA falhou. Você pode tentar novamente ou usar o roteiro de revisão.' }, { status: 502 })
 }
