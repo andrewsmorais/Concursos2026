@@ -84,7 +84,7 @@ export default function Annotations({ edition, chapter, view, notes, nvidia, sav
         {related.map(n => <button className="study-secondary" key={n.id} onClick={() => show(n)}>{n.title} · {n.anchor?.quote.slice(0,40)}…</button>)}
       </details>}
       <button className={css.lumi} aria-expanded={opened} aria-label="Corujinha, anotações e grifos" onClick={() => opened ? close() : show()}>
-        {opened ? <X size={19}/> : <img src="/logo-trilha-da-prova.png" width={23} height={23} alt=""/>} Corujinha
+        {opened ? <X size={19}/> : <img src="/marca-coruja.svg" width={23} height={23} alt=""/>} Corujinha
       </button>
       {opened && <aside className={css.popover} aria-label="Corujinha e anotações" onKeyDown={e => {
         if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close() }

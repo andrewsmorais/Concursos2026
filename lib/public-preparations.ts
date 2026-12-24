@@ -1,0 +1,39 @@
+import { publishedContests } from './exam-catalog'
+
+const preparationCopy = {
+  pmes2603: {
+    slug: 'pm-sp-aluno-soldado', label: 'PM-SP', title: 'Aluno-Soldado da PM-SP',
+    summary: 'Prepare-se para a prova objetiva e a redação dissertativo-argumentativa da Vunesp.',
+    study: 'Priorize a interpretação de textos e a matemática básica. Use os simulados para alternar esses blocos e depois exercite História, Geografia, Atualidades, Informática e Administração Pública.',
+    practice: 'Treine com dois cadernos de 60 questões e compare os resultados por bloco. Reserve um momento separado para revisar a estrutura e a argumentação da redação.',
+  },
+  tjsp2607: {
+    slug: 'tjsp-escrevente-interior', label: 'TJSP', title: 'Escrevente Técnico Judiciário do Interior',
+    summary: 'Revise Direito, Normas da Corregedoria e as demais disciplinas do edital de Escrevente.',
+    study: 'Comece por Português e Direito. Alterne prazos processuais, atos de cartório e Normas da Corregedoria com exercícios de interpretação, Informática, Matemática, Raciocínio Lógico e Atualidades.',
+    practice: 'Use os dois cadernos de 70 questões para praticar os blocos da Vunesp. No treino escrito, organize uma tese e desenvolva os argumentos antes de revisar a norma-padrão.',
+  },
+  'seap-pe-26': {
+    slug: 'seap-pe-policial-penal', label: 'SEAP-PE', title: 'Policial Penal de Pernambuco',
+    summary: 'Estude legislação estadual, Execução Penal e Direitos Humanos e pratique a discursiva.',
+    study: 'Separe a legislação de Pernambuco das normas federais. Revise os conhecimentos gerais e faça blocos próprios de Direito, Execução Penal e Direitos Humanos para localizar suas dúvidas.',
+    practice: 'Pratique com dois cadernos de 60 questões, organizados em conhecimentos gerais e específicos. Use as propostas de atualidades para preparar respostas discursivas com foco no enunciado.',
+  },
+  'sjp-545': {
+    slug: 'sao-jose-dos-pinhais-agente-administrativo', label: 'São José dos Pinhais', title: 'Agente Administrativo, cargo 201',
+    summary: 'Treine os conteúdos de legislação municipal, atendimento e rotinas administrativas do cargo 201.',
+    study: 'Alterne Português, Matemática e Raciocínio Lógico, Informática, Legislação e conhecimentos específicos. Na apostila, dê atenção a protocolo, arquivo, patrimônio e atendimento.',
+    practice: 'Use os dois cadernos de 50 questões para treinar os cinco blocos. Na redação, pratique a organização das ideias e a revisão dentro do limite de linhas do edital.',
+  },
+  'seduc-sp-01-2026': {
+    slug: 'seduc-sp-professor-lingua-portuguesa', label: 'Seduc-SP', title: 'Professor de Língua Portuguesa',
+    summary: 'Prepare-se para gestão de sala de aula, Língua Portuguesa e respostas técnico-didáticas.',
+    study: 'Estude planejamento, participação e avaliação pedagógica junto de leitura, literatura, gramática e reescrita. Use o currículo e o programa da disciplina como referência para estruturar as respostas.',
+    practice: 'Faça o caderno de 30 questões, com 10 de gestão e 20 de conhecimentos do componente. Pratique as duas propostas discursivas com foco nas decisões didáticas que o enunciado pede.',
+  },
+}
+
+export const publicPreparations = publishedContests.flatMap(contest => {
+  const copy = preparationCopy[contest.id as keyof typeof preparationCopy]
+  return copy ? [{ ...copy, contest, href: '/concursos/' + copy.slug }] : []
+})

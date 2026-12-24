@@ -663,7 +663,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
         aria-controls="portal-navigation" onClick={() => window.matchMedia("(min-width:851px)").matches ? setCollapsed(!collapsed) : setMobileMenu(!mobileMenu)}>
         {mobileMenu ? <X size={22} /> : <Menu size={22} />}
       </button>
-      <Link className={styles.brand} href="/"><img src="/logo-trilha-da-prova.png" alt="" width={34} height={34}/>Trilha da Prova</Link>
+      <Link className={styles.brand} href="/"><img src="/marca-coruja.svg" alt="" width={34} height={34}/>Trilha da Prova</Link>
       <div className={styles.headerTools}>
         <button type="button" className={styles.avatar} aria-label="Abrir meu perfil" title={personalProfile.name||copy.profile}
           disabled={!ready} onClick={()=>{navigate('configuracoes'); setInitialTab('profile')}}>

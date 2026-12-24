@@ -47,7 +47,7 @@ export default function MindMap({ id, lesson, svgRef, initialPart }: {
   }, [])
   return <div className={styles.sheet}>
     <header className={styles.mapHeading}>
-      <img src="/logo-trilha-da-prova.png" alt="" width={36} height={36}/>
+      <img src="/marca-coruja.svg" alt="" width={36} height={36}/>
       <div><small>Mapa visual</small><strong>{lesson.subject}</strong></div>
     </header>
     <div className={styles.canvas} aria-hidden="true">

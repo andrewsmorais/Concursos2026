@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { brand, plan, publicTracks, publicUrl } from '../../../lib/public-site'
+import { publicPreparations } from '../../../lib/public-preparations'
 import SiteFooter from '../../institucional/site-footer'
 import PublicHeader from '../../public-header'
 import StructuredData from '../../structured-data'
@@ -75,10 +76,16 @@ export default async function TrackPage({ params }: Props) {
             ))}
           </section>
         ))}
+        {track.slug === 'concursos' && <section>
+          <h2>Preparações disponíveis</h2>
+          <ul>{publicPreparations.map(({ href, label, title }) => (
+            <li key={href}><Link href={href}>{label} · {title}</Link></li>
+          ))}</ul>
+        </section>}
         <p><a href={track.source.url}>{track.source.label}</a></p>
         <section className={styles.offer} aria-labelledby="continuar-estudando">
           <h2 id="continuar-estudando">Estude com a Trilha da Prova</h2>
-          <p>Plano previsto de {plan.price} por mês, com {plan.trialDays} dias de teste grátis sem cartão.</p>
+          <p>Plano previsto de {plan.price} por mês, com {plan.trialDays} dias de teste para contas cadastradas. A contratação está em fase de testes.</p>
           <div className={styles.actions}>
             <Link className="portal-cta" href="/assinar">Ver plano e assinatura</Link>
             <Link href={`/portal?trilha=${track.slug}`}>Explorar {track.name}</Link>
