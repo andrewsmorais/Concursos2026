@@ -8,6 +8,7 @@ import { flushSync } from 'react-dom'
 import CloudState from './cloud-state'
 import { labels, type Membership } from '../../lib/subscription'
 import StudyHistory from './study-history'
+import ContestPractice from './contest-practice'
 import Helper from './lumi'
 import { validPhoto } from './photo-picker'
 import StudyToday from './study-today'
@@ -67,7 +68,7 @@ type Timer = { elapsed: number; runningSince?: number }
 type Attempt = {
   track: Track; contestId?: string; topic: Topic; mode: Mode; count: number
   ids?: string[]; started: number; finished?: number; answers: Record<string, Answer>; timer?: Timer
-  examView?: 'single' | 'list'; cursor?: string; flagged?: string[]
+  examView?: 'single' | 'list'; cursor?: string; flagged?: string[]; customLabel?: string
 }
 type FinishedAttempt = Attempt & StudyResult
 type EssayVersion = {
@@ -258,7 +259,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
   const contestExams = objectiveExams(contest?.id)
   const historicalContest = contestBooklets.find(item => item.contestId === contest?.id)
   const scope = preparationScope(track ?? 'enem', contest?.id)
-  const editions = availableBooks(studyDate(), contest, preview)
+  const editions = availableBooks(studyDate())
   const focus = editions.find(e => e.scope === scope)
   const edition = editions.find(e => e.scope === preview) ?? focus ?? editions[track === 'concursos' ? 1 : 0]
   const bookScope = edition.scope
@@ -337,7 +338,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
     return { from: previous?.id, to: next.id, at: Date.now(), warned: warnings.length > 0 }
   }
 
-  function selectContest(next: Contest, destination: 'plano'|'materiais'|'agenda' = 'plano') {
+  function selectContest(next: Contest, destination: 'plano'|'materiais'|'agenda'|'simulado' = 'plano') {
     const change = confirmContestChange(next)
     if (change === false) return
     setStudy(current => ({
@@ -347,6 +348,18 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
     }))
     resetStudyView()
     navigate(destination)
+  }
+
+  function selectSimulationTarget(value: string) {
+    const selected = publishedContests.find(item => item.id === value)
+    if (selected) {
+      selectContest(selected, 'simulado')
+      return
+    }
+    const next = value === 'enem' ? 'enem' : 'concursos'
+    setStudy(previous => ({ ...previous, track: next, contestId: next === 'enem' ? previous.contestId : undefined }))
+    resetStudyView()
+    navigate('simulado')
   }
 
   function saveSetup(choice: ProfileChoice) {
@@ -406,14 +419,14 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
     : pastQuestions.filter(q => !['ingles','espanhol'].includes(q.subject) || q.subject === foreign).slice(0,pastCount)
   const chapters = focus ? chapterPlan(scope !== 'enem',study.syllabi[scope],study.chapterSelection?.[scope],focus.preset).selected : []
   const bookIds = chapters.flatMap(key => chapterQuestions.filter(q => q.chapter === key).map(q => q.id))
-  function start(ids?: string[]) {
+  function start(ids?: string[], customLabel?: string) {
     if (!track || (ids && !ids.length)) return
     const started = Date.now()
     setStudy(previous => ({
       ...previous, attempts: {
         ...previous.attempts, [scope]: { track, contestId: contest?.id, topic: ids ? 'misto' : topic,
           mode: !ids && writtenAllowed ? mode : 'objective', count: ids?.length ?? count,
-          ids: ids ?? draw(track,topic,count), started, answers: {}, timer: { elapsed: 0 }, examView:'single' },
+          ids: ids ?? draw(track,topic,count), started, answers: {}, timer: { elapsed: 0 }, examView:'single', customLabel },
       },
     }))
   }
@@ -435,6 +448,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
 
   const active = reviewing ?? attempt
   const questions = active ? attemptItems(active) : []
+  const questionNumber = (question: Question, index: number) => active?.customLabel ? index + 1 : question.number ?? index + 1
   const currentQuestion = questions.find(item=>item.id===active?.cursor) ?? questions[0]
   const currentIndex = questions.indexOf(currentQuestion)
   const singleQuestion = active?.examView !== 'list'
@@ -444,8 +458,8 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
   const activeContestBooklet = contestBookletForId(active?.ids?.[0])
   const activeBooklet = isEnemBooklet || activeContestBooklet ? questions[0]?.exam : undefined
   const localExam = localExamForQuestion(active?.ids?.[0])
-  const isTjspSimulation = localExam?.prefix.startsWith('tjsp2607-')
-  const localResult = active?.finished && localExam && active.ids?.length === localExam.questions.length &&
+  const isTjspSimulation = !active?.customLabel && localExam?.prefix.startsWith('tjsp2607-')
+  const localResult = active?.finished && !active.customLabel && localExam && active.ids?.length === localExam.questions.length &&
     active.ids.every((id,i) => id === localExam.questions[i].id) ? localExamResult(localExam,active.answers) : undefined
   const answered = questions.filter(item => isAnswered(active?.answers[item.id])).length
   const completed = active ? questions.filter(item => completeAnswer(active.mode, active.answers[item.id])).length : 0
@@ -795,7 +809,17 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
 
           {section === 'simulado' && <>
             <h2 id="study-heading">{active?.finished ? 'Revisão do simulado' : 'Simulado por disciplina'}</h2>
+            {!reviewing && <div className={styles.sourceBox}>
+              <label htmlFor="simulation-target">Escolher concurso ou prova</label>
+              <select id="simulation-target" value={track === 'enem' ? 'enem' : contest?.id ?? 'concursos'}
+                onChange={event => selectSimulationTarget(event.target.value)}>
+                <option value="enem">Enem</option>
+                <option value="concursos">Concursos · Treino geral</option>
+                {publishedContests.map(item => <option key={item.id} value={item.id}>{item.organization} · {item.title}</option>)}
+              </select>
+            </div>}
             {!active && <>
+              {contestExams && contest && <ContestPractice key={contest.id} contest={contest} onStart={start}/>}
               {track === 'enem' && <div className={styles.sourceBox}>
                 <h3>Prova completa do Enem</h3>
                 <p>Abra o caderno azul do Inep e registre as respostas no portal. A correção exclui itens anulados e mostra os acertos por área.</p>
@@ -882,6 +906,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                 <p>Uma questão autoral para cada capítulo da sua seleção. {planSyllabus?.role}</p>
                 <button onClick={() => start(bookIds)}>Treinar minha seleção ({bookIds.length})</button>
               </div>}
+              {!contest && <>
               <h3>Simulado livre · Autoral</h3>
               <p>Treino complementar com questões próprias. A correção aparece ao terminar.</p>
               <p className="study-note">Para treinar cálculos com justificativa escrita, selecione Matemática, Porcentagem ou Razão e proporção.</p>
@@ -897,6 +922,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                 </select></div>
               </div>
               <button onClick={() => start()}>Iniciar simulado</button>
+              </>}
             </>}
             {active && !active.finished && <div className={styles.examLayout}>
               <div>
@@ -911,7 +937,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                 <div className={styles.questionIndex} role="group" aria-label="Navegar pelas questões">
                   {questions.map((item, index) => {
                     const done = completeAnswer(active.mode, active.answers[item.id])
-                    const number = item.number ?? index + 1
+                  const number = questionNumber(item, index)
                     const flagged = active.flagged?.includes(item.id)
                     return <button key={item.id} type="button"
                       aria-label={`Questão ${number}, ${done ? 'respondida' : 'pendente'}${flagged ? ', marcada para voltar' : ''}`}
@@ -924,7 +950,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                   const answer = active.answers[item.id] ?? emptyAnswer
                   const flagged = active.flagged?.includes(item.id) ?? false
                   return <section className={styles.examQuestion} aria-labelledby={`test-${item.id}`} key={item.id}>
-                    <h3 id={`test-${item.id}`} tabIndex={-1}>Questão {item.number ?? index + 1} · {topicLabels[item.subject]}</h3>
+                    <h3 id={`test-${item.id}`} tabIndex={-1}>Questão {questionNumber(item, index)} · {topicLabels[item.subject]}</h3>
                     <button type="button" className="study-secondary" aria-pressed={flagged} onClick={() => {
                       const marks = active.flagged ?? []
                       updateAttempt({...active,cursor:item.id,flagged:flagged ? marks.filter(id=>id!==item.id) : [...marks,item.id]})
@@ -955,7 +981,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                   <p>{pending.length} pendentes · {marked.length} marcadas para voltar</p>
                   {pending[0] && <button className="study-secondary" onClick={()=>goToQuestion(pending[0].id)}>Ir à primeira pendente</button>}
                   {marked.length>0 && <div className={styles.actions}>{marked.map(item=><button key={item.id} type="button" className="study-secondary"
-                    onClick={()=>goToQuestion(item.id)}>Questão {item.number ?? questions.indexOf(item)+1}</button>)}</div>}
+                    onClick={()=>goToQuestion(item.id)}>Questão {questionNumber(item, questions.indexOf(item))}</button>)}</div>}
                   <button onClick={finish} disabled={completed < active.count}>Entregar e corrigir</button>
                   {pending.length>0 && <p className="study-note">Complete todas as respostas para liberar a correção.</p>}
                 </section>}
@@ -1013,7 +1039,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                   ? 'A contagem de acertos deste treino não calcula a nota pelo método TRI.'
                   : 'O resultado corresponde a esta prova anterior. Para treinar os critérios do edital atual, use o simulado autoral.'}</p>
               </div>}
-              {active.ids?.[0]?.startsWith('pmes2603-') && <div className={styles.sourceBox}>
+              {!active.customLabel && active.ids?.[0]?.startsWith('pmes2603-') && <div className={styles.sourceBox}>
                 <h3>Desempenho por disciplina</h3>
                 <ul>
                   {[
@@ -1052,7 +1078,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                   if (isCorrect && mistakesOnly) return null
                   const state = isCorrect ? 'Resultado correto' : entry.result.trim() ? 'Resultado divergente' : entry.reasoning.trim() ? 'Só justificativa' : 'Em branco'
                   return <details key={item.id}>
-                    <summary>Questão {item.number ?? index + 1} <span className={isCorrect ? styles.correctMark : styles.reviewMark}>{state}</span></summary>
+                    <summary>Questão {questionNumber(item, index)} <span className={isCorrect ? styles.correctMark : styles.reviewMark}>{state}</span></summary>
                     <h3>{item.prompt}</h3>
                     {item.exam && !activeBooklet && <div className={styles.actions}>
                       <StudyPdf title={item.exam.label} source={item.exam.url}>Rever questão</StudyPdf>

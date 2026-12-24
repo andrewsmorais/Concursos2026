@@ -139,10 +139,8 @@ export const notices: Record<string,Reference> = {
   'seduc-sp-01-2026': {label:'Seduc-SP · Edital retificado · Anexo VI',url:seducNoticeFile+'#page=82'},
 }
 export const enemNotice: Reference = {label:'Inep · Edital 64/2026 e retificações',url:'https://www.gov.br/inep/pt-br/centrais-de-conteudo/legislacao/enem/',external:true}
-export function availableBooks(today: string, active?: Contest, includeScope?: string) {
-  const lastYear = Number(today.slice(0,4)) + 2
-  return [enem, ...publishedContests.filter(c => (c.exam >= today && Number(c.exam.slice(0,4)) <= lastYear)
-    || c.id === active?.id || 'concurso:' + c.id === includeScope)
+export function availableBooks(today: string) {
+  return [enem, ...[...publishedContests]
     .sort((a,b) => a.exam.localeCompare(b.exam))
     .map(c => {
       const program = programs[c.id]

@@ -56,6 +56,17 @@ export function objectiveExams(id?: string) {
   return id && Object.hasOwn(objectiveByContest,id) ? objectiveByContest[id] : undefined
 }
 
+export function contestPracticeQuestions(contestId: string): Question[] {
+  const questions = objectiveExams(contestId)?.flatMap(exam => exam.questions) ?? []
+  const seen = new Set<string>()
+  return questions.filter(question => {
+    const key = question.prompt.trim() + '\n' + question.result
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
+
 const allObjectiveExams = Object.values(objectiveByContest).flat().sort((a,b)=>b.prefix.length-a.prefix.length)
 export const localExamForQuestion = (id?: string) => id
   ? allObjectiveExams.find(exam => id.startsWith(exam.prefix)) : undefined
@@ -134,17 +145,22 @@ export function makeQuestions(track: Track, topic: Topic): Question[] {
   return textQuestions(track, topic)
 }
 
+function shuffle<T>(list: T[]) {
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    const item = list[i]
+    list[i] = list[j]
+    list[j] = item
+  }
+  return list
+}
+
+export function drawContestPractice(questions: Question[], count: number) {
+  return shuffle([...questions]).slice(0, count).map(question => question.id)
+}
+
 // Save the draw on the attempt so that reloads and reviews replay the same questions.
 export function draw(track: Track, topic: Topic, count: number) {
-  function shuffle<T>(list: T[]) {
-    for (let i = list.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1))
-      const item = list[i]
-      list[i] = list[j]
-      list[j] = item
-    }
-    return list
-  }
   const groups = topic === 'misto' ? shuffle(Object.keys(disciplines) as Discipline[]) : [topic]
   const pools = groups.map(key => shuffle(makeQuestions(track, key)))
   return Array.from({ length: count }, (_, i) => pools[i % pools.length][Math.floor(i / pools.length)].id)
@@ -210,7 +226,8 @@ export const revisionCriteria = {
   ],
 } as const
 
-export function attemptLabel(attempt: { topic:Topic; ids?:string[] }) {
+export function attemptLabel(attempt: { topic:Topic; ids?:string[]; customLabel?: string }) {
+  if (attempt.customLabel) return attempt.customLabel
   const first = attempt.ids?.[0]
   if (first?.startsWith('inep-caderno-')) {
     const [, , year, day] = first.split('-')

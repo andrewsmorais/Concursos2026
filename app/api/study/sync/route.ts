@@ -14,7 +14,10 @@ function valid(data: Record<string, unknown>) {
   if (!Array.isArray(data.history) || !Array.isArray(data.essays) || !Array.isArray(data.followedContests)) return false
   return [...data.history, ...Object.values(data.attempts as object)].every(item => item &&
     ['enem','concursos'].includes(item.track) && Object.hasOwn(topics, item.topic) && object(item.answers) &&
-    Number.isInteger(item.count) && item.count > 0 && item.count <= 30)
+    Number.isInteger(item.count) && item.count > 0 && item.count <= 180 &&
+    (item.count <= 30 || Array.isArray(item.ids) && item.ids.length === item.count &&
+      item.ids.every((id: unknown) => typeof id === 'string' && id.length <= 100) &&
+      new Set(item.ids).size === item.count))
 }
 
 export async function GET(request: Request) {

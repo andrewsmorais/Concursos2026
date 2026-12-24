@@ -12,7 +12,7 @@ registerHooks({
     return nextResolve(specifier, context)
   },
 })
-const { attemptItems, draw, makeQuestions, matchesAnswer, topics } = await import('../lib/study.ts')
+const { attemptItems, attemptLabel, contestPracticeQuestions, drawContestPractice, draw, makeQuestions, matchesAnswer, topics } = await import('../lib/study.ts')
 const { registerErrors, performanceBySubject, rate } = await import('../lib/reviews.ts')
 const { cycleSubjects, dayBlocks, studyWeek, updateDay } = await import('../lib/study-plan.ts')
 const { paidThrough } = await import('../lib/subscription.ts')
@@ -62,7 +62,7 @@ test('catálogo e apostilas mostram somente as preparações publicadas', async 
   assert.deepEqual(publishedContests.find(contest => contest.id === 'seduc-sp-01-2026').roles, ['Professor de Língua Portuguesa'])
   const archived = contests.find(contest => contest.id === 'spaguas26')
   assert.ok(archived)
-  assert.deepEqual(availableBooks('2026-12-15', archived, 'concurso:spaguas26').map(book => book.scope).sort(),
+  assert.deepEqual(availableBooks('2027-12-15').map(book => book.scope).sort(),
     ['enem', 'concurso:tjsp2503', ...publishedContests.map(contest => 'concurso:' + contest.id)].sort())
   assert.ok(publishedPapers.every(paper => paper.contest === 'tjsp2503' ||
     publishedContests.some(contest => contest.id === paper.contest)))
@@ -76,6 +76,25 @@ test('seleção e capítulos de edital ficam restritos ao objetivo', () => {
   assert.deepEqual(plan.selected,['planilhas'])
   assert.equal(plan.coverage[1].matches.length,0)
   assert.deepEqual(chapterPlan(false,undefined,['fontes','porcentagem']).selected,['porcentagem','fontes'])
+})
+
+test('treino personalizado recupera apenas as questões sorteadas para o concurso e tema', async () => {
+  const { publishedContests } = await import('../lib/exam-catalog.ts')
+  for (const contest of publishedContests) {
+    const bank = contestPracticeQuestions(contest.id)
+    assert.ok(bank.length >= 30, contest.id)
+    assert.ok(new Set(bank.map(question => question.subject)).size >= 2, contest.id)
+    const chapter = bank.find(question => question.chapter && lessons[question.chapter]).chapter
+    const pool = bank.filter(question => question.chapter === chapter)
+    const count = Math.min(pool.length, 3)
+    const ids = drawContestPractice(pool, count)
+    const customLabel = contest.organization + ' · ' + lessons[chapter].title
+    const attempt = JSON.parse(JSON.stringify({ track: 'concursos', topic: 'misto', count, ids, customLabel }))
+    assert.equal(new Set(ids).size, count)
+    assert.deepEqual(attemptItems(attempt).map(question => question.id), ids)
+    assert.ok(attemptItems(attempt).every(question => question.chapter === chapter))
+    assert.equal(attemptLabel(attempt), customLabel)
+  }
 })
 
 test('edições e gabaritos do Enem sobrevivem à retomada e geram revisões por matéria', async () => {
