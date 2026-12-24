@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useActionState, useState } from 'react'
 import { Eye, EyeOff } from 'lucide-react'
 import { emailAccess, googleAccess, updatePassword } from './actions'
@@ -31,7 +32,11 @@ function EmailForm({ mode, enabled }: { mode: Mode; enabled: boolean }) {
   </form>
 }
 
-export default function AuthForm({ enabled, googleEnabled }: { enabled: boolean; googleEnabled: boolean }) {
+export default function AuthForm({ enabled, googleEnabled, emailPreview }: {
+  enabled: boolean
+  googleEnabled: boolean
+  emailPreview: boolean
+}) {
   const [mode, setMode] = useState<Mode>('login')
   const [email, showEmail] = useState(false)
   function choose(next: Mode) {
@@ -54,6 +59,11 @@ export default function AuthForm({ enabled, googleEnabled }: { enabled: boolean;
       <div className={styles.divider}>ou</div>
     </>}
     {email || mode === 'recovery' ? <EmailForm key={mode} mode={mode} enabled={enabled} /> :
+      emailPreview && mode === 'login' ? <>
+        <Link href="/portal" className={styles.previewLink} aria-describedby="email-preview-note">Entrar com e-mail</Link>
+        <p className={styles.preview} id="email-preview-note">Prévia sem conta. Seus estudos ficam neste navegador.</p>
+        {enabled && <button type="button" className={styles.recovery} onClick={() => showEmail(true)}>Entrar com senha</button>}
+      </> :
       <div className={styles.form}><button type="button" className={styles.email} onClick={() => showEmail(true)}>
         {mode === 'login' ? 'Entrar com e-mail' : 'Criar conta com e-mail'}
       </button></div>}
