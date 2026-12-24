@@ -88,6 +88,7 @@ export type Study = {
   attempt?: Attempt
   attempts: Record<string, Attempt>
   contestId?: string
+  focusContestId?: string
   followedContests: string[]
   contestChange?: ContestChange
   plans: Record<string, StudyPlan>
@@ -154,6 +155,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
   const [settingsKey,setSettingsKey] = useState(0)
   const [initialTab, setInitialTab] = useState<'billing' | 'profile' | 'preferences' | 'install' | 'history'>('preferences')
   const [section, setSection] = useState<Section>('agenda')
+  const [simulationTarget, setSimulationTarget] = useState<string>()
   const [mobileMenu, setMobileMenu] = useState(false)
   const [preview,setPreview] = useState<string>()
   const [pastFilter,setPastFilter] = useState('')
@@ -184,7 +186,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
       if (saved) {
         const previous: Partial<Study> = JSON.parse(saved)
         const { attempt: last, ...savedStudy } = previous
-        const restored = { ...emptyStudy, ...savedStudy }
+        const restored = { ...emptyStudy, ...savedStudy, contestId: savedStudy.focusContestId }
         if (last?.finished && !restored.history.some(item => item.started === last.started)) {
           const questions = attemptItems(last)
           restored.history = [{
@@ -210,8 +212,8 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
       setSection(requestedTrack === 'enem' ? 'calendario' : 'pesquisar')
     }
     const target = new URLSearchParams(window.location.search).get('secao')
-    if (target === 'agenda' || target === 'plano' || target === 'progresso' || target === 'simulado') {
-      setStudy(previous => ({ ...previous, track: previous.track ?? 'enem' }))
+    if (target === 'agenda' || target === 'plano' || target === 'progresso' || target === 'simulado' || target === 'pesquisar' || target === 'provas') {
+      setStudy(previous => ({ ...previous, track: previous.track ?? (target === 'pesquisar' ? 'concursos' : 'enem') }))
       setSection(target)
     }
     if (target === 'notas' || target === 'redacao' || target === 'apostila' || target === 'instalar' || target === 'historico') {
@@ -253,15 +255,18 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
 
   const [collapsed, setCollapsed] = useState(false)
   const [selectedNote, setSelectedNote] = useState<string>()
-  const { track } = study
-  const contest = track === 'concursos' ? publishedContests.find(item => item.id === study.contestId) : undefined
+  const simTarget = section === 'simulado' && !reviewing ? simulationTarget : undefined
+  const track = simTarget ? (simTarget === 'enem' ? 'enem' : 'concursos') : study.track
+  const focusedContest = study.track === 'concursos' ? publishedContests.find(item => item.id === study.focusContestId) : undefined
+  const contest = simTarget ? publishedContests.find(item => item.id === simTarget) : focusedContest
   const examFormat = contest && examFormats[contest.id]
   const contestExams = objectiveExams(contest?.id)
   const historicalContest = contestBooklets.find(item => item.contestId === contest?.id)
   const scope = preparationScope(track ?? 'enem', contest?.id)
   const editions = availableBooks(studyDate())
   const focus = editions.find(e => e.scope === scope)
-  const edition = editions.find(e => e.scope === preview) ?? focus ?? editions[track === 'concursos' ? 1 : 0]
+  const chosenEdition = editions.find(e => e.scope === preview) ?? focus
+  const edition = chosenEdition ?? editions[0]
   const bookScope = edition.scope
   const bookmark = study.bookmarks?.[bookScope]
   const place = bookmark?.scope === bookScope ? bookmark : undefined
@@ -271,10 +276,11 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
   const prefs = study.paperPrefs ?? { tone: 'white', zoom: 100 }
   function turn(value: Place) {
     const url = new URL(window.location.href)
-    if (value.scope === scope) url.searchParams.delete('livro')
+    const focusScope = preparationScope(study.track ?? 'enem', focusedContest?.id)
+    if (value.scope === focusScope) url.searchParams.delete('livro')
     else url.searchParams.set('livro',value.scope)
     window.history.replaceState(null,'',url)
-    setPreview(value.scope === scope ? undefined : value.scope)
+    setPreview(value.scope === focusScope ? undefined : value.scope)
     if (value.chapter) setStudy(current => ({ ...current, bookmarks: { ...current.bookmarks, [value.scope]:value } }))
   }
   function saveNote(note: StudyNote, open: boolean) {
@@ -317,13 +323,14 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
 
   function selectTrack(next: Track) {
     setMobileMenu(false)
-    if (track !== next) setSection(next === 'enem' ? 'calendario' : 'pesquisar')
+    setSimulationTarget(undefined)
+    if (study.track !== next) setSection(next === 'enem' ? 'calendario' : 'pesquisar')
     setStudy(previous => ({ ...previous, track: next }))
     resetStudyView()
   }
 
   function confirmContestChange(next: Contest): ContestChange | false | undefined {
-    const previous = contests.find(item => item.id === study.contestId)
+    const previous = contests.find(item => item.id === study.focusContestId)
     if (previous?.id === next.id) return undefined
     const today = studyDate()
     const warnings = [previous, next].flatMap(item => {
@@ -338,11 +345,11 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
     return { from: previous?.id, to: next.id, at: Date.now(), warned: warnings.length > 0 }
   }
 
-  function selectContest(next: Contest, destination: 'plano'|'materiais'|'agenda'|'simulado' = 'plano') {
+  function selectContest(next: Contest, destination: 'plano'|'materiais'|'agenda' = 'plano') {
     const change = confirmContestChange(next)
     if (change === false) return
     setStudy(current => ({
-      ...current, track: 'concursos', contestId: next.id,
+      ...current, track: 'concursos', contestId: next.id, focusContestId: next.id,
       followedContests: [...new Set([...current.followedContests, next.id])],
       contestChange: change ?? current.contestChange,
     }))
@@ -351,15 +358,29 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
   }
 
   function selectSimulationTarget(value: string) {
-    const selected = publishedContests.find(item => item.id === value)
-    if (selected) {
-      selectContest(selected, 'simulado')
-      return
-    }
-    const next = value === 'enem' ? 'enem' : 'concursos'
-    setStudy(previous => ({ ...previous, track: next, contestId: next === 'enem' ? previous.contestId : undefined }))
+    setSimulationTarget(value)
+    setPastFilter('')
+    setTopic('misto')
+    setMistakesOnly(false)
+    setDeliveryOpen(false)
+  }
+
+  function openContestBook(targetScope: string) {
+    navigate('materiais')
+    turn({ scope: targetScope, chapter: '', view: 'text' })
+  }
+
+  function openContestWriting() {
+    navigate('redacao')
+    if (!contest) return
+    const topic = writingTopics('concursos', contest.id, study.customEssayThemes[scope] ?? [])[0]
+    chooseTheme({ track: 'concursos', contestId: contest.id, year: topic.year?.toString() ?? '', topicId: topic.id })
+  }
+
+  function clearContestFocus() {
+    setStudy(previous => ({ ...previous, contestId: undefined, focusContestId: undefined }))
     resetStudyView()
-    navigate('simulado')
+    navigate(section)
   }
 
   function saveSetup(choice: ProfileChoice) {
@@ -373,10 +394,12 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
       const nextPlan = {
         ...existing, ...choice.availability, startsOn: existing?.startsOn ?? today, completed: existing?.completed ?? {},
       }
+      const focusContestId = choice.track === 'concursos' ? target?.id : current.focusContestId
       return {
         ...current,
         track: choice.track,
-        contestId: choice.track === 'concursos' ? target?.id : current.contestId,
+        contestId: focusContestId,
+        focusContestId,
         followedContests: target ? [...new Set([...current.followedContests, target.id])] : current.followedContests,
         contestChange: change ?? current.contestChange,
         profiles: { ...current.profiles, [key]: choice.profile },
@@ -594,11 +617,12 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
     if (!track) selectTrack(Object.hasOwn(contestViews, next) ? 'concursos' : 'enem')
     if(next==='configuracoes') setSettingsKey(n=>n+1)
     setInitialTab('preferences')
+    if (next !== 'simulado') setSimulationTarget(undefined)
     url.searchParams.delete('secao')
     url.searchParams.delete('trilha')
     if (next !== 'materiais') { setPreview(undefined); url.searchParams.delete('livro') }
     if (next !== 'redacao') { setEssayChoice(undefined); setWritingPanel(undefined) }
-    if (['agenda','plano','progresso','simulado','redacao'].includes(next)) url.searchParams.set('secao',next)
+    if (['agenda','plano','progresso','simulado','redacao','pesquisar','provas'].includes(next)) url.searchParams.set('secao',next)
     if (next === 'materiais' || next === 'notas') url.searchParams.set('secao', next === 'materiais' ? 'apostila' : next)
     window.history.replaceState(null, '', url)
     setMobileMenu(false)
@@ -675,7 +699,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
         <fieldset className={styles.tracks} disabled={!ready}>
           <legend>{copy.track}</legend>
           {(Object.keys(tracks) as Track[]).map(item => (
-            <button key={item} onClick={() => selectTrack(item)} aria-pressed={track === item}>{tracks[item]}</button>
+            <button key={item} onClick={() => selectTrack(item)} aria-pressed={study.track === item}>{tracks[item]}</button>
           ))}
         </fieldset>
         <nav className={styles.nav} aria-label={copy.studyAreas}>
@@ -693,11 +717,11 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
         {owner && <Link className={styles.owner} href="/super-admin" prefetch={false}>Super Admin ↗</Link>}
       </aside>
       <main className={styles.main} data-print-essay={printEssay ? '' : undefined}>
-        <h1>{track && section === 'redacao' ? copy.essay : copy.title}{track && <span className={styles.focusTag}>Em foco · {contest?.organization ?? tracks[track]}</span>}</h1>
+        <h1>{track && section === 'redacao' ? copy.essay : copy.title}{study.track && <span className={styles.focusTag}>Em foco · {focusedContest?.organization ?? tracks[study.track]}</span>}</h1>
       {ready && account && <CloudState account={account} storage={accountStorage} study={study}
         writable={access?.status !== 'unavailable'} restore={data => {
           setRestoreId(id => id + 1)
-          setStudy({ ...emptyStudy, ...data })
+          setStudy({ ...emptyStudy, ...data, contestId: data.focusContestId })
           setReviewing(undefined)
           setEssayChoice(undefined)
           setFinishedEssay('')
@@ -710,15 +734,16 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
         <button type="button" onClick={() => navigate('plano')}>Montar meu plano de estudo</button>
       </>}
       {track && (!access || access.active || section === 'configuracoes') && <>
-        {contest && section !== 'progresso' && section !== 'materiais' && section !== 'notas' && <div className={styles.focusBanner}>
+        {contest && !simTarget && section !== 'progresso' && section !== 'materiais' && section !== 'notas' && <div className={styles.focusBanner}>
           <span>Preparação para <strong>{contest.organization}</strong> · {contest.notice}</span>
           {contestDays !== undefined && contestDays >= 0 && contestDays <= nearExamDays &&
             <button className="study-secondary" onClick={() => navigate('noticias')}>
               {contestDays === 0 ? 'Prova hoje' : `Prova em ${contestDays} ${contestDays === 1 ? 'dia' : 'dias'}`}
             </button>}
+          <button className="study-secondary" onClick={clearContestFocus}>Limpar foco</button>
         </div>}
         <section key={restoreId} lang="pt-BR" className={section === 'progresso' ? styles.progressWorkspace : styles.workspace} aria-labelledby="study-heading">
-          {(section === 'materiais' || section === 'redacao' || section === 'notas' && selectedNote && study.notes?.some(n => n.id === selectedNote)) && <PaperTools key={section} prefs={prefs}
+          {(section === 'materiais' && chosenEdition || section === 'redacao' || section === 'notas' && selectedNote && study.notes?.some(n => n.id === selectedNote)) && <PaperTools key={section} prefs={prefs}
             change={paperPrefs => setStudy(prev => ({ ...prev, paperPrefs }))}/>}
           {section === 'notas' && <Notes scope={scope} key={scope} notes={study.notes ?? []} selected={selectedNote} onSelect={setSelectedNote}
             storageFailed={storageFailed} onChange={notes => setStudy(prev => ({ ...prev, notes }))}
@@ -732,6 +757,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
             focus={contest ? `${contest.organization} · ${contest.title.split(' · ')[0]}` : tracks[track]}
             profile={study.profiles[scope]} exam={contest?.exam} enabled={Boolean(personalProfile.studySupport)} stats={personalProfile.studySupport ? performanceBySubject(scopedHistory) : []}
             ongoing={Boolean(attempt && !attempt.finished)} onSave={savePlan} onPlan={()=>navigate('plano')}
+            onChooseContest={track === 'concursos' && !contest ? () => navigate('pesquisar') : undefined}
             onPractice={practice} onMaterials={() => navigate('materiais')} />
           <StudyCalendar groups={cycleSubjects(track,planSyllabus,study.profiles[scope])} onSave={savePlan} key={scope} plan={plan} contest={contest} entries={studyLog}
             onAdd={entry => addStudyLog(scope, entry)} onRemove={removeStudyLog}
@@ -741,6 +767,11 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
             onSeeCourses={() => navigate('sisu')}
             selectedContestId={contest?.id} onSelectContest={selectContest}
             onContestAgenda={item => selectContest(item, 'agenda')}
+            onContestBook={item => openContestBook(preparationScope('concursos', item.id))}
+            onContestSimulation={item => {
+              navigate('simulado')
+              selectSimulationTarget(item.id)
+            }}
             view={section === 'calendario' ? undefined : section as ContestView} onTrainEssay={theme => {
             chooseTheme({ track: 'enem', contestId: '', year: '', topicId: String(writingThemes.enem.indexOf(theme)) })
             setWritingPanel(undefined)
@@ -762,11 +793,19 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
             onSaveSetup={saveSetup}
             performance={performanceBySubject(scopedHistory)} savedContests={savedContests} provider={providers.nvidia} onSelect={selectContest}
             onSimulate={() => navigate('simulado')} onAgenda={() => navigate('pesquisar')} onMaterials={() => navigate('materiais')}
-            onGeneral={() => setStudy(previous => ({ ...previous, contestId: undefined }))} />}
+            onGeneral={clearContestFocus} />}
 
           {section === 'noticias' && <StudyNews track={track} contest={contest} followed={study.followedContests} />}
 
-          {section === 'materiais' && <div data-book><StudyMaterials nvidia={providers.nvidia} key={bookScope} edition={edition} editions={editions} place={place}
+          {section === 'materiais' && !chosenEdition && <>
+            <h2 id="study-heading">Apostila digital</h2>
+            <label htmlFor="book-choice">Escolher apostila</label>
+            <select id="book-choice" value="" onChange={event => turn({scope:event.target.value,chapter:'',view:'text'})}>
+              <option value="" disabled>Selecione uma apostila</option>
+              {editions.map(item => <option key={item.scope} value={item.scope}>{item.title}</option>)}
+            </select>
+          </>}
+          {section === 'materiais' && chosenEdition && <div data-book><StudyMaterials nvidia={providers.nvidia} key={bookScope} edition={edition} editions={editions} place={place}
             active={scope} onFocus={edition.contest ? () => selectContest(edition.contest!, 'materiais') : bookScope === 'enem' ? () => {
               selectTrack('enem')
               navigate('materiais')
@@ -871,7 +910,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                   {focus && (focus.source.url.startsWith('/editais/')
                     ? <StudyPdf title={focus.title} source={focus.source.url}>Ler edital</StudyPdf>
                     : <a href={focus.source.url} target="_blank" rel="noreferrer">{focus.source.label}</a>)}
-                  <button className="study-secondary" onClick={() => navigate('materiais')}>Revisar pela apostila</button>
+                  <button className="study-secondary" onClick={() => openContestBook(scope)}>Revisar pela apostila</button>
                   <button className="study-secondary" onClick={() => navigate('provas')}>Pesquisar provas</button>
                 </div>
               </div>}
@@ -879,7 +918,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                 <h3>Formato da prova no edital</h3>
                 <p>{examFormat.objective}</p>
                 <p>{examFormat.writing}</p>
-                {contestExams ? <button className="study-secondary" onClick={() => navigate('materiais')}>Ver mapa do edital na apostila</button>
+                {contestExams ? <button className="study-secondary" onClick={() => openContestBook(scope)}>Ver mapa do edital na apostila</button>
                   : <a href={examFormat.source} target="_blank" rel="noreferrer">Conferir na banca</a>}
               </div>}
               {contestExams && <div className={styles.sourceBox}>
@@ -893,7 +932,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                       .save(`simulado-${contest?.id}-${index + 1}.pdf`)
                   }}>Baixar caderno {index + 1} em PDF</button>
                 </div>)}
-                <button className="study-secondary" onClick={() => navigate('redacao')}>Treinar redação</button>
+                <button className="study-secondary" onClick={openContestWriting}>Treinar redação</button>
               </div>}
               {historicalContest && <div className={styles.sourceBox}>
                 <h3>Simular com uma prova anterior</h3>
@@ -1022,7 +1061,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                 <p><strong>{localResult.score} de {localExam.questions.length * localExam.points} pontos.</strong> {localResult.meetsMinimum
                   ? 'Atingiu os mínimos da objetiva neste treino.' : 'Ficou abaixo dos mínimos da objetiva neste treino.'}
                   {localExam.noZero && ' A referência exige pelo menos 60 pontos e acertos em todas as disciplinas.'}</p>
-                <button className="study-secondary" onClick={() => navigate('redacao')}>Treinar redação</button>
+                <button className="study-secondary" onClick={openContestWriting}>Treinar redação</button>
               </div>}
               {activeBooklet && <div className={styles.sourceBox}>
                 <h3>{isEnemBooklet ? 'Acertos por área' : 'Acertos por disciplina'}</h3>

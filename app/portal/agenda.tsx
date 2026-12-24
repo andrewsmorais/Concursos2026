@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { catalogChecked, publishedContests as contests, enemCalendar, enemEditions, enemParticipant, essayGuide, inepArchive } from '../../lib/exam-catalog'
 import type { Contest } from '../../lib/exam-catalog'
 import type { Track } from '../../lib/study'
+import { objectiveExams } from '../../lib/study'
 import { studyDate } from '../../lib/study-plan'
 import { internalContestNotice } from '../../lib/contest-documents'
 import CatalogCard from './catalog-card'
@@ -39,15 +40,18 @@ function registrationStatus(contest: Contest, today: string): RegistrationStatus
     : today <= contest.exam ? 'closed' : 'past'
 }
 
-function ContestDetails({ contest, status, selected, onSelect, onAgenda }: {
+function ContestDetails({ contest, status, selected, onSelect, onAgenda, onBook, onSimulation }: {
   contest: Contest
   status: string
   selected: boolean
   onSelect: () => void
   onAgenda: () => void
+  onBook: () => void
+  onSimulation: () => void
 }) {
 
   const book = programs[contest.id]
+  const exams = objectiveExams(contest.id)
   const notice = internalContestNotice(contest.id)
   return <CatalogCard logo={contest.logo ?? '/instituicoes/'+contest.id+'.png'} title={contest.organization} subtitle={`${contest.title} · ${contest.state}`}
     status={selected ? 'Seu concurso' : status}
@@ -61,6 +65,7 @@ function ContestDetails({ contest, status, selected, onSelect, onAgenda }: {
       <div><dt>Apostila digital</dt><dd>{book
         ? book.subtitle + ' · ' + book.preset.length + ' capítulos de revisão. ' + (book.programRows ? 'Mapa com ' + book.programRows.length + ' tópicos e fontes para leitura integral.' : 'Cobertura parcial do edital.')
         : 'Acervo histórico, sem edição própria.'}</dd></div>
+      {exams && <div><dt>Simulados</dt><dd>{exams.length === 1 ? '1 caderno' : `${exams.length} cadernos`} de {exams[0].questions.length} questões. Treino por disciplina, tema e quantidade.</dd></div>}
       <div><dt>Edital</dt><dd>{contest.notice}</dd></div>
       <div><dt>Inscrições publicadas</dt><dd>{contest.registration.map(formatDate).join(' a ')}</dd></div>
       <div><dt>Data da prova no cronograma</dt><dd>{formatDate(contest.exam)}</dd></div>
@@ -71,8 +76,12 @@ function ContestDetails({ contest, status, selected, onSelect, onAgenda }: {
       {contest.city && <div><dt>Município</dt><dd>{contest.city}</dd></div>}
     </dl>
     {contest.details && <p>{contest.details}</p>}
-    <button type="button" className="study-secondary" onClick={onSelect}>{selected ? 'Ver meu plano neste concurso' : 'Focar neste concurso'}</button>
-    <button type="button" className="study-secondary" onClick={onAgenda}>{selected ? 'Ver minha agenda' : 'Abrir na minha agenda'}</button>
+    <div className={styles.actions}>
+      <button type="button" className="study-secondary" onClick={onSelect}>{selected ? 'Ver meu plano neste concurso' : 'Focar neste concurso'}</button>
+      <button type="button" className="study-secondary" onClick={onAgenda}>{selected ? 'Ver minha agenda' : 'Acompanhar na minha agenda'}</button>
+      <button type="button" className="study-secondary" onClick={onBook}>Abrir apostila</button>
+      <button type="button" className="study-secondary" onClick={onSimulation}>Montar simulado</button>
+    </div>
     <div className={styles.links}>
       {notice ? <StudyPdf title={contest.notice} source={notice}>Ler edital</StudyPdf> :
         <a href={contest.official} target="_blank" rel="noreferrer">Edital e retificações</a>}
@@ -87,12 +96,14 @@ function ContestDetails({ contest, status, selected, onSelect, onAgenda }: {
   </CatalogCard>
 }
 
-export default function Agenda({ track, view, selectedContestId, onSelectContest, onContestAgenda, onTrainEssay, onSeeCourses }: {
+export default function Agenda({ track, view, selectedContestId, onSelectContest, onContestAgenda, onContestBook, onContestSimulation, onTrainEssay, onSeeCourses }: {
   track: Track
   view?: ContestView
   selectedContestId?: string
   onSelectContest: (contest: Contest) => void
   onContestAgenda: (contest: Contest) => void
+  onContestBook: (contest: Contest) => void
+  onContestSimulation: (contest: Contest) => void
   onTrainEssay: (theme: string) => void
   onSeeCourses: () => void
 }) {
@@ -242,7 +253,8 @@ export default function Agenda({ track, view, selectedContestId, onSelectContest
     {matches.length > 0 && <ul className={catalog.cards}>{matches.map(contest => <ContestDetails key={contest.id}
       contest={contest} status={registrationLabels[registrationStatus(contest, today)]}
       selected={contest.id === selectedContestId} onSelect={() => onSelectContest(contest)}
-      onAgenda={() => onContestAgenda(contest)} />)}</ul>}
+      onAgenda={() => onContestAgenda(contest)} onBook={() => onContestBook(contest)}
+      onSimulation={() => onContestSimulation(contest)} />)}</ul>}
     {total === 0 && <p>Nenhum registro do catálogo corresponde à busca. Ajuste os filtros ou consulte o Diário Oficial.</p>}
     <a href="https://www.in.gov.br/consulta">Pesquisar mais editais no Diário Oficial da União</a>
   </>

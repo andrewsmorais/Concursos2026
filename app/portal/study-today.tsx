@@ -16,12 +16,13 @@ export function Lumi() {
   </svg>
 }
 
-export default function StudyToday({ entries, track, plan, syllabus, exam, focus, profile, enabled, stats, ongoing, onPlan, onSave, onPractice, onMaterials }: {
+export default function StudyToday({ entries, track, plan, syllabus, exam, focus, profile, enabled, stats, ongoing, onPlan, onSave, onPractice, onMaterials, onChooseContest }: {
   entries: StudyLogEntry[]
   track: Track; plan?: StudyPlan; syllabus?: Syllabus; exam?: string; focus: string; profile?: StudyProfile
   enabled: boolean; stats: TopicPerformance[]; ongoing: boolean
   onPlan?: () => void; onSave: (plan: StudyPlan) => void; onPractice: (topic: Topic) => void
   onMaterials: () => void
+  onChooseContest?: () => void
 }) {
   const [details, setDetails] = useState(false)
   const today = studyDate()
@@ -41,6 +42,7 @@ export default function StudyToday({ entries, track, plan, syllabus, exam, focus
         <p className={styles.focusName}>{focus}</p>
         <p>{exam ? <><time dateTime={exam}>{formatPlanDate(exam)}</time>{days === 0 ? ' · Prova hoje' : days && days > 0 ? ` · Faltam ${days} dias` : ''}</>
           : track === 'enem' ? 'Próxima data no calendário do Enem' : 'Escolha um concurso para acompanhar a data da prova'}</p>
+        {onChooseContest && <button className="study-secondary" onClick={onChooseContest}>Escolher concurso</button>}
       </div>
       <div className={styles.next}>
         {todayGoal > 0 ? <><strong>Meta de hoje</strong><progress aria-label="Meta de hoje" value={Math.min(logged,todayGoal)} max={todayGoal}/>
