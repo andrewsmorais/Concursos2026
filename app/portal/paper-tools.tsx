@@ -4,7 +4,7 @@ import css from './book.module.css'
 
 export type PaperPrefs = { tone: 'white' | 'cream' | 'night'; zoom: number }
 
-export default function PaperTools({ prefs, change }: {prefs: PaperPrefs; change: (p: PaperPrefs) => void}) {
+export default function PaperTools({ prefs, change, showFocus = true }: {prefs: PaperPrefs; change: (p: PaperPrefs) => void; showFocus?: boolean}) {
   const [focus,setFocus] = useState(false)
   useEffect(() => {
     if (!focus) return
@@ -15,9 +15,9 @@ export default function PaperTools({ prefs, change }: {prefs: PaperPrefs; change
     return () => document.removeEventListener('keydown',key)
   },[focus])
   return <div className={css.preferences} data-writing-focus={focus || undefined} aria-label="Opções de leitura" role="group">
-    <button className="study-secondary" aria-pressed={focus} onClick={() => setFocus(!focus)}>
+    {showFocus && <button className="study-secondary" aria-pressed={focus} onClick={() => setFocus(!focus)}>
       {focus ? <Minimize2 size={16}/> : <Maximize2 size={16}/>} {focus ? 'Sair do foco' : 'Modo foco'}
-    </button>
+    </button>}
     <div role="group" aria-label="Cor da folha" className={css.colors}>
       {([['white','Papel branco'],['cream','Papel creme'],['night','Papel escuro']] as const).map(([tone,label]) =>
         <button key={tone} type="button" data-swatch={tone} title={label} aria-label={label} aria-pressed={tone === prefs.tone} onClick={() => change({...prefs,tone})}/>)}

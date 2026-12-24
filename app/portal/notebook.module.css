@@ -95,6 +95,11 @@
 .sheet[data-ruled=true] .content {
   background: repeating-linear-gradient(transparent 0, transparent calc(var(--rule) - 1px), var(--writing-rule) calc(var(--rule) - 1px), var(--writing-rule) var(--rule));
 }
+.sheet[data-template=grid] .content {
+  background-image: linear-gradient(to right, var(--writing-rule) 1px, transparent 1px),
+    linear-gradient(to bottom, transparent calc(100% - 1px), var(--writing-rule) 1px);
+  background-size: var(--rule) var(--rule);
+}
 .rich .content {
   outline: none;
   min-height: calc(30 * var(--rule));

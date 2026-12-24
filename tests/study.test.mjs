@@ -12,7 +12,7 @@ registerHooks({
     return nextResolve(specifier, context)
   },
 })
-const { attemptItems, attemptLabel, contestPracticeQuestions, drawContestPractice, draw, makeQuestions, matchesAnswer, topics } = await import('../lib/study.ts')
+const { attemptItems, attemptLabel, contestPracticeBank, drawPractice, draw, hasAutomaticScore, makeQuestions, matchesAnswer, topics } = await import('../lib/study.ts')
 const { registerErrors, performanceBySubject, rate } = await import('../lib/reviews.ts')
 const { cycleSubjects, dayBlocks, studyWeek, updateDay } = await import('../lib/study-plan.ts')
 const { paidThrough } = await import('../lib/subscription.ts')
@@ -81,13 +81,13 @@ test('seleção e capítulos de edital ficam restritos ao objetivo', () => {
 test('treino personalizado recupera apenas as questões sorteadas para o concurso e tema', async () => {
   const { publishedContests } = await import('../lib/exam-catalog.ts')
   for (const contest of publishedContests) {
-    const bank = contestPracticeQuestions(contest.id)
+    const bank = contestPracticeBank(contest.id)
     assert.ok(bank.length >= 30, contest.id)
-    assert.ok(new Set(bank.map(question => question.subject)).size >= 2, contest.id)
-    const chapter = bank.find(question => question.chapter && lessons[question.chapter]).chapter
-    const pool = bank.filter(question => question.chapter === chapter)
+    assert.ok(new Set(bank.map(item => item.discipline)).size >= 2, contest.id)
+    const { theme: chapter, discipline } = bank.find(item => item.theme && lessons[item.theme])
+    const pool = bank.filter(item => item.theme === chapter && item.discipline === discipline).map(item => item.question)
     const count = Math.min(pool.length, 3)
-    const ids = drawContestPractice(pool, count)
+    const ids = drawPractice(pool, count)
     const customLabel = contest.organization + ' · ' + lessons[chapter].title
     const attempt = JSON.parse(JSON.stringify({ track: 'concursos', topic: 'misto', count, ids, customLabel }))
     assert.equal(new Set(ids).size, count)
@@ -95,6 +95,21 @@ test('treino personalizado recupera apenas as questões sorteadas para o concurs
     assert.ok(attemptItems(attempt).every(question => question.chapter === chapter))
     assert.equal(attemptLabel(attempt), customLabel)
   }
+  const subjects = id => [...new Set(contestPracticeBank(id).map(item => item.discipline))].sort()
+  assert.deepEqual(subjects('pmes2603'), ['Administração Pública', 'Atualidades', 'Geografia', 'História', 'Informática', 'Matemática', 'Português'].sort())
+  assert.deepEqual(subjects('sjp-545'), ['Conhecimentos específicos', 'Informática', 'Legislação', 'Matemática/Raciocínio Lógico', 'Português'].sort())
+  assert.deepEqual(subjects('seduc-sp-01-2026'), ['Gestão de sala de aula', 'Língua Portuguesa'])
+})
+
+test('a revisão dissertativa preserva o treino sem registrar erro ou nota objetiva', () => {
+  const [{question}] = contestPracticeBank('pmes2603')
+  const attempt = {track:'concursos',topic:'misto',mode:'written',count:1,ids:[question.id],customLabel:'PM-SP · Português',
+    answers:{[question.id]:{result:'',reasoning:'Minha justificativa'}},finished:Date.now()}
+  assert.equal(hasAutomaticScore(attempt),false)
+  assert.deepEqual(registerErrors({},attempt),{})
+  assert.deepEqual(performanceBySubject([attempt]),[])
+  assert.deepEqual(attemptItems(attempt),[question])
+  assert.equal(hasAutomaticScore({...attempt,customLabel:undefined}),true)
 })
 
 test('edições e gabaritos do Enem sobrevivem à retomada e geram revisões por matéria', async () => {

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { contests } from '../../lib/exam-catalog'
-import { attemptItems, formatNumber, attemptLabel } from '../../lib/study'
+import { attemptItems, formatNumber, attemptLabel, hasAutomaticScore } from '../../lib/study'
 import { formatPlanDate, studyDate, studyDuration } from '../../lib/study-plan'
 import { lessons } from '../../lib/visual-lessons'
 import type { Study } from './portal'
@@ -14,11 +14,12 @@ export default function StudyHistory({ study }: { study: Study }) {
   const rows: { date: string; scope: string; type: string; title: string; detail: React.ReactNode }[] = []
   const name = (key: string) => key === 'enem' ? 'Enem' : key === 'concurso:tjsp2503' ? 'TJSP · Escrevente' : key === 'pessoal' ? 'Pessoal' : contests.find(item => 'concurso:' + item.id === key)?.organization ?? 'Concursos'
   for (const exam of study.history) {
+    const scored = hasAutomaticScore(exam)
     rows.push({ date: studyDate(exam.finished), scope: exam.contestId ? 'concurso:' + exam.contestId : exam.track,
-      type: 'Simulado', title: attemptLabel(exam) + ' · ' + exam.correct + ' de ' + exam.count + ' acertos',
+      type: 'Simulado', title: attemptLabel(exam) + ' · ' + (scored ? exam.correct + ' de ' + exam.count + ' acertos' : 'Revisão guiada'),
       detail: <ol>{attemptItems(exam).map(q => <li key={q.id}>{q.prompt}
-        <p>Sua resposta · {exam.answers[q.id]?.result || '—'} {exam.answers[q.id]?.reasoning}</p>
-        <p>Gabarito · {formatNumber(q.result)}. {q.explanation}</p></li>)}</ol> })
+        <p>Sua resposta · {exam.answers[q.id]?.result || exam.answers[q.id]?.reasoning || '—'} {exam.answers[q.id]?.result && exam.answers[q.id]?.reasoning}</p>
+        <p>{scored ? 'Gabarito' : 'Resposta de referência'} · {formatNumber(q.result)}. {q.explanation}</p></li>)}</ol> })
   }
   for (const essay of study.essays) {
     const key = essay.key.split(':')

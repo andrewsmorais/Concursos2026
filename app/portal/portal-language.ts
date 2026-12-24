@@ -10,7 +10,7 @@ const pt = {
   title: 'Portal de estudos', home: 'Voltar ao site', signIn: 'Entrar', signOut: 'Sair da conta', track: 'Sua trilha', menu: 'Menu do portal', studyAreas: 'Áreas de estudo',
   searchMenu: 'Busca de concursos e provas', profile: 'Meu perfil', personal: 'Perfil', agenda: 'Minha rotina', plan: 'Plano de estudo',
   calendar: 'Calendário do Enem', sisu: 'Cursos pelo Sisu', exam: 'Simulado', essay: 'Redação',
-  progress: 'Meu progresso', materials: 'Apostila digital', notes: 'Notas', install: 'Instalar aplicativo', history: 'Consultar histórico', news: 'Notícias e avisos',
+  progress: 'Meu progresso', materials: 'Apostila digital', notes: 'Notas', install: 'Instalar aplicativo', history: 'Consultar histórico',
   contests: 'Pesquisar concursos', settings: 'Configurações',
   preferences: 'Preferências', billing: 'Assinatura e pagamento', privacy: 'Privacidade', guide: 'Manual do portal',
   language: 'Idioma da interface', languageNote: 'As questões, os editais e os materiais desta prévia estão em português.',
@@ -30,7 +30,7 @@ const pt = {
     ['Reveja os erros', 'Na correção do simulado, filtre as questões que você errou e consulte as resoluções. Você pode reabrir um simulado concluído em Meu progresso.'],
     ['Acompanhe os estudos', 'Em Configurações, abra Consultar histórico. Filtre por atividade, preparação ou data. Com a conta conectada, aguarde a confirmação da sincronização antes de trocar de aparelho.'],
     ['Escreva no caderno', 'Em Redação, abra Escolher tema. Use Aa para títulos e formatação. Em Mais opções, adicione uma folha ou imprima. Clique em Terminei e abra Minha revisão ou solicite uma correção. Em Meus textos, escolha o tema para rever o rascunho e as versões guardadas.'],
-    ['Consulte os documentos', 'Em Pesquisar concursos, abra os detalhes do concurso e consulte suas provas e gabaritos anteriores. Acompanhe retificações em Notícias e avisos.'],
+    ['Consulte os documentos', 'Em Pesquisar concursos, abra os detalhes para consultar provas anteriores, gabaritos e comunicados do edital.'],
   ],
 }
 
@@ -38,7 +38,7 @@ const en: typeof pt = {
   title: 'Study portal', home: 'Back to website', signIn: 'Sign in', signOut: 'Sign out', track: 'Your track', menu: 'Portal menu', studyAreas: 'Study areas',
   searchMenu: 'Exam and past paper search', profile: 'My profile', personal: 'Profile', agenda: 'My routine', plan: 'Study plan',
   calendar: 'Enem calendar', sisu: 'Sisu courses', exam: 'Practice test', essay: 'Essay practice',
-  progress: 'My progress', materials: 'Study guide', notes: 'Notes', install: 'Install app', history: 'View history', news: 'News and notices',
+  progress: 'My progress', materials: 'Study guide', notes: 'Notes', install: 'Install app', history: 'View history',
   contests: 'Search public service exams', settings: 'Settings',
   preferences: 'Preferences', billing: 'Subscription and payment', privacy: 'Privacy', guide: 'Portal guide',
   language: 'Interface language', languageNote: 'Questions, official notices and study materials in this preview are in Portuguese.',
@@ -55,7 +55,7 @@ const en: typeof pt = {
     ['Log your activities', 'Use Study calendar to log study time and topics. Add completed practice tests and draft versions from their screens or enter the activity manually.'],
     ['Practice and review', 'Choose a question count and use the stopwatch if you like. Review the solutions when you finish.'],
     ['Use the notebook', 'In Essay practice, select Escolher tema to choose a topic. Use Aa for formatting and Mais opções for pages and printing. Select Terminei to review your text or request feedback. Meus textos opens your drafts and saved versions.'],
-    ['Read exam documents', 'In Search public service exams, open the exam details to see available past papers and answer keys. Check News and notices for official changes.'],
+    ['Read exam documents', 'In Search public service exams, open the exam details to see available past papers, answer keys and notices.'],
   ],
 }
 
@@ -63,7 +63,7 @@ const esES: typeof pt = {
   title: 'Portal de estudio', home: 'Volver al sitio web', signIn: 'Iniciar sesión', signOut: 'Cerrar sesión', track: 'Tu itinerario', menu: 'Menú del portal', studyAreas: 'Áreas de estudio',
   searchMenu: 'Búsqueda de oposiciones y exámenes', profile: 'Mi perfil', personal: 'Perfil', agenda: 'Mi rutina', plan: 'Plan de estudio',
   calendar: 'Calendario del Enem', sisu: 'Titulaciones del Sisu', exam: 'Simulacro', essay: 'Práctica de redacción',
-  progress: 'Mi progreso', materials: 'Guía de estudio', notes: 'Notas', install: 'Instalar aplicación', history: 'Consultar historial', news: 'Noticias y avisos',
+  progress: 'Mi progreso', materials: 'Guía de estudio', notes: 'Notas', install: 'Instalar aplicación', history: 'Consultar historial',
   contests: 'Buscar oposiciones', settings: 'Ajustes',
   preferences: 'Preferencias', billing: 'Suscripción y pago', privacy: 'Privacidad', guide: 'Manual del portal',
   language: 'Idioma de la interfaz', languageNote: 'Las preguntas, las convocatorias y los materiales de esta versión están en portugués.',
@@ -80,7 +80,7 @@ const esES: typeof pt = {
     ['Registra las actividades', 'Anota el tiempo y los temas en la agenda. Añade simulacros y versiones de redacción desde sus pantallas o regístralos manualmente.'],
     ['Practica y repasa', 'Elige el número de preguntas y usa el cronómetro si quieres. Consulta las soluciones al terminar.'],
     ['Escribe en el cuaderno', 'Pulsa Escolher tema para elegir el tema. Usa Aa para dar formato al texto y Mais opções para añadir hojas o imprimir. Pulsa Terminei para revisar tu texto o pedir una corrección. En Meus textos puedes recuperar tus borradores y versiones guardadas.'],
-    ['Consulta los documentos', 'En Buscar oposiciones, abre los detalles para consultar exámenes anteriores y plantillas de respuestas. Consulta Noticias y avisos para ver los cambios oficiales.'],
+    ['Consulta los documentos', 'En Buscar oposiciones, abre los detalles para consultar exámenes anteriores, plantillas de respuestas y avisos oficiales.'],
   ],
 }
 
@@ -89,7 +89,7 @@ const esLatam: typeof pt = {
   settings: 'Configuración', languageNote: 'Las preguntas, los avisos oficiales y los materiales de esta versión están en portugués.',
   price: 'Mensualidad prevista', payment: 'Método de pago', noneRegistered: 'Sin método de pago registrado',
   methods: 'Métodos de pago', refunds: 'Cancelación y devoluciones', terms: 'Términos de uso',
-  help: [...esES.help.slice(0, -1), ['Consulta los documentos', 'En Buscar concursos públicos, abre los detalles para consultar exámenes anteriores y claves de respuestas. Consulta Noticias y avisos para ver los cambios oficiales.']],
+  help: [...esES.help.slice(0, -1), ['Consulta los documentos', 'En Buscar concursos públicos, abre los detalles para consultar exámenes anteriores, claves de respuestas y avisos oficiales.']],
 }
 
 export const portalText = { 'pt-BR': pt, en, 'es-ES': esES, 'es-419': esLatam }

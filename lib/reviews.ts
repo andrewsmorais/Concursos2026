@@ -1,11 +1,12 @@
 import { createEmptyCard, fsrs, Rating, type Card, type Grade } from 'ts-fsrs'
-import { attemptItems, matchesAnswer, type Topic, type Track } from './study'
+import { attemptItems, hasAutomaticScore, matchesAnswer, type Topic, type Track } from './study'
 import { summarizeResults } from './study-plan'
 
 const scheduler = fsrs({ enable_fuzz: false })
 export type Memory = Record<string, Card>
 type Exam = {
   track: Track; topic: Topic; count: number; ids?: string[]; finished: number
+  mode?: string; customLabel?: string
   answers: Record<string, { result: string }>
 }
 
@@ -16,6 +17,7 @@ export function rate(previous: Card | undefined, grade: Grade, now: Date): Card 
 }
 
 export function registerErrors(previous: Memory = {}, exam: Exam) {
+  if (!hasAutomaticScore(exam)) return previous
   const cards = { ...previous }
   for (const item of attemptItems(exam)) {
     if (!matchesAnswer(exam.answers[item.id]?.result ?? '', item.result)) {
@@ -26,7 +28,7 @@ export function registerErrors(previous: Memory = {}, exam: Exam) {
 }
 
 export function performanceBySubject(history: Exam[]) {
-  return summarizeResults(history.slice(0, 12).flatMap(exam => {
+  return summarizeResults(history.filter(hasAutomaticScore).slice(0, 12).flatMap(exam => {
     const questions = attemptItems(exam)
     return [...new Set(questions.map(q => q.subject))].map(topic => {
       const items = questions.filter(q => q.subject === topic)

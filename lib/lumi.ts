@@ -3,7 +3,7 @@ import { formatPlanDate } from './study-plan'
 import { lessons } from './visual-lessons'
 import { internalContestNotice } from './contest-documents'
 
-export type Destination = 'agenda'|'plano'|'materiais'|'configuracoes'|'notas'|'simulado'|'progresso'|'redacao'|'noticias'|'pesquisar'|'sisu'|'calendario'
+export type Destination = 'agenda'|'plano'|'materiais'|'configuracoes'|'notas'|'simulado'|'progresso'|'redacao'|'pesquisar'|'sisu'|'calendario'
 export type Context = { today:string; contest?:Contest; enem?:boolean; routine?:string; weakness?:string }
 export type Reply = { text:string; go?:Destination; button?:string; source?:string; lesson?:string; ask?:boolean }
 const normalize = (s:string)=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/[^a-z0-9]+/g,' ').trim()
@@ -14,7 +14,7 @@ const guide:[RegExp,Destination,string,string][]=[
   [/assinatura|pagamento|cobran|cartao|cancel|estorno|reembolso|mensalidade|quanto custa|plano pago/,'configuracoes','Assinatura','Abra Configurações e consulte a assinatura. São 7 dias de teste e plano mensal de R$ 37,90. O checkout está em ambiente de testes. Nunca envie senha nem dados de cartão aqui.'],
   [/idioma|tema escuro|tema claro|privacidade|manual|configura|historico|instalar|celular|tablet/,'configuracoes','Configurações','Em Configurações você encontra preferências, histórico, privacidade, manual e o guia para instalar no celular ou tablet.'],
   [/prova.*anterior|gabarito|provas antigas/,'pesquisar','Pesquisar concursos','Em Pesquisar concursos, abra os detalhes do concurso e escolha Provas e gabaritos anteriores. Para o Enem, consulte o Calendário do Enem.'],
-  [/noticia|aviso|retific/,'noticias','Notícias e avisos','Confira os avisos do seu objetivo e a data da última atualização. Antes da inscrição confira também a banca.'],
+  [/noticia|aviso|retific/,'pesquisar','Pesquisar concursos','Abra os detalhes do concurso para consultar os comunicados do edital. Para o Enem, veja o calendário da sua trilha.'],
   [/anota|grifar|marcar trecho|caderno de notas|minhas notas/,'notas','Notas','Selecione o trecho na apostila e abra Anotar. Escolha Grifar e salvar ou Anotar. Em Notas você pode editar o texto e voltar à origem.'],
   [/apostila|pdf|imprimir|mapa visual|baixar|capitulo/,'materiais','Apostila','Na Apostila, escolha a edição e as matérias. Alterne entre leitura e mapa visual. Use os controles no topo para baixar ou imprimir em A4. Consulte a referência de cada capítulo.'],
   [/caderno de erros|revisar|revisao|errei/,'progresso','Meu progresso','Em Meu progresso, abra um simulado concluído para rever suas respostas, ver a resolução e filtrar as questões que você errou.'],

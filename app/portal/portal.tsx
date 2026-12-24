@@ -8,14 +8,12 @@ import { flushSync } from 'react-dom'
 import CloudState from './cloud-state'
 import { labels, type Membership } from '../../lib/subscription'
 import StudyHistory from './study-history'
-import ContestPractice from './contest-practice'
+import ExamPractice from './exam-practice'
 import Helper from './lumi'
 import { validPhoto } from './photo-picker'
 import StudyToday from './study-today'
 import { performanceBySubject, type Memory } from '../../lib/reviews'
-import { attemptLabel, attemptItems, draw, formatNumber, localExamForQuestion, localExamResult, matchesAnswer, objectiveExams, revisionCriteria, topicLabels, topics, tracks, writingGuide, writingThemes, type Question } from '../../lib/study'
-import { chapterQuestions } from '../../lib/chapter-quiz'
-import { chapterPractice, relatedChapters } from '../../lib/study-map'
+import { attemptLabel, attemptItems, contestPracticeBank, draw, formatNumber, localExamForQuestion, localExamResult, matchesAnswer, objectiveExams, revisionCriteria, topicLabels, topics, tracks, writingGuide, writingThemes, type Question } from '../../lib/study'
 import { tjspObjectiveThresholds } from '../../lib/tjsp-simulation'
 import { enemBookletQuestions, enemYearsWithFullPapers, type EnemLanguage } from '../../lib/enem-booklets'
 import { contestBookletForId, contestBookletQuestions, contestBooklets } from '../../lib/contest-booklets'
@@ -25,11 +23,10 @@ import type { ContestAssessment } from '../../lib/contest-writing'
 import { ContestAssessmentForm, ContestAssessmentHistory } from './contest-assessment'
 import EssayComparison from './essay-comparison'
 import { lessons } from '../../lib/visual-lessons'
-import { pastQuestions } from '../../lib/exam-history'
 import { StudyPdf } from './study-pdf'
 import { internalContestNotice, seresWritingFile } from '../../lib/contest-documents'
 import type { PerformanceTopic, Topic, Track } from '../../lib/study'
-import { contests, isPublishedContest, publishedContests, essayGuide, examFormats } from '../../lib/exam-catalog'
+import { contests, isPublishedContest, publishedContests, essayGuide } from '../../lib/exam-catalog'
 import type { Contest } from '../../lib/exam-catalog'
 import { cycleSubjects, daysBetween, nearExamDays, studyDate } from '../../lib/study-plan'
 import type { ContestChange, StudyLogEntry, StudyPlan, StudyProfile, Syllabus } from '../../lib/study-plan'
@@ -43,8 +40,7 @@ import type { StudyResult } from './progress'
 import StudyMaterials, { type Place } from './study-materials'
 import PaperTools, { type PaperPrefs } from './paper-tools'
 import Notes, { type StudyNote } from './notes'
-import { availableBooks, chapterPlan, enemNotice } from '../../lib/study-library'
-import StudyNews from './study-news'
+import { availableBooks, enemNotice } from '../../lib/study-library'
 import StudyCalendar from './study-calendar'
 import StudyPlanner from './study-planner'
 import PersonalProfileForm, { PortalSettings } from './study-profile'
@@ -61,7 +57,7 @@ import styles from './portal.module.css'
 
 type Mode = 'written' | 'objective'
 type ColorTheme = 'light' | 'dark'
-type Section = 'agenda' | 'calendario' | 'simulado' | 'redacao' | 'progresso' | 'plano' | 'perfil' | 'configuracoes' | 'noticias' | 'materiais' | 'notas' | 'sisu' | 'pesquisar'
+type Section = 'agenda' | 'calendario' | 'simulado' | 'redacao' | 'progresso' | 'plano' | 'perfil' | 'configuracoes' | 'materiais' | 'notas' | 'sisu' | 'pesquisar'
 type Answer = { result: string; reasoning: string }
 type Timer = { elapsed: number; runningSince?: number }
 type Attempt = {
@@ -109,12 +105,12 @@ const emptyAnswer = { result: '', reasoning: '' }
 const emptyStudy: Study = { drafts: {}, customEssayThemes: {}, studyLog: {}, history: [], essays: [], attempts: {}, plans: {}, profiles: {}, syllabi: {}, followedContests: [] }
 const nav = [
   ['agenda', 'agenda'], ['simulado', 'exam'], ['redacao', 'essay'],
-  ['progresso', 'progress'], ['materiais', 'materials'], ['notas','notes'], ['noticias', 'news'], ['configuracoes', 'settings'],
+  ['progresso', 'progress'], ['materiais', 'materials'], ['notas','notes'], ['configuracoes', 'settings'],
 ] as const
 const emptyPersonalProfile: PersonalProfile = { name: '', age: '', email: '', phone: '' }
 const preparationScope = (track: Track, contestId?: string) => track === 'concursos' && contestId ? `concurso:${contestId}` : track
 const isAnswered = (answer?: Answer) => Boolean(answer?.result.trim() || answer?.reasoning.trim())
-const completeAnswer = (mode: Mode, answer?: Answer) => Boolean(answer?.result.trim()
+const completeAnswer = (mode: Mode, answer?: Answer, guidedReview = false) => guidedReview ? Boolean(answer?.reasoning.trim()) : Boolean(answer?.result.trim()
   && (mode === 'objective' || (/^-?\d+(?:[.,]\d+)?%?$/.test(answer.result.trim()) && answer.reasoning.trim())))
 const elapsedTimer = (timer: Timer, now: number) => timer.elapsed
   + (timer.runningSince === undefined ? 0 : Math.max(0, now - timer.runningSince))
@@ -157,8 +153,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
   const [simulationTarget, setSimulationTarget] = useState<string>()
   const [mobileMenu, setMobileMenu] = useState(false)
   const [preview,setPreview] = useState<string>()
-  const [pastFilter,setPastFilter] = useState('')
-  const [pastCount,setPastCount] = useState(10)
+  const [suggestedSubject, setSuggestedSubject] = useState<PerformanceTopic>()
   const [foreign,setForeign] = useState<EnemLanguage>('ingles')
   const [bookletYear,setBookletYear] = useState<number>(enemYearsWithFullPapers[0])
   const [bookletDay,setBookletDay] = useState<1|2>(1)
@@ -264,7 +259,6 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
   const track = simTarget ? (simTarget === 'enem' ? 'enem' : 'concursos') : study.track
   const focusedContest = study.track === 'concursos' ? publishedContests.find(item => item.id === study.focusContestId) : undefined
   const contest = simTarget ? publishedContests.find(item => item.id === simTarget) : focusedContest
-  const examFormat = contest && examFormats[contest.id]
   const contestExams = objectiveExams(contest?.id)
   const historicalContest = contestBooklets.find(item => item.contestId === contest?.id)
   const scope = preparationScope(track ?? 'enem', contest?.id)
@@ -309,7 +303,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
     // The URL can set the initial track. Explicit selections take precedence on reload.
     const url = new URL(window.location.href)
     setPreview(undefined)
-    setPastFilter('')
+    setSuggestedSubject(undefined)
     setTopic('misto')
     if (url.searchParams.has('livro') || url.searchParams.has('trilha') || url.searchParams.has('secao')) {
       url.searchParams.delete('livro')
@@ -364,7 +358,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
 
   function selectSimulationTarget(value: string) {
     setSimulationTarget(value)
-    setPastFilter('')
+    setSuggestedSubject(undefined)
     setTopic('misto')
     setMistakesOnly(false)
     setDeliveryOpen(false)
@@ -373,13 +367,6 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
   function openContestBook(targetScope: string) {
     navigate('materiais')
     turn({ scope: targetScope, chapter: '', view: 'text' })
-  }
-
-  function openContestWriting() {
-    navigate('redacao')
-    if (!contest) return
-    const topic = writingTopics('concursos', contest.id, study.customEssayThemes[scope] ?? [])[0]
-    chooseTheme({ track: 'concursos', contestId: contest.id, year: topic.year?.toString() ?? '', topicId: topic.id })
   }
 
   function clearContestFocus() {
@@ -443,17 +430,13 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
       count: 1, minutes: 0, subject: version.theme })
   }
 
-  const historical = pastFilter ? pastQuestions.filter(q => q.subject === pastFilter)
-    : pastQuestions.filter(q => !['ingles','espanhol'].includes(q.subject) || q.subject === foreign).slice(0,pastCount)
-  const chapters = focus ? chapterPlan(scope !== 'enem',study.syllabi[scope],study.chapterSelection?.[scope],focus.preset).selected : []
-  const bookIds = chapters.flatMap(key => chapterQuestions.filter(q => q.chapter === key).map(q => q.id))
-  function start(ids?: string[], customLabel?: string) {
+  function start(ids?: string[], customLabel?: string, customMode?: Mode) {
     if (!track || (ids && !ids.length)) return
     const started = Date.now()
     setStudy(previous => ({
       ...previous, attempts: {
         ...previous.attempts, [scope]: { track, contestId: contest?.id, topic: ids ? 'misto' : topic,
-          mode: !ids && writtenAllowed ? mode : 'objective', count: ids?.length ?? count,
+          mode: customMode ?? (!ids && writtenAllowed ? mode : 'objective'), count: ids?.length ?? count,
           ids: ids ?? draw(track,topic,count), started, answers: {}, timer: { elapsed: 0 }, examView:'single', customLabel },
       },
     }))
@@ -475,12 +458,16 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
   }
 
   const active = reviewing ?? attempt
+  const guidedReview = Boolean(active?.mode === 'written' && active.customLabel)
   const questions = active ? attemptItems(active) : []
+  const disciplines = active?.customLabel && active.contestId
+    ? new Map(contestPracticeBank(active.contestId).map(item => [item.question.id, item.discipline]))
+    : undefined
   const questionNumber = (question: Question, index: number) => active?.customLabel ? index + 1 : question.number ?? index + 1
   const currentQuestion = questions.find(item=>item.id===active?.cursor) ?? questions[0]
   const currentIndex = questions.indexOf(currentQuestion)
   const singleQuestion = active?.examView !== 'list'
-  const pending = questions.filter(item=>active && !completeAnswer(active.mode,active.answers[item.id]))
+  const pending = questions.filter(item=>active && !completeAnswer(active.mode,active.answers[item.id],guidedReview))
   const marked = questions.filter(item=>active?.flagged?.includes(item.id))
   const isEnemBooklet = active?.ids?.[0]?.startsWith('inep-caderno-')
   const activeContestBooklet = contestBookletForId(active?.ids?.[0])
@@ -490,7 +477,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
   const localResult = active?.finished && !active.customLabel && localExam && active.ids?.length === localExam.questions.length &&
     active.ids.every((id,i) => id === localExam.questions[i].id) ? localExamResult(localExam,active.answers) : undefined
   const answered = questions.filter(item => isAnswered(active?.answers[item.id])).length
-  const completed = active ? questions.filter(item => completeAnswer(active.mode, active.answers[item.id])).length : 0
+  const completed = active ? questions.filter(item => completeAnswer(active.mode, active.answers[item.id],guidedReview)).length : 0
   const correct = questions.filter(item => matchesAnswer(active?.answers[item.id]?.result ?? '', item.result)).length
   const savedChoice = study.lastWriting?.[scope]
   const writingChoice = (essayChoice && (!essayChoice.contestId || isPublishedContest(essayChoice.contestId)) ? essayChoice : undefined)
@@ -622,7 +609,10 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
     if (!track) selectTrack(next === 'pesquisar' ? 'concursos' : 'enem')
     if(next==='configuracoes') setSettingsKey(n=>n+1)
     setInitialTab('preferences')
-    if (next !== 'simulado') setSimulationTarget(undefined)
+    if (next !== 'simulado') {
+      setSimulationTarget(undefined)
+      setSuggestedSubject(undefined)
+    }
     url.searchParams.delete('secao')
     url.searchParams.delete('trilha')
     if (next !== 'materiais') { setPreview(undefined); url.searchParams.delete('livro') }
@@ -642,7 +632,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
     if (!attempt || attempt.finished) {
       const author = Object.hasOwn(topics,suggested)
       setTopic(author ? suggested as Topic : 'misto')
-      setPastFilter(!author && pastQuestions.some(q => q.subject === suggested) ? suggested : '')
+      setSuggestedSubject(suggested)
       setMode('objective')
       prepareNewAttempt()
     }
@@ -658,25 +648,6 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
     if (!active || active.finished) return
     updateAttempt({ ...active,cursor:id })
     requestAnimationFrame(() => document.getElementById(`test-${id}`)?.focus())
-  }
-
-  function reviewTools(question: Question) {
-    const related = relatedChapters(question,focus?.preset ?? [])
-    const exact = question.chapter ?? question.exam?.chapter
-    const selected = related[0]
-    const next = chapterPractice(related,question.id).slice(0,3).map(item=>item.id)
-    if (!selected) return track === 'enem' ? <div className={styles.actions}>
-      <button type="button" className="study-secondary" onClick={()=>navigate('materiais')}>Abrir mapa do Enem</button>
-    </div> : null
-    return <div className={styles.actions}>
-      <button type="button" className="study-secondary" onClick={() => {
-        navigate('materiais')
-        turn({scope,chapter:selected,view:'sheet'})
-      }}>{selected === exact ? 'Revisar capítulo na apostila' : 'Ver material da disciplina'}</button>
-      {next.length > 0 && <button type="button" className="study-secondary" onClick={()=>practiceSelection(next)}>
-        {attempt && !attempt.finished ? 'Retomar simulado' : 'Praticar questões relacionadas'}
-      </button>}
-    </div>
   }
 
   return <div className={styles.portal} lang={language} data-tone={prefs.tone} data-collapsed={collapsed || undefined} style={{'--page-zoom': prefs.zoom/100} as React.CSSProperties} data-study-portal data-theme={colorTheme} data-writing={track && section === 'redacao' || undefined}>
@@ -742,15 +713,16 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
         {contest && !simTarget && section !== 'progresso' && section !== 'materiais' && section !== 'notas' && <div className={styles.focusBanner}>
           <span>Preparação para <strong>{contest.organization}</strong> · {contest.notice}</span>
           {contestDays !== undefined && contestDays >= 0 && contestDays <= nearExamDays &&
-            <button className="study-secondary" onClick={() => navigate('noticias')}>
+            <button className="study-secondary" onClick={() => navigate('pesquisar')}>
               {contestDays === 0 ? 'Prova hoje' : `Prova em ${contestDays} ${contestDays === 1 ? 'dia' : 'dias'}`}
             </button>}
           <button className="study-secondary" onClick={clearContestFocus}>Limpar foco</button>
         </div>}
         <section key={restoreId} lang="pt-BR" className={section === 'progresso' ? styles.progressWorkspace : styles.workspace} aria-labelledby="study-heading">
-          {(section === 'materiais' && chosenEdition || section === 'redacao' || section === 'notas' && selectedNote && study.notes?.some(n => n.id === selectedNote)) && <PaperTools key={section} prefs={prefs}
+          {section === 'redacao' && <PaperTools key={section} prefs={prefs}
             change={paperPrefs => setStudy(prev => ({ ...prev, paperPrefs }))}/>}
           {section === 'notas' && <Notes scope={scope} key={scope} notes={study.notes ?? []} selected={selectedNote} onSelect={setSelectedNote}
+            paperTools={<PaperTools prefs={prefs} showFocus={false} change={paperPrefs => setStudy(prev => ({ ...prev, paperPrefs }))}/>}
             storageFailed={storageFailed} onChange={notes => setStudy(prev => ({ ...prev, notes }))}
             onBack={({scope,chapter,view,fragments}) => { turn({scope,chapter,view, part:fragments[0]?.part}); navigate('materiais') }}
             onPrint={(note,page) => printWriting({ theme: note.title || 'Notas', text: notebookText(note.blocks), blocks: note.blocks },page)}/>}
@@ -800,8 +772,6 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
             onSimulate={() => navigate('simulado')} onAgenda={() => navigate('pesquisar')} onMaterials={() => navigate('materiais')}
             onGeneral={clearContestFocus} />}
 
-          {section === 'noticias' && <StudyNews track={track} contest={contest} followed={study.followedContests} />}
-
           {section === 'materiais' && !chosenEdition && <>
             <h2 id="study-heading">Apostila digital</h2>
             <label htmlFor="book-choice">Escolher apostila</label>
@@ -811,6 +781,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
             </select>
           </>}
           {section === 'materiais' && chosenEdition && <div data-book><StudyMaterials nvidia={providers.nvidia} key={bookScope} edition={edition} editions={editions} place={place}
+            paperTools={<PaperTools prefs={prefs} showFocus={false} change={paperPrefs => setStudy(prev => ({ ...prev, paperPrefs }))}/>}
             active={scope} onFocus={edition.contest ? () => selectContest(edition.contest!, 'materiais') : bookScope === 'enem' ? () => {
               selectTrack('enem')
               navigate('materiais')
@@ -863,10 +834,10 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
               </select>
             </div>}
             {!active && <>
-              {contestExams && contest && <ContestPractice key={contest.id} contest={contest} onStart={start}/>}
-              {track === 'enem' && <div className={styles.sourceBox}>
-                <h3>Prova completa do Enem</h3>
-                <p>Abra o caderno azul do Inep e registre as respostas no portal. A correção exclui itens anulados e mostra os acertos por área.</p>
+              {(contest || track === 'enem') && <ExamPractice key={contest?.id ?? 'enem'} contest={contest}
+                initialDiscipline={track === 'enem' && suggestedSubject ? topicLabels[suggestedSubject] : undefined} onStart={start}/>}
+              {track === 'enem' && <details className={styles.exitNotice}>
+                <summary>Prova completa do Enem</summary>
                 <div className={styles.fields}>
                   <div><label htmlFor="booklet-edition">Edição</label>
                     <select id="booklet-edition" value={bookletYear} onChange={event => setBookletYear(Number(event.target.value))}>
@@ -885,72 +856,29 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                     </select>
                   </div>}
                 </div>
-                <p>{bookletDay === 1 ? 'Reserve 5h30 para a prova objetiva e a redação. Escreva pela área de Redação com o tema da edição.' : 'Reserve 5 horas para a prova objetiva.'}</p>
-                <button onClick={() => start(enemBookletQuestions(bookletYear,bookletDay,foreign).map(item => item.id))}>Iniciar caderno oficial</button>
-              </div>}
-              {track === 'enem' ? <div className={styles.sourceBox}>
-                <h3>Provas anteriores do Enem</h3>
-                <p>Questões dos cadernos azuis de 2023 a 2026. Abra o enunciado de cada questão e marque a alternativa aqui. A correção usa o gabarito do Inep.</p>
-                <div className={styles.fields}><div><label htmlFor="past-subject">Matéria da prova anterior</label>
-                <select id="past-subject" value={pastFilter} onChange={e => setPastFilter(e.target.value)}>
-                  <option value="">Todas as matérias</option>
-                  {[...new Set(pastQuestions.map(q => q.subject))].map(key => <option key={key} value={key}>{topicLabels[key]}</option>)}
-                </select></div>
-                {!pastFilter && <div><label htmlFor="past-count">Questões oficiais</label>
-                  <select id="past-count" value={pastCount} onChange={e => setPastCount(Number(e.target.value))}><option>10</option><option>15</option></select>
-                </div>}
-                {!pastFilter && pastCount === 15 && <div><label htmlFor="past-language">Língua estrangeira</label>
-                  <select id="past-language" value={foreign} onChange={e => setForeign(e.target.value === 'espanhol' ? 'espanhol' : 'ingles')}>
-                    <option value="ingles">Inglês</option><option value="espanhol">Espanhol</option>
-                  </select></div>}
-                </div>
-                <div className={styles.actions}>
-                  <button onClick={() => start(historical.map(item => item.id))}>Treinar {historical.length} {historical.length === 1 ? 'questão oficial' : 'questões oficiais'}</button>
-                  <button className="study-secondary" onClick={() => navigate('materiais')}>Consultar apostila</button>
-                </div>
-              </div> : <div className={styles.sourceBox}>
-                <h3>{contest?.organization || 'Concursos'} · Programa e acervo</h3>
-                <p>{planSyllabus?.role || 'Escolha um concurso para consultar seu programa.'} {contest && 'Veja os assuntos na apostila e confira se a prova anterior é do mesmo cargo.'}</p>
-                <div className={styles.actions}>
-                  {focus && (focus.source.url.startsWith('/editais/')
-                    ? <StudyPdf title={focus.title} source={focus.source.url}>Ler edital</StudyPdf>
-                    : <a href={focus.source.url} target="_blank" rel="noreferrer">{focus.source.label}</a>)}
-                  <button className="study-secondary" onClick={() => openContestBook(scope)}>Revisar pela apostila</button>
-                  <button className="study-secondary" onClick={() => navigate('pesquisar')}>Ver provas de concursos</button>
-                </div>
-              </div>}
-              {examFormat && <div className={styles.sourceBox}>
-                <h3>Formato da prova no edital</h3>
-                <p>{examFormat.objective}</p>
-                <p>{examFormat.writing}</p>
-                {contestExams ? <button className="study-secondary" onClick={() => openContestBook(scope)}>Ver mapa do edital na apostila</button>
-                  : <a href={examFormat.source} target="_blank" rel="noreferrer">Conferir na banca</a>}
-              </div>}
-              {contestExams && <div className={styles.sourceBox}>
-                <h3>{contestExams[0].title} · Simulados objetivos</h3>
-                <p>{contestExams[0].questions.length} questões por caderno, com acertos por bloco e gabarito comentado.</p>
-                {contestExams.map((exam,index)=><div key={exam.prefix} className={styles.actions}>
-                  <button onClick={() => start(exam.questions.map(item => item.id))}>Iniciar simulado {index + 1}</button>
-                  <button className="study-secondary" onClick={async () => {
-                    const { makeQuestionPaper } = await import('./study-sheet-pdf')
-                    makeQuestionPaper(`${exam.title} · Caderno ${index + 1}`,exam.questions,exam.sections)
-                      .save(`simulado-${contest?.id}-${index + 1}.pdf`)
-                  }}>Baixar caderno {index + 1} em PDF</button>
-                </div>)}
-                <button className="study-secondary" onClick={openContestWriting}>Treinar redação</button>
-              </div>}
-              {historicalContest && <div className={styles.sourceBox}>
-                <h3>Simular com uma prova anterior</h3>
-                <p>{historicalContest.label} · {historicalContest.answers.length} questões. Leia o PDF e registre as alternativas no portal. A correção usa o gabarito publicado para esse caderno.</p>
-                <button onClick={() => start(contestBookletQuestions.filter(item =>
-                  contestBookletForId(item.id) === historicalContest).map(item => item.id))}>Iniciar prova anterior</button>
-              </div>}
-              {bookIds.length > 0 && <div className={styles.sourceBox}>
-                <h3>Treino da apostila · {focus?.title}</h3>
-                <p>Uma questão autoral para cada capítulo da sua seleção. {planSyllabus?.role}</p>
-                <button onClick={() => start(bookIds)}>Treinar minha seleção ({bookIds.length})</button>
-              </div>}
-              {!contest && <>
+                <button onClick={() => start(enemBookletQuestions(bookletYear,bookletDay,foreign).map(item => item.id))}>Iniciar caderno</button>
+              </details>}
+              {contestExams && <details key={contest?.id} className={styles.exitNotice}>
+                <summary>Prova completa</summary>
+                <form onSubmit={event => {
+                  event.preventDefault()
+                  const selected = new FormData(event.currentTarget).get('booklet')
+                  const questions = selected === 'historical'
+                    ? contestBookletQuestions.filter(item => contestBookletForId(item.id) === historicalContest)
+                    : contestExams.find(exam => exam.prefix === selected)?.questions
+                  if (questions?.length) start(questions.map(item => item.id))
+                }}>
+                  <label htmlFor="contest-booklet">Caderno</label>
+                  <select id="contest-booklet" name="booklet">
+                    {contestExams.map((exam, index) => <option value={exam.prefix} key={exam.prefix}>
+                      Caderno {index + 1} · {exam.questions.length} questões
+                    </option>)}
+                    {historicalContest && <option value="historical">{historicalContest.label}</option>}
+                  </select>
+                  <button type="submit">Iniciar caderno</button>
+                </form>
+              </details>}
+              {!contest && track === 'concursos' && <>
               <h3>Simulado livre · Autoral</h3>
               <p>Treino complementar com questões próprias. A correção aparece ao terminar.</p>
               <p className="study-note">Para treinar cálculos com justificativa escrita, selecione Matemática, Porcentagem ou Razão e proporção.</p>
@@ -968,19 +896,19 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
               <button onClick={() => start()}>Iniciar simulado</button>
               </>}
             </>}
-            {active && !active.finished && <div className={styles.examLayout}>
+            {active && !active.finished && <div className={styles.examLayout} data-paper={!singleQuestion || undefined}>
               <div>
                 <p><strong>{attemptLabel(active)}</strong> · {completed} de {active.count} completas</p>
                 <div className={styles.actions}>
                   {activeBooklet && <StudyPdf title={attemptLabel(active)} source={activeBooklet.url}>Abrir caderno da prova</StudyPdf>}
                   <button className="study-secondary" onClick={()=>updateAttempt({...active,examView:singleQuestion?'list':'single'})}>
-                    {singleQuestion ? 'Ver todas as questões' : 'Ver uma questão por vez'}
+                    {singleQuestion ? 'Versão prova' : 'Uma questão por vez'}
                   </button>
                 </div>
                 <progress aria-label="Questões completas" value={completed} max={active.count} />
                 <div className={styles.questionIndex} role="group" aria-label="Navegar pelas questões">
                   {questions.map((item, index) => {
-                    const done = completeAnswer(active.mode, active.answers[item.id])
+                    const done = completeAnswer(active.mode, active.answers[item.id], guidedReview)
                   const number = questionNumber(item, index)
                     const flagged = active.flagged?.includes(item.id)
                     return <button key={item.id} type="button"
@@ -994,22 +922,27 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                   const answer = active.answers[item.id] ?? emptyAnswer
                   const flagged = active.flagged?.includes(item.id) ?? false
                   return <section className={styles.examQuestion} aria-labelledby={`test-${item.id}`} key={item.id}>
-                    <h3 id={`test-${item.id}`} tabIndex={-1}>Questão {questionNumber(item, index)} · {topicLabels[item.subject]}</h3>
+                    <h3 id={`test-${item.id}`} tabIndex={-1}>Questão {questionNumber(item, index)} · {disciplines?.get(item.id) ?? topicLabels[item.subject]}</h3>
                     <button type="button" className="study-secondary" aria-pressed={flagged} onClick={() => {
                       const marks = active.flagged ?? []
                       updateAttempt({...active,cursor:item.id,flagged:flagged ? marks.filter(id=>id!==item.id) : [...marks,item.id]})
                     }}>{flagged ? 'Remover marcação' : 'Marcar para voltar'}</button>
                     <p>{item.prompt}</p>
                     {item.exam && !activeBooklet && <StudyPdf title={item.exam.label} source={item.exam.url}>Ver questão no caderno azul</StudyPdf>}
-                    {active.mode === 'written' ? <>
+                    {guidedReview ? <>
+                      <label htmlFor={`test-reasoning-${item.id}`}>Sua resposta</label>
+                      <textarea id={`test-reasoning-${item.id}`} value={answer.reasoning} onChange={e => changeAnswer(item.id, 'reasoning', e.target.value)} maxLength={3000} rows={5}/>
+                    </> : active.mode === 'written' ? <>
                       <label htmlFor={`test-result-${item.id}`}>Resultado numérico</label>
                       <input id={`test-result-${item.id}`} inputMode="decimal" value={answer.result} onChange={e => changeAnswer(item.id, 'result', e.target.value)} maxLength={32} />
                       <label htmlFor={`test-reasoning-${item.id}`}>Justifique sua resposta</label>
                       <textarea id={`test-reasoning-${item.id}`} value={answer.reasoning} onChange={e => changeAnswer(item.id, 'reasoning', e.target.value)} maxLength={3000} rows={4} />
                     </> : <fieldset className={styles.answers}>
                       <legend>Selecione uma alternativa</legend>
-                      {item.options.map(option => <label key={option}><input type="radio" name={item.id}
-                        checked={answer.result === String(option)} onChange={() => changeAnswer(item.id, 'result', String(option))} />{formatNumber(option)}</label>)}
+                      {item.options.map((option, optionIndex) => <label key={option}><input type="radio" name={item.id}
+                        checked={answer.result === String(option)} onChange={() => changeAnswer(item.id, 'result', String(option))} />
+                        {!singleQuestion && !activeBooklet && !item.exam && <span className={styles.optionLetter}>{String.fromCharCode(65 + optionIndex)}</span>}
+                        {formatNumber(option)}</label>)}
                     </fieldset>}
                   </section>
                 })}
@@ -1026,7 +959,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                   {pending[0] && <button className="study-secondary" onClick={()=>goToQuestion(pending[0].id)}>Ir à primeira pendente</button>}
                   {marked.length>0 && <div className={styles.actions}>{marked.map(item=><button key={item.id} type="button" className="study-secondary"
                     onClick={()=>goToQuestion(item.id)}>Questão {questionNumber(item, questions.indexOf(item))}</button>)}</div>}
-                  <button onClick={finish} disabled={completed < active.count}>Entregar e corrigir</button>
+                  <button onClick={finish} disabled={completed < active.count}>{guidedReview ? 'Entregar e ver resolução' : 'Entregar e corrigir'}</button>
                   {pending.length>0 && <p className="study-note">Complete todas as respostas para liberar a correção.</p>}
                 </section>}
               </div>
@@ -1039,11 +972,11 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
               }} />
             </div>}
             {active?.finished && <>
-              <p><strong>{correct} de {active.count} resultados corretos</strong> · {answered} respondidas · {
+              <p>{!guidedReview && <><strong>{correct} de {active.count} resultados corretos</strong> · </>}{answered} respondidas · {
                 active.timer && active.timer.elapsed === 0 ? 'Tempo não registrado'
                   : formatClock(active.timer?.elapsed ?? active.finished - active.started)
               }</p>
-              <p>{active.count - correct} para revisar.</p>
+              {!guidedReview && <p>{active.count - correct} para revisar.</p>}
               {isTjspSimulation && (() => {
                 const subjects = [...new Set(questions.map(item => item.subject))]
                 const scores = subjects.map(subject => {
@@ -1066,7 +999,6 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                 <p><strong>{localResult.score} de {localExam.questions.length * localExam.points} pontos.</strong> {localResult.meetsMinimum
                   ? 'Atingiu os mínimos da objetiva neste treino.' : 'Ficou abaixo dos mínimos da objetiva neste treino.'}
                   {localExam.noZero && ' A referência exige pelo menos 60 pontos e acertos em todas as disciplinas.'}</p>
-                <button className="study-secondary" onClick={openContestWriting}>Treinar redação</button>
               </div>}
               {activeBooklet && <div className={styles.sourceBox}>
                 <h3>{isEnemBooklet ? 'Acertos por área' : 'Acertos por disciplina'}</h3>
@@ -1109,18 +1041,18 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                     minutes: Math.ceil(Math.max(elapsed, 0) / 60_000), subject: attemptLabel(active) })
                 }}>{studyLog.some(item => item.id === `simulado:${active.started}`) ? 'Simulado registrado na agenda' : 'Registrar simulado na agenda'}</button>
               <button type="button" className="study-secondary" onClick={() => navigate('agenda')}>Ver minha agenda</button>
-              {active.mode === 'written' && <p className="study-note">O total considera o resultado numérico. Confira o raciocínio comparando sua justificativa com a resolução.</p>}
-              <p>{activeBooklet ? 'Abra as questões para comparar suas respostas com o gabarito.'
+              {active.mode === 'written' && !guidedReview && <p className="study-note">O total considera o resultado numérico. Confira o raciocínio comparando sua justificativa com a resolução.</p>}
+              <p>{guidedReview ? 'Compare suas respostas com as resoluções de referência.' : activeBooklet ? 'Abra as questões para comparar suas respostas com o gabarito.'
                 : correct < active.count ? 'Abra as questões abaixo para ver a resolução e o que treinar a seguir.'
                 : 'Todos os resultados conferem. Revise a justificativa passo a passo para consolidar o método.'}</p>
-              {correct < active.count && <button className="study-secondary" aria-pressed={mistakesOnly}
+              {!guidedReview && correct < active.count && <button className="study-secondary" aria-pressed={mistakesOnly}
                 onClick={() => setMistakesOnly(!mistakesOnly)}>{mistakesOnly ? 'Mostrar todas as questões' : 'Mostrar só as questões para revisar'}</button>}
               <div className={styles.review}>
                 {questions.map((item, index) => {
                   const entry = active.answers[item.id] ?? emptyAnswer
                   const isCorrect = matchesAnswer(entry.result, item.result)
                   if (isCorrect && mistakesOnly) return null
-                  const state = isCorrect ? 'Resultado correto' : entry.result.trim() ? 'Resultado divergente' : entry.reasoning.trim() ? 'Só justificativa' : 'Em branco'
+                  const state = guidedReview ? 'Revisão guiada' : isCorrect ? 'Resultado correto' : entry.result.trim() ? 'Resultado divergente' : entry.reasoning.trim() ? 'Só justificativa' : 'Em branco'
                   return <details key={item.id}>
                     <summary>Questão {questionNumber(item, index)} <span className={isCorrect ? styles.correctMark : styles.reviewMark}>{state}</span></summary>
                     <h3>{item.prompt}</h3>
@@ -1128,12 +1060,12 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                       <StudyPdf title={item.exam.label} source={item.exam.url}>Rever questão</StudyPdf>
                       <StudyPdf title={item.exam.label} source={item.exam.key}>Ver gabarito do Inep</StudyPdf>
                     </div>}
-                    {!isCorrect && reviewTools(item)}
-                    <p>Seu resultado: {entry.result || 'em branco'}. {active.mode === 'objective' ? 'Alternativa correta' : 'Resultado esperado'}: {formatNumber(item.result)}.</p>
-                    {entry.reasoning && <p className="feedback-text"><strong>Sua justificativa</strong><br />{entry.reasoning}</p>}
-                    <p><strong>{isCorrect ? 'Resolução' : 'Por que o resultado não confere'}</strong> {item.explanation}</p>
+                    {guidedReview ? <p><strong>Resposta de referência</strong> {formatNumber(item.result)}</p> :
+                      <p>Seu resultado: {entry.result || 'em branco'}. {active.mode === 'objective' ? 'Alternativa correta' : 'Resultado esperado'}: {formatNumber(item.result)}.</p>}
+                    {entry.reasoning && <p className="feedback-text"><strong>{guidedReview ? 'Sua resposta' : 'Sua justificativa'}</strong><br />{entry.reasoning}</p>}
+                    <p><strong>{guidedReview || isCorrect ? 'Resolução' : 'Por que o resultado não confere'}</strong> {item.explanation}</p>
                     {!isCorrect && <p><strong>O que melhorar</strong> {item.tip}</p>}
-                    {providers.nvidia && entry.reasoning.trim() && <Feedback label="NVIDIA" payload={{ kind: 'question', track, topic: active.topic, id: item.id, result: entry.result, answer: entry.reasoning }} />}
+                    {!guidedReview && providers.nvidia && entry.reasoning.trim() && <Feedback label="NVIDIA" payload={{ kind: 'question', track, topic: active.topic, id: item.id, result: entry.result, answer: entry.reasoning }} />}
                   </details>
                 })}
               </div>

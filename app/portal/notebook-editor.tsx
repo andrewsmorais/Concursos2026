@@ -25,6 +25,7 @@ type EditorProps = {
   onChange: (next: WritingBlock[]) => void
   onPrintPage: (page: number) => void
   storageFailed: boolean
+  template?: 'lined' | 'grid' | 'blank'
 }
 
 const plainText = (doc: Node) => doc.textBetween(0, doc.content.size, '\n\n', '\n')
@@ -88,7 +89,7 @@ function FormatPanel({ editor, close }: { editor: Editor; close: () => void }) {
   </>
 }
 
-export default function NotebookEditor({ blocks, onChange, onPrintPage, storageFailed }: EditorProps) {
+export default function NotebookEditor({ blocks, onChange, onPrintPage, storageFailed, template }: EditorProps) {
   const [pageId, setPageId] = useState(blocks[0].id)
   const [menu, setMenu] = useState<Menu>()
   const [ruled, setRuled] = useState(true)
@@ -197,6 +198,8 @@ export default function NotebookEditor({ blocks, onChange, onPrintPage, storageF
         onClick={() => { close(); editor.chain().focus().undo().run() }}><Undo2 /></button>
       <button type="button" aria-label="Refazer" title="Refazer" disabled={!editor.can().redo()}
         onClick={() => { close(); editor.chain().focus().redo().run() }}><Redo2 /></button>
+      {template && <button type="button" aria-label="Grifar seleção" title="Grifar seleção" aria-pressed={editor.isActive('highlight')}
+        onMouseDown={event => event.preventDefault()} onClick={() => editor.chain().focus().toggleHighlight().run()}><Highlighter /></button>}
       <button type="button" aria-label="Mais opções" aria-expanded={menu === 'more'} title="Mais opções"
         onClick={() => open('more')}><Ellipsis /></button>
       {menu && <div className={css.panel} data-menu={menu}>
@@ -204,7 +207,7 @@ export default function NotebookEditor({ blocks, onChange, onPrintPage, storageF
         {menu === 'more' && <>
           <button type="button" onClick={addSheet} disabled={fullText.length + 2 > notebookLimit}><FilePlus2 />Nova folha</button>
           <button type="button" onClick={() => { close(); onPrintPage(index) }}><Printer />Imprimir esta folha</button>
-          <button type="button" onClick={() => { close(); setRuled(!ruled) }}><Rows3 />{ruled ? 'Ocultar linhas' : 'Mostrar linhas'}</button>
+          {!template && <button type="button" onClick={() => { close(); setRuled(!ruled) }}><Rows3 />{ruled ? 'Ocultar linhas' : 'Mostrar linhas'}</button>}
           {pages.length > 1 && editor.isEmpty && <button type="button" onClick={removeBlank}><Trash2 />Remover folha vazia</button>}
         </>}
         {menu === 'table' && (editor.isActive('table') ? <>
@@ -225,7 +228,7 @@ export default function NotebookEditor({ blocks, onChange, onPrintPage, storageF
       {modified && <time dateTime={new Date(modified).toISOString()}>{dateTime.format(modified)}</time>}
     </div>
     {limitReached && <p role="alert">O limite é de 6.000 caracteres. Reduza o trecho antes de inserir.</p>}
-    <div className={css.sheet} data-ruled={ruled} data-empty={editor.isEmpty}>
+    <div className={css.sheet} data-ruled={template ? template === 'lined' : ruled} data-template={template} data-empty={editor.isEmpty}>
       <EditorContent editor={editor} className={css.rich} />
     </div>
     <div className={css.status}>

@@ -213,6 +213,15 @@
 }
 .questionIndex button[data-complete='true'] { background: var(--wash); }
 .examLayout { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.25rem; }
+.examLayout[data-paper] .examQuestion {
+  background:var(--paper); border:1px solid var(--line); border-radius:.4rem;
+  padding:clamp(.85rem, 3vw, 1.55rem); margin-block:1rem; box-shadow:0 3px 12px #1b26460c;
+}
+.examLayout[data-paper] .answers label { border-bottom:1px solid var(--line); border-radius:0; }
+.optionLetter {
+  display:inline-grid; place-items:center; min-width:1.45rem; height:1.45rem;
+  border:1px solid var(--line); border-radius:50%; font-weight:650; font-size:.78rem;
+}
 .examTimer {
   position: sticky;
   top: 1rem;

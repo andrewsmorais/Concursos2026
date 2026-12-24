@@ -52,8 +52,7 @@ export default function MindMap({ id, lesson, svgRef, initialPart }: {
       <Brain size={62} fill="#ff92be" strokeWidth={1.5}/>
     </div>
     <div className={styles.ribbon}>{lesson.focus}</div>
-    <p className={styles.hint}>Escolha um ramo para ler a explicação.</p>
-    <div className={styles.canvas} tabIndex={0} aria-label="Mapa mental com seis ramos. Deslize para explorar.">
+    <div className={styles.canvas} aria-hidden="true">
       <svg ref={svgRef} viewBox="0 0 1080 424" width="100%" xmlns="http://www.w3.org/2000/svg" role="group" aria-label={lesson.title}
         fontFamily="Arial, sans-serif" fill="#101934">
         {lesson.branches.map(([title, words], index) => {
@@ -93,9 +92,16 @@ export default function MindMap({ id, lesson, svgRef, initialPart }: {
         </g>
       </svg>
     </div>
-    <div className={styles.chips}>
-      {lesson.branches.map(([title], index) => <button type="button" key={title} aria-pressed={selected === index}
-        style={{ borderColor: colors[index] }} onClick={() => setSelected(index)}>{title}</button>)}
+    <div className={styles.branchGrid} role="group" aria-label="Ramos do mapa visual">
+      <div className={styles.mapCenter}><Center size={30}/><strong>{lesson.focus}</strong></div>
+      {lesson.branches.map(([title, words], index) => {
+        const Icon = pictures[index]
+        return <button type="button" key={title} aria-pressed={selected === index}
+          style={{ '--branch-tone': colors[index] } as React.CSSProperties} onClick={() => setSelected(index)}>
+          <strong><Icon size={19}/> {title}</strong>
+          <span>{words.join(' · ')}</span>
+        </button>
+      })}
     </div>
     <div className={styles.detail} style={{ borderColor: colors[selected] }} aria-live="polite">
       <strong><Target size={21} /> {lesson.branches[selected][0]}</strong>

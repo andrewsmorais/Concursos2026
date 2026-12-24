@@ -2,11 +2,12 @@ import { Bookmark, Lightbulb } from 'lucide-react'
 import { Passage } from './annotations'
 import type { Lesson } from '../../lib/visual-lessons'
 import book from './mind-map.module.css'
+import page from './book.module.css'
 
 const palette = ['#17804d', '#bf5016', '#bf306d', '#7543ac', '#1264a8', '#976508']
 export default function ChapterReading({ lesson }: {lesson: Lesson}) {
   return <article className={book.reading}>
-    <div className={book.cover}>
+    <div className={`${book.cover} ${page.readingHeader}`}>
       <small><Bookmark size={16}/> {lesson.subject} · {lesson.focus}</small>
       <h3>{lesson.title}</h3>
       <p><Passage part="intro" text={lesson.intro}/></p>

@@ -10,6 +10,7 @@ import { objectiveExams } from '../../lib/study'
 import { studyDate } from '../../lib/study-plan'
 import { internalContestNotice } from '../../lib/contest-documents'
 import CatalogCard from './catalog-card'
+import { ContestNotices } from './contest-notices'
 import { ContestPapers, EnemFiles } from './paper-library'
 import { StudyPdf } from './study-pdf'
 import catalog from './catalog.module.css'
@@ -71,6 +72,7 @@ function ContestDetails({ contest, status, selected, onSelect, onAgenda, onBook,
     </dl>
     {contest.details && <p>{contest.details}</p>}
     <ContestPapers contestId={contest.id}/>
+    <ContestNotices contestId={contest.id}/>
     <div className={styles.actions}>
       <button type="button" className="study-secondary" onClick={onSelect}>{selected ? 'Ver meu plano neste concurso' : 'Focar neste concurso'}</button>
       <button type="button" className="study-secondary" onClick={onAgenda}>{selected ? 'Ver minha agenda' : 'Acompanhar na minha agenda'}</button>
@@ -155,6 +157,7 @@ export default function Agenda({ track, view, selectedContestId, onSelectContest
       </details>)}
     </div>
     <a href={inepArchive}>Ver o acervo completo do Inep</a>
+    <ContestNotices/>
   </>
 
   const isContestSearch = view === 'pesquisar'

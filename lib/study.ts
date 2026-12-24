@@ -13,6 +13,7 @@ import { fullEnemQuestions } from './enem-booklets'
 import { contestBookletForId, contestBookletQuestions } from './contest-booklets'
 import { disciplines, textQuestions, type Discipline } from './question-bank'
 import { enemEditions } from './exam-catalog'
+import { contestProgramRows } from './contest-programs'
 
 export const tracks = { enem: 'Enem', concursos: 'Concursos' } as const
 export type Track = keyof typeof tracks
@@ -64,6 +65,43 @@ export function contestPracticeQuestions(contestId: string): Question[] {
     if (seen.has(key)) return false
     seen.add(key)
     return true
+  })
+}
+
+const pmSubjects = { historia: 'História', geografia: 'Geografia', atualidades: 'Atualidades' }
+const seapGeneral = new Set(['Português', 'Ética', 'Legislação estadual', 'Informática'])
+
+export function contestPracticeBank(contestId: string) {
+  const program = contestProgramRows[contestId as keyof typeof contestProgramRows] ?? []
+  const disciplineById = new Map<string, string>()
+  for (const exam of objectiveExams(contestId) ?? []) {
+    let offset = 0
+    for (const [section, size] of exam.sections) {
+      for (const question of exam.questions.slice(offset, offset + size)) {
+        let discipline = section
+        if (contestId === 'pmes2603' && section === 'Conhecimentos gerais') {
+          discipline = pmSubjects[question.subject as keyof typeof pmSubjects] ?? section
+        }
+        if (contestId === 'pmes2603' && section === 'Administração pública') discipline = 'Administração Pública'
+        if (contestId === 'tjsp2607' && section === 'Raciocínio lógico') discipline = 'Raciocínio Lógico'
+        if (contestId === 'seap-pe-26' && question.chapter) {
+          const general = section === 'Conhecimentos gerais'
+          discipline = program.find(([subject, , themes]) => subject !== 'Redação' &&
+            seapGeneral.has(subject) === general && themes.includes(question.chapter!))?.[0] ?? section
+        }
+        disciplineById.set(question.id, discipline)
+      }
+      offset += size
+    }
+  }
+  return contestPracticeQuestions(contestId).map(question => {
+    const discipline = disciplineById.get(question.id)!
+    const programSubject = discipline === 'Matemática/Raciocínio Lógico' ? 'Matemática' : discipline
+    const theme = question.chapter
+    return {
+      question, discipline,
+      theme: theme && program.some(([subject, , themes]) => subject === programSubject && themes.includes(theme)) ? theme : undefined,
+    }
   })
 }
 
@@ -155,7 +193,7 @@ function shuffle<T>(list: T[]) {
   return list
 }
 
-export function drawContestPractice(questions: Question[], count: number) {
+export function drawPractice(questions: Question[], count: number) {
   return shuffle([...questions]).slice(0, count).map(question => question.id)
 }
 
@@ -191,6 +229,10 @@ export function matchesAnswer(value: string, expected: number | string) {
 }
 
 export const formatNumber = (value: number | string) => typeof value === 'number' ? number.format(value) : value
+
+export function hasAutomaticScore(attempt: { mode?: string; customLabel?: string }) {
+  return !(attempt.mode === 'written' && attempt.customLabel)
+}
 
 export const writingThemes = {
   enem: [

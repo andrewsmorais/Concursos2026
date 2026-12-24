@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { attemptLabel, topicLabels as topics } from '../../lib/study'
+import { attemptLabel, hasAutomaticScore, topicLabels as topics } from '../../lib/study'
 import type { Topic } from '../../lib/study'
 import { daysBetween, formatPlanDate, studyDate, studyDuration, studyWeek, calendarWeek, goalMet, recordedMinutes } from '../../lib/study-plan'
 import type { StudyPlan, StudyLogEntry, TopicPerformance } from '../../lib/study-plan'
@@ -11,6 +11,7 @@ export type StudyResult = {
   finished: number
   mode: 'written' | 'objective'
   ids?: string[]
+  customLabel?: string
   topic: Topic
   count: number
   correct: number
@@ -46,10 +47,12 @@ export default function Progress({ entries, performance, results, essayCount, fo
   const progress = sessions.length ? Math.round(100 * completed.length / sessions.length) : 0
   const loggedTime = calendarWeek(today).reduce((total, {date}) => total + recordedMinutes(date, plan, entries), 0)
   const lastSession = completed.at(-1)
-  const latest = results[0]
-  const similar = latest && results.find((item, index) => index > 0 && topicName(item) === topicName(latest) && (!/^(inep|book)-/.test(latest.ids?.[0] ?? '') || item.ids?.join() === latest.ids?.join()) && item.mode === latest.mode && item.count === latest.count)
+  const scored = results.filter(hasAutomaticScore)
+  const latest = scored[0]
+  const recentAttempt = results[0]
+  const similar = latest && scored.find((item, index) => index > 0 && topicName(item) === topicName(latest) && (!/^(inep|book)-/.test(latest.ids?.[0] ?? '') || item.ids?.join() === latest.ids?.join()) && item.mode === latest.mode && item.count === latest.count)
   const delta = similar ? percent(latest) - percent(similar) : undefined
-  const recent = results.slice(0, 6).reverse()
+  const recent = scored.slice(0, 6).reverse()
   const gaps = performance.filter(item => item.correct < item.answered)
 
   return <div className={dashboard.dashboard}>
@@ -77,8 +80,8 @@ export default function Progress({ entries, performance, results, essayCount, fo
       </div>
       <div>
         <dt>Último simulado</dt>
-        <dd>{latest ? `${decimal.format(percent(latest))}%` : '—'}</dd>
-        <dd>{latest ? topicName(latest) : 'Faça um simulado para começar'}</dd>
+        <dd>{recentAttempt ? (hasAutomaticScore(recentAttempt) ? `${decimal.format(percent(recentAttempt))}%` : 'Revisão guiada') : '—'}</dd>
+        <dd>{recentAttempt ? topicName(recentAttempt) : 'Faça um simulado para começar'}</dd>
       </div>
       <div>
         <dt>Próxima prova</dt>
@@ -149,7 +152,7 @@ export default function Progress({ entries, performance, results, essayCount, fo
       {latest && <ul className={styles.list}>
         {results.map(item => <li key={item.started} className={styles.historyRow}>
           <div>
-            <strong>{topicName(item)} · {item.correct}/{item.count}</strong>
+            <strong>{topicName(item)} · {hasAutomaticScore(item) ? `${item.correct}/${item.count}` : 'Revisão guiada'}</strong>
             <div className="study-note">{formatStudyDate(item.finished)} · {assessmentMode(item)} · {item.answered} respondidas</div>
           </div>
           <button type="button" className="study-secondary" onClick={() => onReview(item.started)} aria-label={`Rever correção de ${topicName(item)}, ${formatStudyDate(item.finished)}`}>Rever correção</button>
