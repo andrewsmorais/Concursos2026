@@ -1,7 +1,8 @@
 import { recordUsage } from '../../../../lib/usage.server'
 import { lessons } from '../../../../lib/visual-lessons'
 import { extract, pageText, passages } from '../../../../lib/annotations'
-import { availableFeedback } from '../../../../lib/feedback.server'
+import { availableFeedback, ownerEssayTrial } from '../../../../lib/feedback.server'
+import { isOwner } from '../../../../lib/admin.server'
 import { type Topic, makeQuestions, revisionCriteria, topicLabels, topics, tracks, writingGuide } from '../../../../lib/study'
 import type { Track } from '../../../../lib/study'
 import { contests } from '../../../../lib/exam-catalog'
@@ -22,7 +23,8 @@ function isTopicPerformance(value: unknown): value is TopicPerformance {
 
 export async function POST(request: Request) {
   const providers = availableFeedback()
-  if (!providers.nvidia && !providers.openai) {
+  const trialAvailable = ownerEssayTrial()
+  if (!providers.nvidia && !providers.openai && !trialAvailable) {
     return Response.json({ error: 'A revisão com IA está desativada neste ambiente.' }, { status: 503 })
   }
 
@@ -36,6 +38,7 @@ export async function POST(request: Request) {
   const track = body?.track
   const answer = typeof body?.answer === 'string' ? body.answer.trim() : ''
   const kind = body?.kind
+  const nvidiaAllowed = providers.nvidia || (trialAvailable && kind === 'essay' && body.provider !== 'openai' && await isOwner())
   const theme = typeof body?.theme === 'string' ? body.theme.trim() : ''
   if (kind !== 'plan' && ((track !== 'enem' && track !== 'concursos') || !answer || answer.length > 6000)) {
     return Response.json({ error: 'Confira a trilha e o texto enviado (até 6.000 caracteres).' }, { status: 400 })
@@ -81,7 +84,7 @@ export async function POST(request: Request) {
     return Response.json({ error: 'Atividade indisponível.' }, { status: 400 })
   }
 
-  if (!(nvidia ? providers.nvidia : providers.openai)) {
+  if (!(nvidia ? nvidiaAllowed : providers.openai)) {
     return Response.json({ error: 'O provedor desta atividade está indisponível.' }, { status: 503 })
   }
 

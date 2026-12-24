@@ -1,8 +1,18 @@
-// Editorial summaries of PM-SP's Anexo B and the TJSP Escrevente's Anexo VIII.
+// Editorial summaries from the published programs for the covered roles.
 // Keep the heading aligned with the subject used in the student's study cycle.
 type ProgramRow = [subject: string, topic: string, chapters: string[]]
 
 export const contestProgramRows = {
+  'seduc-sp-01-2026': [
+    ['Gestão de sala de aula','Planejamento, tempos, espaços e organização do trabalho pedagógico',['seducPlanejamento']],
+    ['Gestão de sala de aula','Condução do ensino, metodologias ativas, engajamento, colaboração, inclusão e convivência',['seducParticipacao']],
+    ['Gestão de sala de aula','Avaliação, devolutivas, monitoramento e recuperação',['seducAvaliacao']],
+    ['Língua Portuguesa','Gêneros, condições de circulação, inferência e textos multissemióticos',['inferencia','seducLinguagem']],
+    ['Língua Portuguesa','Referenciação, coesão, argumentação, modalização, gramática e variação',['conectivos','seducLinguagem','seducReescrita']],
+    ['Língua Portuguesa','Literatura, contexto, expressividade e intertextualidade',['seducLiteratura']],
+    ['Língua Portuguesa','Produção, edição, revisão e reescrita em diferentes gêneros',['seducReescrita']],
+    ['Discursiva','Duas respostas didáticas baseadas no Currículo Paulista',['seducLinguagem','seducReescrita','seducPlanejamento']],
+  ],
   'sjp-545': [
     ['Português','Interpretação, gêneros, contexto, função das palavras e variação',['inferencia','conectivos','sjpPortugues']],
     ['Português','Fonologia, ortografia, acentuação, formação, classes de palavras e locuções',['sjpPortugues']],

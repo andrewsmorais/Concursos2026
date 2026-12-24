@@ -19,11 +19,15 @@ Para reproduzir a prévia da porta 3217, execute `npm run dev -- --hostname 127.
 
 No portal, escolha Enem ou Concursos e abra o Simulado. Selecione Português, História, Geografia, Matemática ou uma combinação das quatro, com 10, 15, 20 ou 30 exercícios. Depois de terminar, consulte as resoluções e filtre as questões que você errou. O cronômetro pode ser iniciado e pausado durante o treino. Em Matemática, Porcentagem e Razão e proporção, o modo dissertativo confere o resultado numérico e mostra a resolução junto da justificativa. Em Redação, escolha um tema de edição do Enem, um tema do acervo de concursos ou informe o seu.
 
-Para testar feedback com IA, defina `STUDY_AI_LOCAL=true` no `.env.local` e execute `npm run dev -- --hostname 127.0.0.1`. A NVIDIA usa o `NVIDIA_MODEL` para justificativas e como primeira opção para redação. A revisão adicional pela OpenAI usa `OPENAI_STUDY_MODEL` (padrão `gpt-6.1-terra`). Os provedores são chamados somente quando você solicita feedback. Use textos fictícios sem dados pessoais. A rota de IA fica desativada fora do modo de desenvolvimento. Para disponibilizá-la a alunos, implemente autenticação, cotas por conta e use um plano de inferência autorizado para produção.
+Para testar feedback com IA, defina `STUDY_AI_LOCAL=true` no `.env.local` e execute `npm run dev -- --hostname 127.0.0.1`. A NVIDIA usa o `NVIDIA_MODEL` para justificativas e como primeira opção para redação. A revisão adicional pela OpenAI usa `OPENAI_STUDY_MODEL` (padrão `gpt-6.1-terra`). Os provedores são chamados quando você solicita feedback.
+
+O piloto de redação em produção exige `STUDY_AI_OWNER_TRIAL=true`, a configuração do provedor e login com a conta proprietária identificada por `SUPER_ADMIN_USER_ID`. Use textos fictícios sem dados pessoais. Depois de concluir a redação, selecione **Testar correção com NVIDIA · Administração**. A liberação para alunos depende de cotas por conta e de um plano de inferência autorizado para produção.
 
 ## Agenda e fontes
 
-A agenda mostra uma seleção de editais oficiais por ano de prova, com busca textual e filtro por UF. Os detalhes remetem ao órgão ou à banca e o aviso de saída identifica quem recebe a inscrição. O acervo do Enem reúne links do Inep para provas, gabaritos, temas e redações comentadas. Os PDFs ficam na fonte.
+A agenda mostra uma seleção de editais oficiais por ano de prova, com busca textual e filtro por UF. O portal abre as cópias disponíveis de editais, cadernos e gabaritos no leitor de PDF. Consulte o ano, a banca e o cargo ao usar provas anteriores.
+
+PM-SP Aluno-Soldado, TJSP Escrevente do Interior, SEAP-PE e São José dos Pinhais têm dois simulados objetivos. Cada caderno tem questões próprias, correção por gabarito e PDF A4. A trilha Seduc-SP cobre Língua Portuguesa e Gestão de Sala de Aula, com treino de duas respostas no formato discursivo.
 
 - PCI Concursos. Solicite autorização escrita para a integração comercial antes de efetuar consultas pelo SaaS. Consulte os [termos de uso](https://www.pciconcursos.com.br/termos-de-uso).
 - Editais do Brasil. Avalie o [canal de parcerias](https://editaisdobrasil.com/parceiros) para acesso comercial e confirme o que pode ser armazenado e exibido.

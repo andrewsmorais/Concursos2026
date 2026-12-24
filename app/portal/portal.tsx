@@ -12,11 +12,10 @@ import Helper from './lumi'
 import { validPhoto } from './photo-picker'
 import StudyToday from './study-today'
 import { performanceBySubject, type Memory } from '../../lib/reviews'
-import { attemptLabel, attemptItems, draw, formatNumber, localContestExam, localExamForQuestion, localExamResult, matchesAnswer, revisionCriteria, topicLabels, topics, tracks, writingGuide, writingThemes, type Question } from '../../lib/study'
+import { attemptLabel, attemptItems, draw, formatNumber, localExamForQuestion, localExamResult, matchesAnswer, objectiveExams, revisionCriteria, topicLabels, topics, tracks, writingGuide, writingThemes, type Question } from '../../lib/study'
 import { chapterQuestions } from '../../lib/chapter-quiz'
 import { chapterPractice, relatedChapters } from '../../lib/study-map'
-import { pmesObjective } from '../../lib/pmes-simulation'
-import { tjspObjective, tjspObjectiveThresholds } from '../../lib/tjsp-simulation'
+import { tjspObjectiveThresholds } from '../../lib/tjsp-simulation'
 import { enemBookletQuestions, enemYearsWithFullPapers, type EnemLanguage } from '../../lib/enem-booklets'
 import { contestBookletForId, contestBookletQuestions, contestBooklets } from '../../lib/contest-booklets'
 import type { EssayAssessment } from '../../lib/enem-writing'
@@ -142,7 +141,7 @@ function ExamTimer({ timer, onToggle }: { timer: Timer; onToggle: () => void }) 
   </aside>
 }
 
-export default function Portal({ providers, account, access, owner }: { owner?: boolean; access?: Membership; providers: { nvidia: boolean; openai: boolean; lumi:boolean }; account?: string }) {
+export default function Portal({ providers, account, access, owner }: { owner?: boolean; access?: Membership; providers: { nvidia: boolean; openai: boolean; lumi:boolean; ownerEssay:boolean }; account?: string }) {
   const accountStorage = account ? `${storageKey}:${account}` : storageKey
   const [study, setStudy] = useState<Study>(emptyStudy)
   const [ready, setReady] = useState(false)
@@ -256,7 +255,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
   const { track } = study
   const contest = track === 'concursos' ? contests.find(item => item.id === study.contestId) : undefined
   const examFormat = contest && examFormats[contest.id]
-  const contestExam = localContestExam(contest?.id)
+  const contestExams = objectiveExams(contest?.id)
   const historicalContest = contestBooklets.find(item => item.contestId === contest?.id)
   const scope = preparationScope(track ?? 'enem', contest?.id)
   const editions = availableBooks(studyDate(), contest, preview)
@@ -444,9 +443,10 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
   const isEnemBooklet = active?.ids?.[0]?.startsWith('inep-caderno-')
   const activeContestBooklet = contestBookletForId(active?.ids?.[0])
   const activeBooklet = isEnemBooklet || activeContestBooklet ? questions[0]?.exam : undefined
-  const isTjspSimulation = active?.ids?.[0]?.startsWith('tjsp2607-v1-') ?? false
   const localExam = localExamForQuestion(active?.ids?.[0])
-  const localResult = active?.finished && localExam ? localExamResult(localExam,active.answers) : undefined
+  const isTjspSimulation = localExam?.prefix.startsWith('tjsp2607-')
+  const localResult = active?.finished && localExam && active.ids?.length === localExam.questions.length &&
+    active.ids.every((id,i) => id === localExam.questions[i].id) ? localExamResult(localExam,active.answers) : undefined
   const answered = questions.filter(item => isAnswered(active?.answers[item.id])).length
   const completed = active ? questions.filter(item => completeAnswer(active.mode, active.answers[item.id])).length : 0
   const correct = questions.filter(item => matchesAnswer(active?.answers[item.id]?.result ?? '', item.result)).length
@@ -537,7 +537,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
   }
 
   function assessContestEssay(version: EssayVersion) {
-    return <ContestAssessmentForm key={version.id} scale={writingRubric?.scale} assessment={version.contestAssessment} onSave={contestAssessment => {
+    return <ContestAssessmentForm key={version.id} scale={writingRubric?.scale} manualScore={Boolean(writingRubric && 'manualScore' in writingRubric)} assessment={version.contestAssessment} onSave={contestAssessment => {
       setStudy(previous => ({ ...previous, essays: previous.essays.map(item =>
         item.id === version.id ? { ...item, contestAssessment } : item) }))
     }}/>
@@ -843,7 +843,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                 <h3>{contest?.organization || 'Concursos'} · Programa e acervo</h3>
                 <p>{planSyllabus?.role || 'Escolha um concurso para consultar seu programa.'} {contest && 'Veja os assuntos na apostila e confira se a prova anterior é do mesmo cargo.'}</p>
                 <div className={styles.actions}>
-                  {focus && (contestExam
+                  {focus && (focus.source.url.startsWith('/editais/')
                     ? <StudyPdf title={focus.title} source={focus.source.url}>Ler edital</StudyPdf>
                     : <a href={focus.source.url} target="_blank" rel="noreferrer">{focus.source.label}</a>)}
                   <button className="study-secondary" onClick={() => navigate('materiais')}>Revisar pela apostila</button>
@@ -854,36 +854,21 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                 <h3>Formato da prova no edital</h3>
                 <p>{examFormat.objective}</p>
                 <p>{examFormat.writing}</p>
-                {contestExam ? <button className="study-secondary" onClick={() => navigate('materiais')}>Ver mapa do edital na apostila</button>
+                {contestExams ? <button className="study-secondary" onClick={() => navigate('materiais')}>Ver mapa do edital na apostila</button>
                   : <a href={examFormat.source} target="_blank" rel="noreferrer">Conferir na banca</a>}
               </div>}
-              {contestExam && <div className={styles.sourceBox}>
-                <h3>{contestExam.title} · Simulado objetivo</h3>
-                <p>{contestExam.questions.length} questões autorais de cinco alternativas. O resultado mostra os acertos por bloco e as resoluções comentadas.</p>
-                <div className={styles.actions}>
-                  <button onClick={() => start(contestExam.questions.map(item => item.id))}>Iniciar simulado {contest?.organization}</button>
+              {contestExams && <div className={styles.sourceBox}>
+                <h3>{contestExams[0].title} · Simulados objetivos</h3>
+                <p>{contestExams[0].questions.length} questões por caderno, com acertos por bloco e gabarito comentado.</p>
+                {contestExams.map((exam,index)=><div key={exam.prefix} className={styles.actions}>
+                  <button onClick={() => start(exam.questions.map(item => item.id))}>Iniciar simulado {index + 1}</button>
                   <button className="study-secondary" onClick={async () => {
                     const { makeQuestionPaper } = await import('./study-sheet-pdf')
-                    makeQuestionPaper(contestExam.title,contestExam.questions,contestExam.sections).save(`simulado-${contest?.id}.pdf`)
-                  }}>Baixar simulado em PDF</button>
-                  <button className="study-secondary" onClick={() => navigate('redacao')}>Treinar redação</button>
-                </div>
-              </div>}
-              {contest?.id === 'pmes2603' && <div className={styles.sourceBox}>
-                <h3>PM-SP · Simulado objetivo</h3>
-                <p>60 questões autorais com gabarito comentado.</p>
-                <div className={styles.actions}>
-                  <button onClick={() => start(pmesObjective.map(item => item.id))}>Iniciar simulado PM-SP</button>
-                  <button className="study-secondary" onClick={() => navigate('redacao')}>Treinar redação</button>
-                </div>
-              </div>}
-              {contest?.id === 'tjsp2607' && <div className={styles.sourceBox}>
-                <h3>TJSP · Simulado de Escrevente</h3>
-                <p>70 questões autorais de cinco alternativas com gabarito comentado e desempenho por bloco. Faça a redação separadamente para treinar as duas partes no tempo do edital.</p>
-                <div className={styles.actions}>
-                  <button onClick={() => start(tjspObjective.map(item => item.id))}>Iniciar simulado TJSP</button>
-                  <button className="study-secondary" onClick={() => navigate('redacao')}>Treinar redação</button>
-                </div>
+                    makeQuestionPaper(`${exam.title} · Caderno ${index + 1}`,exam.questions,exam.sections)
+                      .save(`simulado-${contest?.id}-${index + 1}.pdf`)
+                  }}>Baixar caderno {index + 1} em PDF</button>
+                </div>)}
+                <button className="study-secondary" onClick={() => navigate('redacao')}>Treinar redação</button>
               </div>}
               {historicalContest && <div className={styles.sourceBox}>
                 <h3>Simular com uma prova anterior</h3>
@@ -1004,7 +989,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                   <p>Os acertos são deste treino. A correção oficial da redação também depende da classificação na objetiva e das regras do edital.</p>
                 </div>
               })()}
-              {localResult && localExam && <div className={styles.sourceBox}>
+              {localResult && localExam && !isTjspSimulation && <div className={styles.sourceBox}>
                 <h3>Resultado por bloco</h3>
                 <ul>{localResult.sections.map(({label,correct,total}) => <li key={label}>{label} · {correct} de {total} acertos</li>)}</ul>
                 <p><strong>{localResult.score} de {localExam.questions.length * localExam.points} pontos.</strong> {localResult.meetsMinimum
@@ -1021,7 +1006,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                 })}</ul>
                 <div className={styles.actions}>
                   <StudyPdf title={attemptLabel(active)} source={activeBooklet.url}>Reabrir caderno da prova</StudyPdf>
-                  <a href={activeBooklet.key} target="_blank" rel="noreferrer">Gabarito publicado</a>
+                  {activeBooklet.key.startsWith('/editais/') && <StudyPdf title={attemptLabel(active)} source={activeBooklet.key}>Ver gabarito publicado</StudyPdf>}
                 </div>
                 <p>{isEnemBooklet
                   ? 'A contagem de acertos deste treino não calcula a nota pelo método TRI.'
@@ -1178,7 +1163,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                 {study.studyLog[writingScope]?.some(item => item.id === `redacao:${savedVersions[0].id}`) ? 'Redação registrada na agenda' : 'Registrar redação na agenda'}
               </button>}
               {savedVersions[0]?.feedback?.NVIDIA ? <FeedbackText label="NVIDIA" text={savedVersions[0].feedback.NVIDIA} />
-                : providers.nvidia && <Feedback label="NVIDIA" actionLabel="Corrigir redação com NVIDIA"
+                : (providers.nvidia || providers.ownerEssay) && savedVersions[0] && <Feedback label="NVIDIA" actionLabel={providers.ownerEssay && !providers.nvidia ? 'Testar correção com NVIDIA · Administração' : 'Corrigir redação com NVIDIA'}
                 onFeedback={text => saveFeedback(savedVersions[0].id, 'NVIDIA', text)}
                 payload={{ kind: 'essay', track: writingChoice.track, contestId: writingChoice.contestId, theme, answer: draft }} />}
               {savedVersions[0]?.feedback?.OpenAI ? <FeedbackText label="OpenAI" text={savedVersions[0].feedback.OpenAI} />
@@ -1189,7 +1174,8 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                   onFeedback={text => saveFeedback(savedVersions[0].id, 'OpenAI', text)}
                   payload={{ kind: 'essay', provider: 'openai', track: writingChoice.track, contestId: writingChoice.contestId, theme, answer: draft }} />
               </details>}
-              {!providers.nvidia && !providers.openai && <p>A correção com IA está indisponível neste ambiente. Você pode usar a checagem de português e o roteiro de escrita.</p>}
+              {providers.ownerEssay && !providers.nvidia && <p className="study-note">Teste de administração. Use um texto fictício, sem dados de alunos.</p>}
+              {!providers.nvidia && !providers.openai && !providers.ownerEssay && <p>A correção com IA está indisponível neste ambiente. Você pode usar a checagem de português e o roteiro de escrita.</p>}
             </>}
             {savedVersions.length > 0 && <>
               <h3>Minhas versões deste tema</h3>

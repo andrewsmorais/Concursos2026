@@ -9,7 +9,8 @@ import { pmesLessons, pmesNoticeUrl } from './pmes-lessons'
 import { contestProgramRows, mappedProgram, officialTopicChapters } from './contest-programs'
 import { seapLessons, seapNotice } from './seap-lessons'
 import { sjpLessons } from './sjp-lessons'
-import { internalContestNotice, seapNoticeFile, seresWritingFile, sjpNoticeFile } from './contest-documents'
+import { seducLessons } from './seduc-study'
+import { internalContestNotice, seapNoticeFile, seducNoticeFile, seresWritingFile, sjpNoticeFile } from './contest-documents'
 
 const rules: Record<string, RegExp> = {
   tjGramatica: /concord[âa]ncia.*reg[êe]ncia/i,
@@ -62,7 +63,7 @@ const rules: Record<string, RegExp> = {
 }
 export const enemChapters = ['fotossintese','inferencia','conectivos','tese','porcentagem','proporcao','escala','fontes','energia','solucoes','persuadir','mobilidade','retrato','esporte','ingles','espanhol',...enemExtraChapters]
 export const contestChapters = ['artigo37','oficio','estoque','inferencia','conectivos','porcentagem','proporcao','tese','escala','fontes','fotossintese','energia','solucoes','logica','planilhas','evidencias','processoCivil','processoPenal','execucaoPenal','acessoInformacao','inclusao',
-  ...Object.keys(tjspLessons),...Object.keys(pmesLessons),...Object.keys(seapLessons),...Object.keys(sjpLessons)]
+  ...Object.keys(tjspLessons),...Object.keys(pmesLessons),...Object.keys(seapLessons),...Object.keys(sjpLessons),...Object.keys(seducLessons)]
 
 export type Edition = {
   scope: string; title: string; subtitle: string; preset: string[]
@@ -71,7 +72,7 @@ export type Edition = {
 }
 const enem: Edition = {
   scope: 'enem', title: 'Enem', subtitle: 'Quatro áreas e redação · Seleção para revisão', preset: enemChapters,
-  source: { label: 'Matriz de referência do Inep', url: 'https://download.inep.gov.br/enem/outros_documentos/enem_matriz_referencia.pdf' },
+  source: { label: 'Matriz de referência do Inep', url: '/editais/enem_matriz_referencia.pdf' },
 }
 const tjsp: Edition = {
   scope: 'concurso:tjsp2503', title: 'TJSP · Escrevente · Acervo 2025',
@@ -120,10 +121,7 @@ export const programs: Record<string, Pick<Edition,'subtitle'|'preset'|'topics'|
     topics: ['Português | Interpretação de texto e sintaxe','Conhecimentos específicos | Administração pública e princípios','Conhecimentos específicos | Orçamento público e legislação federal'].join('\n'),
   },
   'sjp-545': mappedProgram('Agente Administrativo · Cargo 201 · Instituto AOCP',contestProgramRows['sjp-545']),
-  'seduc-sp-01-2026': {
-    subtitle: 'Professor · Língua Portuguesa', preset: ['inferencia','conectivos','tese'],
-    topics: ['Português | Inferência, gêneros discursivos e leitura','Português | Coesão e organização do texto','Escrita | Argumentação'].join('\n'),
-  },
+  'seduc-sp-01-2026': mappedProgram('Professor · Língua Portuguesa · FGV',contestProgramRows['seduc-sp-01-2026']),
 }
 export const notices: Record<string,Reference> = {
   'ipa-sp-2026': {
@@ -138,7 +136,7 @@ export const notices: Record<string,Reference> = {
   'iffar-406': {label:'IFFar · Edital 406/2026, págs. 62 a 64 e 70',url:iffar.pdf+'#page=62'},
   'ifsudeste-10': {label:'IF Sudeste MG · Edital 10/2026, págs. 63 e 64',url:'https://www.ifsudestemg.edu.br/editais/reitoria/concurso-servidor-efetivo/edital-no-10-2026-tecnico-administrativo-em-educacao/edital-de-aberturatae-if-sudeste-mg.pdf#page=63'},
   'sjp-545': {label:'São José dos Pinhais · Edital 545/2026, Anexo III',url:sjpNoticeFile+'#page=63'},
-  'seduc-sp-01-2026': {label:'Seduc SP · Programa de Português, pág. 90',url:'https://conhecimento.fgv.br/sites/default/files/concursos/edital_pefm_2027_retificado_02-25.11.2026.pdf#page=90',external:true},
+  'seduc-sp-01-2026': {label:'Seduc-SP · Edital retificado · Anexo VI',url:seducNoticeFile+'#page=82'},
 }
 export const enemNotice: Reference = {label:'Inep · Edital 64/2026 e retificações',url:'https://www.gov.br/inep/pt-br/centrais-de-conteudo/legislacao/enem/',external:true}
 export function availableBooks(today: string, active?: Contest, includeScope?: string) {
@@ -182,7 +180,8 @@ export function chapterReferences(edition: Edition, chapter: string): Reference[
   if (!edition.preset.includes(chapter) || !edition.topics) return []
   const sources = [edition.source]
   const lesson = edition.contest?.id === 'seap-pe-26' ? seapLessons[chapter]
-    : edition.contest?.id === 'sjp-545' ? sjpLessons[chapter] : undefined
+    : edition.contest?.id === 'sjp-545' ? sjpLessons[chapter]
+    : edition.contest?.id === 'seduc-sp-01-2026' ? seducLessons[chapter] : undefined
   if (lesson?.source) {
     const [label,url] = lesson.source
     if (url !== edition.source.url && !url.startsWith(seapNotice)) {
@@ -252,7 +251,6 @@ export type Paper = {
   contest?: string
 }
 const fgv = 'https://conhecimento.fgv.br/sites/default/files/concursos/'
-const inep = 'https://download.inep.gov.br/publicacoes/institucionais/avaliacoes_e_exames_da_educacao_basica/'
 const cpnuKey = { label: 'Gabarito definitivo', url: fgv + 'cpnu_gabarito_oficial_definitivo_retificado_21.11.2025.pdf', external: true }
 
 export const papers: Paper[] = [
@@ -268,14 +266,15 @@ export const papers: Paper[] = [
     title: 'PM-SP · Soldado PM de 2ª Classe', year: 2025, state: 'SP', board: 'FGV',
     contest: 'pmes2603', archive: pmesp2025.archive,
     files: [
-      { label: 'Prova tipo 1 e redação', url: pmesp2025.paper, external: true },
-      { label: 'Gabarito definitivo', url: pmesp2025.key, external: true },
+      { label: 'Prova tipo 1 e redação', url: '/editais/pmes-2025-prova.pdf' },
+      { label: 'Gabarito definitivo', url: '/editais/pmes-2025-gabarito.pdf' },
     ],
   },
   {
     title: 'SERES-PE · Policial Penal', year: 2022, state: 'PE', board: 'Cebraspe',
     contest: 'seap-pe-26', archive: seresPe2022.archive,
     files: [
+      { label: 'Caderno da prova objetiva e discursiva', url: '/editais/seres-pe-2022-prova.pdf' },
       { label: 'Gabarito definitivo · Conhecimentos gerais · Caderno 671', url: '/editais/seres-pe-2022-gabarito-gerais.pdf' },
       { label: 'Gabarito definitivo · Conhecimentos específicos · Caderno 671', url: '/editais/seres-pe-2022-gabarito-especificos.pdf' },
       { label: 'Discursiva · Padrão definitivo de resposta', url: seresWritingFile },
@@ -285,7 +284,7 @@ export const papers: Paper[] = [
     title: 'TJSP · Escrevente · Capital e Grande São Paulo', year: 2025, state: 'SP', board: 'Vunesp',
     contest: 'tjsp2503', archive: tjsp2025.archive,
     files: [
-      {label:'Caderno com objetiva e redação · Cópia',url:tjsp2025.paper,external:true},
+      {label:'Caderno com objetiva e redação · Cópia',url:'/editais/tjsp-2025-prova.pdf'},
       {label:'Gabarito publicado pela Vunesp',url:tjsp2025.key,external:true},
       {label:'Resultado dos recursos · TJSP',url:tjsp2025.appeals,external:true},
     ],
@@ -317,17 +316,22 @@ export const papers: Paper[] = [
     files: [{ label: 'Prova com gabarito', url: 'https://servicos.nc.ufpr.br/documentos/ifpr2023cp/provas/definitivo/102.pdf' }],
   },
   {
+    title: 'São José dos Pinhais · Agente Administrativo · Edital histórico', year:2017, state:'PR', board:'Fundatec',
+    contest:'sjp-545', archive:'https://editaisconcursos.sjp.pr.gov.br/servicos/editaisconcursos/concurso_detalhes.php?cod=141&tipo=',
+    files:[{label:'Gabarito definitivo de 2017 · Cargo 01',url:'/editais/sjp-2017-gabarito.pdf'}],
+  },
+  {
     title: 'Seduc SP · Seleção de professores · Gestão e Negócios', year: 2023, state: 'SP', board: 'FGV',
     contest: 'seduc-sp-01-2026', archive: 'https://conhecimento.fgv.br/concursos/seducsp23',
     files: [
-      { label: 'Prova tipo 1', url: fgv + 'cns101-pefm-educacao-profissional-eixo-1-gestao-e-negocioscns101-tipo-1.pdf' },
-      { label: 'Gabarito definitivo', url: fgv + 'seduc-sp-2023-gabaritos-definitivo-para-publicacao.pdf' },
+      { label: 'Prova tipo 1 · Gestão e Negócios', url: '/editais/seduc-2023-prova.pdf' },
+      { label: 'Gabarito definitivo', url: '/editais/seduc-2023-gabarito.pdf' },
     ],
   },
 ]
 
 export const enemArchive = enemEditions.map(({year}) => ({
-  year, guide: { label: 'Cartilha de redação ' + year, url: inep + (year === 2026 ? 'cartilha_enem_2026.pdf' : 'a_redacao_no_enem_' + year + '_cartilha_do_participante.pdf') },
+  year, guide: { label: 'Cartilha de redação ' + year, url: '/editais/' + (year === 2026 ? 'cartilha_enem_2026.pdf' : 'a_redacao_no_enem_' + year + '_cartilha_do_participante.pdf') },
   days: ([1,2] as const).map(day => ({
     day, paper: enemPdf(year, day, 'PV'), key: enemPdf(year, day, 'GB'),
   })),

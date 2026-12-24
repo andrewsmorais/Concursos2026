@@ -7,13 +7,13 @@ const sourceLabels = {self:'Autoavaliação',reviewer:'Correção recebida'}
 const number = new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2})
 const variation = new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2,signDisplay:'exceptZero'})
 
-export function ContestAssessmentForm({assessment,onSave,scale=40}:{assessment?:ContestAssessment;onSave:(value:ContestAssessment)=>void;scale?:number}) {
+export function ContestAssessmentForm({assessment,onSave,scale=40,manualScore=false}:{assessment?:ContestAssessment;onSave:(value:ContestAssessment)=>void;scale?:number;manualScore?:boolean}) {
   const id = useId()
   const [message,setMessage] = useState('')
   const [source,setSource] = useState(assessment?.source ?? 'self')
-  const breakdown = source === 'self' && scale === 10 ? [
+  const breakdown = !manualScore && source === 'self' && scale === 10 ? [
     ['content','Nota de conteúdo',0,10,0.01], ['errors','Erros de língua portuguesa',0,9999,1], ['lines','Linhas efetivamente escritas',1,30,1],
-  ] as const : source === 'self' && scale === 20 ? [
+  ] as const : !manualScore && source === 'self' && scale === 20 ? [
     ['topic','Tema e argumentação',0,5,0.01], ['language','Norma-padrão',0,5,0.01],
     ['cohesion','Coerência e coesão',0,5,0.01], ['form','Tipo textual',0,5,0.01],
   ] as const : []
@@ -22,7 +22,7 @@ export function ContestAssessmentForm({assessment,onSave,scale=40}:{assessment?:
     <p>Registre uma nota de treino ou uma correção recebida e anote o que vai mudar na próxima versão.</p>
     <form className={styles.plannerForm} onSubmit={event => {
       event.preventDefault()
-      const result = parseContestAssessment(new FormData(event.currentTarget),scale)
+      const result = parseContestAssessment(new FormData(event.currentTarget),scale,manualScore)
       if (!result) { setMessage('Confira os valores e os limites indicados no formulário.'); return }
       onSave(result)
       setMessage('Avaliação salva nesta versão.')

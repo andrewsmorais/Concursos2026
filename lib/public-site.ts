@@ -29,7 +29,7 @@ export const publicTracks = [
     slug: 'concursos',
     name: 'Concursos públicos',
     headline: 'Como estudar para concursos públicos',
-    description: 'Encontre editais selecionados, organize prazos, treine questões objetivas e discursivas e acompanhe seus resultados.',
+    description: 'Preparação para a etapa escrita de concursos selecionados, com apostilas, simulados corrigidos e treino de questões discursivas.',
     items: ['Agenda de editais', 'Provas anteriores das bancas', 'Treino objetivo e discursivo'],
     topics: [
       {
@@ -40,8 +40,8 @@ export const publicTracks = [
         title: 'Como transformar o edital em estudo',
         body: 'Use o conteúdo programático para montar sua lista de assuntos. Separe o treino de questões objetivas do treino discursivo e confira as regras da banca para cada etapa.',
         steps: [
-          { title: 'Pratique antes de ver o gabarito', body: 'Escolha a quantidade de questões, conclua a tentativa e use a revisão para entender por que o resultado saiu diferente do esperado.' },
-          { title: 'Volte aos temas com mais erros', body: 'Anote o tipo de erro e refaça a habilidade em outro simulado. No histórico, compare tentativas com o mesmo tema, tamanho e modalidade.' },
+          { title: 'Treine com dois cadernos', body: 'PM-SP Aluno-Soldado, TJSP Escrevente do Interior, Policial Penal de Pernambuco e Agente Administrativo de São José dos Pinhais têm dois cadernos objetivos com questões diferentes e gabarito comentado.' },
+          { title: 'Revise pela apostila', body: 'Consulte o mapa de assuntos, refaça as questões erradas e pratique a discursiva com os critérios da banca. A Seduc-SP tem material para o componente de Língua Portuguesa.' },
         ],
       },
     ],

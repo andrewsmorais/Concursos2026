@@ -13,6 +13,8 @@ import ChapterReading from './chapter-reading'
 import MindMap from './mind-map'
 import StudySheet from './study-sheet'
 import { chapterPractice, enemMap } from '../../lib/study-map'
+import { objectiveExams } from '../../lib/study'
+import { workedExamples } from '../../lib/worked-examples'
 import styles from './portal.module.css'
 import book from './mind-map.module.css'
 import css from './book.module.css'
@@ -54,6 +56,8 @@ export default function StudyMaterials({ active, onFocus, edition, editions, pla
   const id = place?.scope === scope && visible.includes(place.chapter) ? place.chapter : visible[0]
   const references = chapterReferences(edition,id)
   const lesson = lessons[id]
+  const worked = isContestTrack ? workedExamples[id] : undefined
+  const extraExercise = objectiveExams(contest?.id)?.[1]?.questions.find(question => question.chapter === id)
   const view = place?.view ?? 'text'
   const index = visible.indexOf(id)
   const done = chapters.filter(key => reads[key]).length
@@ -152,7 +156,7 @@ export default function StudyMaterials({ active, onFocus, edition, editions, pla
       <details className={css.configure}>
         <summary>{isContestTrack ? 'Mapa do edital' : 'Mapa de estudo do Enem'}</summary>
         <p><DocumentLink title={edition.title} file={edition.source}/></p>
-        {officialAreas.length > 0 && <p>{programRows.length} tópicos vinculados a capítulos de estudo.</p>}
+        {officialAreas.length > 0 && <p>{programRows.length} grupos do edital vinculados a capítulos de estudo.</p>}
         {officialAreas.length > 0 ? officialAreas.map(area => {
           const rows = programRows.filter(([subject]) => subject === area)
           const studied = rows.filter(([, , keys]) => keys.every(key => reads[key])).length
@@ -307,6 +311,12 @@ export default function StudyMaterials({ active, onFocus, edition, editions, pla
                   <p><Passage part="question" text={lesson.exercise[0]}/></p>
                   <details><summary>Conferir resposta</summary><p><Passage part="solution" text={lesson.exercise[1]}/></p></details>
                 </div>}
+                {worked && view !== 'sheet' && <section className={css.quiz} aria-label="Exemplo resolvido">
+                  <strong>Exemplo resolvido</strong>
+                  <p>{worked.prompt}</p>
+                  <ol>{worked.steps.map(step => <li key={step}>{step}</li>)}</ol>
+                  <p>{worked.takeaway}</p>
+                </section>}
                 <div className={css.folio}><span>Trilha da Prova</span><span>{lesson.subject} · {lesson.title}</span></div>
               </div>
             </div>
@@ -317,7 +327,10 @@ export default function StudyMaterials({ active, onFocus, edition, editions, pla
             : <a target="_blank" rel="noreferrer" href={lesson.source[1]}>{lesson.source[0]}</a>}</p>}
           <div className={styles.actions}>
             <button aria-pressed={Boolean(reads[id])} onClick={() => onRead(id)}>{reads[id] ? 'Estudado · Desmarcar' : 'Marcar como estudado'}</button>
-            {onQuiz && <button className="study-secondary" onClick={() => onQuiz(chapterPractice([id]).map(item=>item.id))}>{ongoing ? 'Retomar simulado' : 'Resolver exercício do capítulo'}</button>}
+            {onQuiz && <button className="study-secondary" onClick={() => {
+              const practice = chapterPractice([id]).map(item=>item.id)
+              onQuiz(extraExercise ? [...practice,extraExercise.id] : practice)
+            }}>{ongoing ? 'Retomar simulado' : extraExercise ? 'Resolver 2 exercícios do capítulo' : 'Resolver exercício do capítulo'}</button>}
             {lesson.practice && onPractice && <button className="study-secondary" onClick={() => onPractice(lesson.practice!)}>{ongoing ? 'Retomar simulado' : 'Treinar disciplina'}</button>}
           </div>
         </div>

@@ -7,6 +7,7 @@ import { seapObjective } from './seap-simulation'
 import { linkedChapterQuestions } from './linked-lessons'
 import { sjpLessons } from './sjp-lessons'
 import { sjpObjective } from './sjp-simulation'
+import { seducLessons, seducObjective } from './seduc-study'
 
 // Keep the IDs and alternatives stable for saved attempts and scheduled reviews.
 function quiz(chapter: string, subject: ExamSubject, options: string[], answer: number, context = ''): Question {
@@ -21,6 +22,7 @@ export const chapterQuestions = [
   ...enemExtraQuestions,
   ...linkedChapterQuestions(seapObjective,seapLessons),
   ...linkedChapterQuestions(sjpObjective,sjpLessons),
+  ...linkedChapterQuestions(seducObjective,seducLessons),
   quiz('pmesPortugues','portugues',['Encontrei','Não','Arquivo','Eu'],1),
   quiz('pmesProblemas','matematica',['8 alunos','12 alunos','15 alunos','18 alunos'],2),
   quiz('pmesGeografiaTerritorio','geografia',['Cobrir canteiros com concreto.','Compactar o solo dos jardins.','Aumentar o declive da rua.','Aumentar a área de solo permeável.'],3),

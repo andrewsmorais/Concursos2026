@@ -64,8 +64,8 @@ test('edições e gabaritos do Enem sobrevivem à retomada e geram revisões por
   const attempt = {track:'enem',topic:'misto',ids,count:ids.length,answers:{},finished:Date.now()}
   assert.deepEqual(attemptItems(JSON.parse(JSON.stringify(attempt))),pastQuestions)
   for (const q of pastQuestions) {
-    assert.match(q.exam.url,/^https:\/\/download\.inep\.gov\.br\/.+_PV_.+\.pdf#page=\d+$/)
-    assert.equal(q.exam.key,q.exam.url.split('#')[0].replace('_PV_','_GB_'))
+    assert.match(q.exam.url,/^(?:https:\/\/download\.inep\.gov\.br\/.+\/|\/editais\/).+_PV_.+\.pdf#page=\d+$/)
+    assert.equal(q.exam.key.split('/').at(-1),q.exam.url.split('/').at(-1).split('#')[0].replace('_PV_','_GB_'))
     assert.equal(q.options.length,5)
     assert.ok(q.options.includes(q.result))
     attempt.answers[q.id] = {result:q.result}
@@ -448,4 +448,50 @@ test('discursivas de PE e SJP aplicam escalas e validam os campos', async () => 
   form.set('cohesion','6')
   assert.equal(parseContestAssessment(form,20),undefined)
   assert.equal(writingTopics('concursos','sjp-545',[]).filter(topic => topic.model?.length).length,3)
+})
+
+test('cada segundo caderno preserva a distribuição e não repete as questões do primeiro', async () => {
+  const { objectiveExams, localExamForQuestion, localExamResult, attemptLabel } = await import('../lib/study.ts')
+  const { programs } = await import('../lib/study-library.ts')
+  const expected = {
+    pmes2603:[20,15,15,5,5], tjsp2607:[16,30,4,4,9,7],
+    'seap-pe-26':[20,40], 'sjp-545':[10,10,5,10,15],
+  }
+  for (const [id,counts] of Object.entries(expected)) {
+    const [first,second] = objectiveExams(id)
+    const firstPrompts = new Set(first.questions.map(question=>question.prompt))
+    const ids = second.questions.map(question=>question.id)
+    assert.deepEqual(second.sections.map(([,count])=>count),counts)
+    assert.equal(ids.length,counts.reduce((a,b)=>a+b,0))
+    assert.equal(new Set(ids).size,ids.length)
+    assert.ok(second.questions.every(question=>!firstPrompts.has(question.prompt) &&
+      question.options.length===5 && new Set(question.options).size===5 &&
+      question.options.includes(question.result) && programs[id].preset.includes(question.chapter)))
+    const attempt = {track:'concursos',topic:'misto',ids,count:ids.length}
+    assert.deepEqual(attemptItems(attempt),second.questions)
+    assert.match(attemptLabel(attempt),/Simulado 2/)
+    assert.equal(localExamForQuestion(ids[0]),second)
+    const answers = Object.fromEntries(second.questions.map(question=>[question.id,{result:String(question.result)}]))
+    assert.equal(localExamResult(second,answers).score,ids.length*second.points)
+  }
+})
+
+test('Seduc-SP usa 10 questões de gestão, 20 do componente e rubrica própria por resposta', async () => {
+  const { objectiveExams } = await import('../lib/study.ts')
+  const { contestWritingRubric } = await import('../lib/writing-topics.ts')
+  const { parseContestAssessment } = await import('../lib/contest-writing.ts')
+  const id='seduc-sp-01-2026'
+  const [exam]=objectiveExams(id)
+  assert.deepEqual(exam.sections.map(([,count])=>count),[10,20])
+  assert.equal(exam.questions.length,30)
+  assert.equal(exam.minimum,15)
+  assert.equal(writingTopics('concursos',id,[]).filter(topic=>topic.model?.length).length,2)
+  const rubric = contestWritingRubric(id)
+  assert.equal(rubric.criteria.length,5)
+  assert.equal(rubric.scale,10)
+  const form = new FormData()
+  form.set('source','self')
+  form.set('score','8,5')
+  form.set('next-draft','Explicitar o objetivo da atividade.')
+  assert.equal(parseContestAssessment(form,10,rubric.manualScore).score,8.5)
 })

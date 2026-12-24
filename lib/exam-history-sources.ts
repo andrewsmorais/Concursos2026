@@ -16,7 +16,7 @@ export const seresPe2022 = {
 
 export const tjsp2025 = {
   archive: 'https://www.vunesp.com.br/TJSP2503',
-  paper: 'https://arquivos.qconcursos.com/prova/arquivo_prova/141825/vunesp-2025-tj-sp-escrevente-tecnico-judiciario-prova.pdf',
+  paper: '/editais/tjsp-2025-prova.pdf',
   key: 'https://documento.vunesp.com.br/documento/stream/NzUxNDY5Ng%3D%3D',
   appeals: 'https://www.tjsp.jus.br/atcapi/dje/v1/caderno/pagina/download/site?idCaderno=10&idEdicao=4369&idVolume=4369&pagina=81',
 }

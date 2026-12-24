@@ -3,6 +3,11 @@ import { pmesArchivedQuestions, pmesObjective } from './pmes-simulation'
 import { tjspObjective } from './tjsp-simulation'
 import { seapObjective, seapPrefix } from './seap-simulation'
 import { sjpObjective, sjpPrefix } from './sjp-simulation'
+import { pmesSecond } from './pmes-second-exam'
+import { seapSecond } from './seap-second-exam'
+import { sjpSecond } from './sjp-second-exam'
+import { tjspSecond } from './tjsp-second-exam'
+import { seducObjective } from './seduc-study'
 import { additional, enemAreas, professional, pastQuestions, sciences, type ExamReference, type ExamSubject } from './exam-history'
 import { fullEnemQuestions } from './enem-booklets'
 import { contestBookletForId, contestBookletQuestions } from './contest-booklets'
@@ -30,8 +35,30 @@ export const localContestExams = {
 export const localContestExam = (id?: string) => id && Object.hasOwn(localContestExams,id)
   ? localContestExams[id as keyof typeof localContestExams] : undefined
 
+type LocalExam = NonNullable<ReturnType<typeof localContestExam>>
+const pmSections: [string, number][] = [['Português',20],['Matemática',15],['Conhecimentos gerais',15],['Informática',5],['Administração pública',5]]
+const tjSections: [string, number][] = [['Português',16],['Direito',30],['Atualidades',4],['Matemática',4],['Informática',9],['Raciocínio lógico',7]]
+const objectiveByContest: Record<string, [LocalExam, ...LocalExam[]]> = {
+  pmes2603: [
+    {title:'PM-SP · Aluno-Soldado',prefix:'pmes2603-',questions:pmesObjective,sections:pmSections,points:1,minimum:30,noZero:false},
+    {title:'PM-SP · Aluno-Soldado',prefix:'pmes2603-b-',questions:pmesSecond,sections:pmSections,points:1,minimum:30,noZero:false},
+  ],
+  tjsp2607: [
+    {title:'TJSP · Escrevente',prefix:'tjsp2607-v1-',questions:tjspObjective,sections:tjSections,points:1,minimum:35,noZero:false},
+    {title:'TJSP · Escrevente',prefix:'tjsp2607-b-',questions:tjspSecond,sections:tjSections,points:1,minimum:35,noZero:false},
+  ],
+  'seap-pe-26': [localContestExams['seap-pe-26'],{...localContestExams['seap-pe-26'],prefix:'seap-pe-26-b-',questions:seapSecond}],
+  'sjp-545': [localContestExams['sjp-545'],{...localContestExams['sjp-545'],prefix:'sjp-545-201-b-',questions:sjpSecond}],
+  'seduc-sp-01-2026': [{title:'Seduc-SP · Língua Portuguesa',prefix:'seduc-sp-lp-a-',questions:seducObjective,
+    sections:[['Gestão de sala de aula',10],['Língua Portuguesa',20]],points:1,minimum:15,noZero:false}],
+}
+export function objectiveExams(id?: string) {
+  return id && Object.hasOwn(objectiveByContest,id) ? objectiveByContest[id] : undefined
+}
+
+const allObjectiveExams = Object.values(objectiveByContest).flat().sort((a,b)=>b.prefix.length-a.prefix.length)
 export const localExamForQuestion = (id?: string) => id
-  ? Object.values(localContestExams).find(exam => id.startsWith(exam.prefix)) : undefined
+  ? allObjectiveExams.find(exam => id.startsWith(exam.prefix)) : undefined
 
 export function localExamResult(exam: NonNullable<ReturnType<typeof localExamForQuestion>>, answers: Record<string,{result:string}>) {
   let from = 0
@@ -42,7 +69,10 @@ export function localExamResult(exam: NonNullable<ReturnType<typeof localExamFor
     return { label, total, correct }
   })
   const score = sections.reduce((sum,section) => sum + section.correct * exam.points,0)
-  return { sections, score, meetsMinimum:score >= exam.minimum && (!exam.noZero || sections.every(section => section.correct > 0)) }
+  const isTjsp = exam.prefix.startsWith('tjsp2607-')
+  return { sections, score, meetsMinimum:score >= exam.minimum &&
+    (!exam.noZero || sections.every(section => section.correct > 0)) &&
+    (!isTjsp || sections[0].correct >= 8 && sections[1].correct >= 15) }
 }
 export const topics: Record<Topic, string> = {
   misto: 'Matérias misturadas', ...disciplines,
@@ -190,9 +220,10 @@ export function attemptLabel(attempt: { topic:Topic; ids?:string[] }) {
   const booklet = contestBookletForId(first)
   if (booklet) return booklet.label
   if (first?.startsWith('book-')) return 'Treino da apostila'
+  const localExam = localExamForQuestion(first)
+  if (localExam?.prefix.endsWith('-b-')) return localExam.title + ' · Simulado 2'
   if (first?.startsWith('pmes2603-')) return 'PM-SP · Simulado objetivo'
   if (first?.startsWith('tjsp2607-v1-')) return 'TJSP · Simulado de Escrevente'
-  const localExam = localExamForQuestion(first)
   if (localExam) return localExam.title + ' · Simulado objetivo'
   return topics[attempt.topic]
 }

@@ -64,6 +64,17 @@ export function vunespWriting(contestId: string | undefined) {
 }
 
 export function contestWritingRubric(contestId: string | undefined) {
+  if (contestId === 'seduc-sp-01-2026') return {
+    name:'Professor de Língua Portuguesa da Seduc-SP',scale:10,manualScore:true,
+    format:'FGV · duas questões, com até 20 linhas e 10 pontos por resposta. Na prova completa, é preciso obter ao menos 10 pontos somados e nota acima de zero em cada questão.',
+    criteria:[
+      ['Adequação ao tema','Responda às tarefas e ao recorte pedagógico da questão. Até 2 pontos.'],
+      ['Domínio do conteúdo','Relacione o conteúdo específico ao Currículo Paulista e à situação proposta. Até 4 pontos.'],
+      ['Fundamentação didática','Explique e justifique a intervenção, a sequência ou a avaliação escolhida. Até 2 pontos.'],
+      ['Coerência e coesão','Organize a resposta de modo que cada argumento prepare o passo seguinte. Até 1 ponto.'],
+      ['Norma-padrão','Revise grafia, regência, concordância e pontuação. Até 1 ponto.'],
+    ] as const,
+  }
   if (contestId === 'seap-pe-26') return {
     name:'Policial Penal de Pernambuco', scale:10,
     format:'Cebraspe · texto de atualidades, com até 30 linhas. Nota de conteúdo até 10. A banca desconta duas vezes o número de erros dividido pelas linhas escritas. Mínimo de 5 pontos.',
@@ -90,6 +101,24 @@ export function contestWritingRubric(contestId: string | undefined) {
 
 const cpnuAdministration = 'https://conhecimento.fgv.br/sites/default/files/concursos/bloco-tematico-5-administracao-bl5-tipo-1.pdf'
 const contestTopics: Record<string, WritingTopic[]> = {
+  'seduc-sp-01-2026': [
+    {id:'seduc-fgv-1',title:'Questão 1 · Inferência e leitura de notícias',label:'Seduc-SP · Língua Portuguesa · FGV · Caderno de treino',
+      guide:['Uma turma do 9º ano confunde informação explícita com inferência na leitura de notícias. Em até 20 linhas, proponha uma atividade, explique como ela trata o problema e diga como verificaria a aprendizagem.',
+        'Compare respostas a uma mesma notícia e peça que o aluno marque as pistas no texto.',
+        'Diga qual evidência permite reconhecer o progresso mesmo quando a interpretação inicial estava errada.'],
+      model:['Eu selecionaria uma notícia curta com título, corpo e imagem e proporia duas questões: localizar o fato central e inferir o efeito de uma escolha do título. Em duplas, os estudantes marcariam as passagens usadas para cada resposta.',
+        'Na discussão, organizaria no quadro três colunas, com informação explícita, conclusão inferida e pistas. A turma compararia uma inferência defensável com uma leitura sem apoio no texto.',
+        'Para verificar a aprendizagem, entregaria um novo texto e pediria uma inferência acompanhada de duas pistas. A resposta seria avaliada pela pertinência da conclusão e pela ligação com as evidências.',
+        'Comentário. A proposta especifica a habilidade, descreve uma intervenção de leitura e define uma evidência para a avaliação.'] },
+    {id:'seduc-fgv-2',title:'Questão 2 · Artigo de opinião e reescrita',label:'Seduc-SP · Língua Portuguesa · FGV · Caderno de treino',
+      guide:['Em uma turma do Ensino Médio, artigos de opinião apresentam exemplos pertinentes que não são ligados à tese. Em até 20 linhas, descreva uma sequência de revisão e o critério que usará para comparar as versões.',
+        'Mostre uma diferença concreta entre ter um exemplo e explicar como ele apoia a tese.',
+        'Proponha uma reescrita breve, com uma ação explícita para o estudante e uma forma de conferir o efeito.'],
+      model:['A turma destacaria a tese e escreveria na margem a função de cada parágrafo. Em seguida, compararíamos dois exemplos parecidos: em um deles, o autor explica como o caso confirma o argumento, e no outro a relação é deixada ao leitor.',
+        'Cada estudante escolheria um parágrafo próprio e acrescentaria uma frase que explicite a conexão entre evidência e tese. Em pares, os estudantes verificariam se a frase evita generalizações que o exemplo não sustenta.',
+        'Na avaliação, eu compararia as versões pelo vínculo entre tese, exemplo e justificativa. A presença de conectores seria analisada em função dessa relação, considerando a clareza do raciocínio.',
+        'Comentário. A sequência explicita a intervenção didática e usa um critério que pode ser observado na produção do estudante.'] },
+  ],
   'ipa-sp-2026': [
     {
       id: 'ipa-restauracao-conceitos',

@@ -122,11 +122,12 @@ const bank: Record<TextSubject, SetOfQuestions[]> = {
   ],
 }
 
-export function textQuestions(track: string, subject: TextSubject) {
+export function textQuestions(track: string, subject: TextSubject, alternatives = 4) {
   return bank[subject].flatMap(([tip, ...items], group) =>
     items.map(([result, prompt, explanation], index) => {
-      const options = [1, 2, 4].map(offset => items[(index + offset) % items.length][0])
-      options.splice((group * 3 + index) % 4, 0, result)
+      const offsets = alternatives === 5 ? [1, 2, 4, 5] : [1, 2, 4]
+      const options = offsets.map(offset => items[(index + offset) % items.length][0])
+      options.splice((group * 3 + index) % alternatives, 0, result)
       return { id: [track, subject, group, index].join('-'), subject, result, prompt, explanation, tip, options }
     }))
 }

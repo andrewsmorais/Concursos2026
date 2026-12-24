@@ -10,7 +10,9 @@ export const enemEditions = [
 ]
 
 export function enemPdf(year: number, day: 1 | 2, kind: 'PV' | 'GB') {
-  return `https://download.inep.gov.br/enem/provas_e_gabaritos/${year}_${kind}_impresso_D${day}_CD${day === 1 ? 1 : 7}.pdf`
+  const file = `${year}_${kind}_impresso_D${day}_CD${day === 1 ? 1 : 7}.pdf`
+  const local = year >= 2024 && year <= 2026 && !(year === 2025 && day === 1 && kind === 'GB')
+  return (local ? '/editais/' : 'https://download.inep.gov.br/enem/provas_e_gabaritos/') + file
 }
 
 export const catalogChecked = '15/12/2026'
@@ -38,6 +40,11 @@ export type Contest = {
 }
 
 export const examFormats: Record<string, { objective: string; writing: string; source: string }> = {
+  'seduc-sp-01-2026': {
+    objective:'30 questões de cinco alternativas. Gestão de sala de aula (10) e conhecimentos específicos do componente (20). O simulado do portal usa Língua Portuguesa. Mínimo de 15 pontos.',
+    writing:'Duas respostas de até 20 linhas, com 10 pontos por questão. O mínimo total é 10 pontos e cada questão deve ter nota acima de zero. O tempo conjunto da objetiva e da discursiva é de quatro horas.',
+    source:'https://conhecimento.fgv.br/concursos/concursoseducsp27',
+  },
   tjsp2607: {
     objective: '70 questões de cinco alternativas. Português (16), Direito (30), Atualidades (4), Matemática (4), Informática (9) e Raciocínio Lógico (7).',
     writing: 'A objetiva e a redação dissertativo-argumentativa são aplicadas juntas, em até 5 horas. Na objetiva, o edital exige ao menos 8 acertos em Português, 15 em Direito e 35 no total. A redação é eliminatória e vale até 40 pontos. Confira os mínimos e as condições da sua modalidade no edital.',
@@ -113,11 +120,11 @@ export const contests: Contest[] = [
     id:'spaguas26', organization:'SP Águas', title:'Regulação e fiscalização de recursos hídricos',
     notice:'01/2026', state:'SP', board:'FGV',
     roles:['Especialista em Regulação e Fiscalização de Recursos Hídricos I','Analista de Suporte à Regulação de Recursos Hídricos I'],
-    registration:['2026-11-17','2026-12-17'], exam:'2027-01-31',
+    registration:['2026-11-17','2026-12-21'], exam:'2027-01-31',
     positions:'190 vagas de nível superior. São 170 para especialista e 20 para analista.',
     vacancySummary:'190 vagas', paySummary:'R$ 10.366,00 a R$ 12.070,00',
     pay:'Analista · R$ 10.366,00. Especialista · R$ 12.070,00. Jornada de 40 horas semanais.',
-    fee:'R$ 110,00', details:'Inscrição até 18h de 17/12. Provas objetiva e discursiva na cidade de São Paulo.',
+    fee:'R$ 110,00', details:'Prazo de inscrição prorrogado até as 18h de 21/12. Provas objetiva e discursiva na cidade de São Paulo.',
     official:'https://conhecimento.fgv.br/concursos/spaguas26', apply:'https://conhecimento.fgv.br/concursos/spaguas26',
   },
   {

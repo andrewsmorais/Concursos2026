@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client'
 import MindMap from './mind-map'
 import { bookReferences, chapterReferences, type Edition } from '../../lib/study-library'
 import { lessons, type Lesson } from '../../lib/visual-lessons'
+import { workedExamples } from '../../lib/worked-examples'
 
 export type Layout = 'a4' | 'cards' | 'caderno'
 
@@ -142,6 +143,18 @@ export async function downloadBook(edition: Edition, ids: string[], layout: Layo
       const lesson = lessons[id]
       await chapter(pdf,ref ? { ...lesson,source:[ref.label,referenceLink(ref.url) ?? ''] } : lesson,layout,svgRef.current!)
     } finally { root.unmount() }
+  }
+  if (edition.contest && layout !== 'cards') {
+    for (const id of ids) {
+      const worked = workedExamples[id]
+      if (!worked) continue
+      pdf.addPage()
+      heading('Exemplo resolvido')
+      line(lessons[id].title)
+      line(worked.prompt)
+      worked.steps.forEach((step,i)=>line(`${i+1}. ${step}`))
+      line(worked.takeaway)
+    }
   }
   if (full) {
     if (program.length) {
