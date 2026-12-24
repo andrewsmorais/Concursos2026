@@ -21,7 +21,7 @@ No portal, escolha Enem ou Concursos e abra o Simulado. Selecione Português, Hi
 
 Para testar feedback com IA, defina `STUDY_AI_LOCAL=true` no `.env.local` e execute `npm run dev -- --hostname 127.0.0.1`. A NVIDIA usa o `NVIDIA_MODEL` para justificativas e como primeira opção para redação. A revisão adicional pela OpenAI usa `OPENAI_STUDY_MODEL` (padrão `gpt-6.1-terra`). Os provedores são chamados quando você solicita feedback.
 
-O piloto de redação em produção exige `STUDY_AI_OWNER_TRIAL=true`, a configuração do provedor e login com a conta proprietária identificada por `SUPER_ADMIN_USER_ID`. Use textos fictícios sem dados pessoais. Depois de concluir a redação, selecione **Testar correção com NVIDIA · Administração**. A liberação para alunos depende de cotas por conta e de um plano de inferência autorizado para produção.
+A correção em produção usa uma credencial de um serviço NVIDIA autorizado para uso comercial. Configure `NVIDIA_PRODUCTION_CHAT_URL` com a URL HTTPS completa de chat completions, `NVIDIA_PRODUCTION_MODEL` e `NVIDIA_PRODUCTION_API_KEY` no servidor. Aplique a migração de cota de redações e use `STUDY_AI_NVIDIA_PRODUCTION=owner` para testar com texto fictício pela conta proprietária. Depois do teste, `STUDY_AI_NVIDIA_PRODUCTION=true` inclui usuários com teste grátis ou assinatura ativa. A cota é de três solicitações por conta e 100 para todo o portal por dia, no horário de Brasília. A solicitação reserva a vaga antes de chamar a API. As credenciais de prototipagem continuam no desenvolvimento local.
 
 ## Agenda e fontes
 

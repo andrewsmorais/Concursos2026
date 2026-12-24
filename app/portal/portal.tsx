@@ -141,7 +141,7 @@ function ExamTimer({ timer, onToggle }: { timer: Timer; onToggle: () => void }) 
   </aside>
 }
 
-export default function Portal({ providers, account, access, owner }: { owner?: boolean; access?: Membership; providers: { nvidia: boolean; openai: boolean; lumi:boolean; ownerEssay:boolean }; account?: string }) {
+export default function Portal({ providers, account, access, owner }: { owner?: boolean; access?: Membership; providers: { nvidia: boolean; openai: boolean; lumi:boolean; productionEssay:boolean }; account?: string }) {
   const accountStorage = account ? `${storageKey}:${account}` : storageKey
   const [study, setStudy] = useState<Study>(emptyStudy)
   const [ready, setReady] = useState(false)
@@ -1163,7 +1163,8 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                 {study.studyLog[writingScope]?.some(item => item.id === `redacao:${savedVersions[0].id}`) ? 'Redação registrada na agenda' : 'Registrar redação na agenda'}
               </button>}
               {savedVersions[0]?.feedback?.NVIDIA ? <FeedbackText label="NVIDIA" text={savedVersions[0].feedback.NVIDIA} />
-                : (providers.nvidia || providers.ownerEssay) && savedVersions[0] && <Feedback label="NVIDIA" actionLabel={providers.ownerEssay && !providers.nvidia ? 'Testar correção com NVIDIA · Administração' : 'Corrigir redação com NVIDIA'}
+                : (providers.nvidia || providers.productionEssay) && savedVersions[0] && <Feedback label="NVIDIA" actionLabel="Corrigir redação com NVIDIA"
+                notice={providers.productionEssay ? 'Ao pedir uma correção, o texto é enviado à NVIDIA. Evite incluir nomes, contatos ou outros dados pessoais.' : undefined}
                 onFeedback={text => saveFeedback(savedVersions[0].id, 'NVIDIA', text)}
                 payload={{ kind: 'essay', track: writingChoice.track, contestId: writingChoice.contestId, theme, answer: draft }} />}
               {savedVersions[0]?.feedback?.OpenAI ? <FeedbackText label="OpenAI" text={savedVersions[0].feedback.OpenAI} />
@@ -1174,8 +1175,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                   onFeedback={text => saveFeedback(savedVersions[0].id, 'OpenAI', text)}
                   payload={{ kind: 'essay', provider: 'openai', track: writingChoice.track, contestId: writingChoice.contestId, theme, answer: draft }} />
               </details>}
-              {providers.ownerEssay && !providers.nvidia && <p className="study-note">Teste de administração. Use um texto fictício, sem dados de alunos.</p>}
-              {!providers.nvidia && !providers.openai && !providers.ownerEssay && <p>A correção com IA está indisponível neste ambiente. Você pode usar a checagem de português e o roteiro de escrita.</p>}
+              {!providers.nvidia && !providers.openai && !providers.productionEssay && <p>A correção com IA está indisponível. Você pode usar a checagem de português e o roteiro de escrita.</p>}
             </>}
             {savedVersions.length > 0 && <>
               <h3>Minhas versões deste tema</h3>

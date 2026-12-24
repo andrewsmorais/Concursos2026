@@ -1,7 +1,16 @@
 import 'server-only'
 
-export function ownerEssayTrial() {
-  return process.env.STUDY_AI_OWNER_TRIAL === 'true' && Boolean(process.env.NVIDIA_API_KEY && process.env.NVIDIA_MODEL)
+export function productionEssayProvider() {
+  const key = process.env.NVIDIA_PRODUCTION_API_KEY?.trim()
+  const model = process.env.NVIDIA_PRODUCTION_MODEL?.trim()
+  const rawEndpoint = process.env.NVIDIA_PRODUCTION_CHAT_URL?.trim()
+  const mode = process.env.STUDY_AI_NVIDIA_PRODUCTION
+  if ((mode !== 'true' && mode !== 'owner') || !key || !model || !rawEndpoint) return undefined
+  try {
+    const url = new URL(rawEndpoint)
+    if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) return undefined
+    return { key, model, endpoint: url.href, ownerOnly: mode === 'owner' }
+  } catch { return undefined }
 }
 
 export function availableFeedback() {
@@ -10,6 +19,6 @@ export function availableFeedback() {
     lumi: Boolean(enabled && (process.env.NVIDIA_LUMI_API_KEY || process.env.NVIDIA_API_KEY) && process.env.NVIDIA_MODEL),
     nvidia: Boolean(enabled && process.env.NVIDIA_API_KEY && process.env.NVIDIA_MODEL),
     openai: Boolean(enabled && process.env.OPENAI_API_KEY),
-    ownerEssay: false,
+    productionEssay: false,
   }
 }
