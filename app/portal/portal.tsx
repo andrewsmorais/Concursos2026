@@ -46,7 +46,6 @@ import StudyPlanner from './study-planner'
 import PersonalProfileForm, { PortalSettings } from './study-profile'
 import type { PersonalProfile } from './study-profile'
 import type { ProfileChoice } from './study-setup'
-import Sisu from './sisu'
 import WritingTopicPicker from './writing-topic-picker'
 import type { WritingChoice } from './writing-topic-picker'
 import { contestWritingRubric, writingTopics } from '../../lib/writing-topics'
@@ -57,7 +56,7 @@ import styles from './portal.module.css'
 
 type Mode = 'written' | 'objective'
 type ColorTheme = 'light' | 'dark'
-type Section = 'agenda' | 'calendario' | 'simulado' | 'redacao' | 'progresso' | 'plano' | 'perfil' | 'configuracoes' | 'materiais' | 'notas' | 'sisu' | 'pesquisar'
+type Section = 'agenda' | 'calendario' | 'simulado' | 'redacao' | 'progresso' | 'plano' | 'perfil' | 'configuracoes' | 'materiais' | 'notas' | 'pesquisar'
 type Answer = { result: string; reasoning: string }
 type Timer = { elapsed: number; runningSince?: number }
 type Attempt = {
@@ -690,8 +689,6 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
             aria-current={track && (section === id || (section==='plano' && id==='agenda')) ? 'page' : undefined} onClick={() => { if (id === "notas") setSelectedNote(undefined); navigate(id) }}>{copy[label]}</button>)}
           {track === 'enem' && <button type="button" aria-current={section === 'calendario' ? 'page' : undefined}
             onClick={() => navigate('calendario')}>{copy.calendar}</button>}
-          {track === 'enem' && <button type="button" aria-current={section === 'sisu' ? 'page' : undefined}
-            onClick={() => navigate('sisu')}>{copy.sisu}</button>}
         </nav>
         <nav className={styles.nav} aria-label={copy.searchMenu}>
           <button disabled={!ready} aria-current={section === 'pesquisar' ? 'page' : undefined}
@@ -752,7 +749,6 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
             onMaterials={() => navigate('materiais')} onPractice={() => navigate('simulado')} onWriting={() => navigate('redacao')}
             onOfficial={() => navigate(track === 'enem' ? 'calendario' : 'pesquisar')} /></>}
           {(section === 'calendario' || section === 'pesquisar') && <Agenda key={`${track}-${section}`} track={track}
-            onSeeCourses={() => navigate('sisu')}
             selectedContestId={contest?.id} onSelectContest={selectContest}
             onContestAgenda={item => selectContest(item, 'agenda')}
             onContestBook={item => openContestBook(preparationScope('concursos', item.id))}
@@ -765,8 +761,6 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
             setWritingPanel(undefined)
             setSection('redacao')
           }} />}
-
-          {section === 'sisu' && track === 'enem' && <Sisu />}
 
           {section === 'configuracoes' && <PortalSettings key={settingsKey+'-'+initialTab} access={access}
             profilePanel={openBilling => <PersonalProfileForm access={access} profile={personalProfile}
@@ -1241,7 +1235,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
       stats={personalProfile.studySupport ? performanceBySubject(scopedHistory) : []}
       enabled={providers.lumi && (!access || access.active)}
       navigate={(to,button)=>{
-        if ((to==='sisu'||to==='calendario') && track!=='enem') selectTrack('enem')
+        if (to==='calendario' && track!=='enem') selectTrack('enem')
         navigate(access && !access.active ? 'configuracoes' : to)
         if (to==='configuracoes' && button==='Meu perfil') setInitialTab('profile')
         if (button==='Assinatura') setInitialTab('billing')

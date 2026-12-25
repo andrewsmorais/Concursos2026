@@ -3,7 +3,7 @@ import { formatPlanDate } from './study-plan'
 import { lessons } from './visual-lessons'
 import { internalContestNotice } from './contest-documents'
 
-export type Destination = 'agenda'|'plano'|'materiais'|'configuracoes'|'notas'|'simulado'|'progresso'|'redacao'|'pesquisar'|'sisu'|'calendario'
+export type Destination = 'agenda'|'plano'|'materiais'|'configuracoes'|'notas'|'simulado'|'progresso'|'redacao'|'pesquisar'|'calendario'
 export type Context = { today:string; contest?:Contest; enem?:boolean; routine?:string; weakness?:string }
 export type Reply = { text:string; go?:Destination; button?:string; source?:string; lesson?:string; ask?:boolean }
 const normalize = (s:string)=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/[^a-z0-9]+/g,' ').trim()
@@ -23,7 +23,6 @@ const guide:[RegExp,Destination,string,string][]=[
   [/plano|disponibilidade|horas por dia|dias da semana/,'plano','Configurar plano','Na Agenda, abra Plano de estudo e defina o objetivo, os dias e a duração. Depois de salvar, confira os blocos na Agenda.'],
   [/agenda|rotina|registrar|marcar estudo/,'agenda','Agenda','Marque os blocos concluídos em Minha rotina. As redações e os simulados finalizados entram automaticamente. Registre outros estudos na agenda.'],
   [/meu progresso|desempenho|evolucao|resultado/,'progresso','Meu progresso','Confira seu objetivo atual, a meta da semana e os resultados por matéria. Para trocar o foco, selecione a prova no plano.'],
-  [/sisu|nota de corte/,'sisu','SiSU','Na trilha do Enem, abra SiSU para consultar as referências disponíveis. Uma nota de corte passada não garante a vaga.'],
   [/pesquisar concurso|buscar concurso|por cidade|escolher concurso/,'pesquisar','Pesquisar concursos','Use os filtros de Pesquisar concursos e confira os detalhes. Selecionar uma prova como objetivo direciona a rotina e a apostila.'],
 ]
 const aliases:Record<string,string[]> = {

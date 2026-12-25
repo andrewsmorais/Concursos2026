@@ -9,7 +9,7 @@ export type PortalLanguage = keyof typeof portalLanguages
 const pt = {
   title: 'Portal de estudos', home: 'Voltar ao site', signIn: 'Entrar', signOut: 'Sair da conta', track: 'Sua trilha', menu: 'Menu do portal', studyAreas: 'Áreas de estudo',
   searchMenu: 'Busca de concursos e provas', profile: 'Meu perfil', personal: 'Perfil', agenda: 'Minha rotina', plan: 'Plano de estudo',
-  calendar: 'Calendário do Enem', sisu: 'Cursos pelo Sisu', exam: 'Simulado', essay: 'Redação',
+  calendar: 'Calendário do Enem', exam: 'Simulado', essay: 'Redação',
   progress: 'Meu progresso', materials: 'Apostila digital', notes: 'Notas', install: 'Instalar aplicativo', history: 'Consultar histórico',
   contests: 'Pesquisar concursos', settings: 'Configurações',
   preferences: 'Preferências', billing: 'Assinatura e pagamento', privacy: 'Privacidade', guide: 'Manual do portal',
@@ -37,7 +37,7 @@ const pt = {
 const en: typeof pt = {
   title: 'Study portal', home: 'Back to website', signIn: 'Sign in', signOut: 'Sign out', track: 'Your track', menu: 'Portal menu', studyAreas: 'Study areas',
   searchMenu: 'Exam and past paper search', profile: 'My profile', personal: 'Profile', agenda: 'My routine', plan: 'Study plan',
-  calendar: 'Enem calendar', sisu: 'Sisu courses', exam: 'Practice test', essay: 'Essay practice',
+  calendar: 'Enem calendar', exam: 'Practice test', essay: 'Essay practice',
   progress: 'My progress', materials: 'Study guide', notes: 'Notes', install: 'Install app', history: 'View history',
   contests: 'Search public service exams', settings: 'Settings',
   preferences: 'Preferences', billing: 'Subscription and payment', privacy: 'Privacy', guide: 'Portal guide',
@@ -62,7 +62,7 @@ const en: typeof pt = {
 const esES: typeof pt = {
   title: 'Portal de estudio', home: 'Volver al sitio web', signIn: 'Iniciar sesión', signOut: 'Cerrar sesión', track: 'Tu itinerario', menu: 'Menú del portal', studyAreas: 'Áreas de estudio',
   searchMenu: 'Búsqueda de oposiciones y exámenes', profile: 'Mi perfil', personal: 'Perfil', agenda: 'Mi rutina', plan: 'Plan de estudio',
-  calendar: 'Calendario del Enem', sisu: 'Titulaciones del Sisu', exam: 'Simulacro', essay: 'Práctica de redacción',
+  calendar: 'Calendario del Enem', exam: 'Simulacro', essay: 'Práctica de redacción',
   progress: 'Mi progreso', materials: 'Guía de estudio', notes: 'Notas', install: 'Instalar aplicación', history: 'Consultar historial',
   contests: 'Buscar oposiciones', settings: 'Ajustes',
   preferences: 'Preferencias', billing: 'Suscripción y pago', privacy: 'Privacidad', guide: 'Manual del portal',
@@ -85,7 +85,7 @@ const esES: typeof pt = {
 }
 
 const esLatam: typeof pt = {
-  ...esES, track: 'Tu ruta', searchMenu: 'Búsqueda de concursos y exámenes', sisu: 'Carreras del Sisu', contests: 'Buscar concursos públicos',
+  ...esES, track: 'Tu ruta', searchMenu: 'Búsqueda de concursos y exámenes', contests: 'Buscar concursos públicos',
   settings: 'Configuración', languageNote: 'Las preguntas, los avisos oficiales y los materiales de esta versión están en portugués.',
   price: 'Mensualidad prevista', payment: 'Método de pago', noneRegistered: 'Sin método de pago registrado',
   methods: 'Métodos de pago', refunds: 'Cancelación y devoluciones', terms: 'Términos de uso',

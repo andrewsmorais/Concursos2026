@@ -159,7 +159,6 @@
 .detailContent table { width: 100%; margin: 0 0 1rem; border-collapse: collapse; font-size: .9rem; }
 .detailContent :is(th, td) { padding: .45rem .25rem; border-bottom: 1px solid var(--line); }
 .detailContent output { display: block; margin-block: .65rem; }
-.bonus { padding: .85rem; background: var(--warning-bg); border-radius: 8px; color: var(--warning-ink); }
 
 @media (max-width: 550px) {
   .detailPanel { inset: 0; }

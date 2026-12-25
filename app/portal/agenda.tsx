@@ -93,7 +93,7 @@ function ContestDetails({ contest, status, selected, onSelect, onAgenda, onBook,
   </CatalogCard>
 }
 
-export default function Agenda({ track, view, selectedContestId, onSelectContest, onContestAgenda, onContestBook, onContestSimulation, onTrainEssay, onSeeCourses }: {
+export default function Agenda({ track, view, selectedContestId, onSelectContest, onContestAgenda, onContestBook, onContestSimulation, onTrainEssay }: {
   track: Track
   view?: 'pesquisar'
   selectedContestId?: string
@@ -102,7 +102,6 @@ export default function Agenda({ track, view, selectedContestId, onSelectContest
   onContestBook: (contest: Contest) => void
   onContestSimulation: (contest: Contest) => void
   onTrainEssay: (theme: string) => void
-  onSeeCourses: () => void
 }) {
   const [year, setYear] = useState(view ? 0 : 2027)
   const [state, setState] = useState('')
@@ -140,9 +139,6 @@ export default function Agenda({ track, view, selectedContestId, onSelectContest
         </div>
       </CatalogCard>
     </ul>
-    <div className={styles.actions}>
-      <button type="button" className="study-secondary" onClick={onSeeCourses}>Ver cursos e notas de corte no Sisu</button>
-    </div>
     <h3 id="provas-enem">Provas e redações anteriores</h3>
     <p><a href={essayGuide}>Cartilha do Inep com critérios e redações comentadas</a></p>
     <div className={styles.review}>
