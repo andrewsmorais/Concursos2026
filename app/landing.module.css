@@ -1,22 +1,5 @@
-.site {
-  --ink: #171935;
-  --muted: #565a70;
-  --brand: #414bcf;
-  --line: #dfe0ee;
-  --night: #131638;
-  --band: #f4f5fc;
-  font: 16px/1.6 'Inter Variable', system-ui, sans-serif;
-  color: var(--ink);
-}
-
-:global(body):has(.site) { max-width: none; padding: 0; background: #fff; }
-.container { width: min(100% - 3rem, 72rem); margin-inline: auto; }
 .main { display: block; min-height: 0; margin: 0; }
-.site h1, .site h2, .site h3 { margin: 0; font-family: inherit; font-weight: 760; line-height: 1.13; }
-.site h2 { font-size: clamp(1.9rem, 4.25vw, 3rem); letter-spacing: -.045em; text-wrap: balance; }
-.site h3 { font-size: 1.2rem; border: 0; padding: 0; letter-spacing: -.025em; }
 
-.top { color: #fff; background: radial-gradient(ellipse at 75% 50%, #343873, transparent 57%), var(--night); }
 .hero { display: grid; align-items: center; grid-template-columns: 1.1fr 1fr; padding-block: clamp(3.5rem, 7vw, 6.25rem); }
 .hero h1 { font-size: clamp(2.75rem, 5.6vw, 5rem); line-height: 1.02; letter-spacing: -.065em; }
 .hero h1 em { color: #bfc5ff; font-style: normal; }
@@ -31,13 +14,12 @@
 }
 .primary { color: #fff; background: var(--brand); }
 .primary:hover { background: #3239a9; }
-.top .primary, .end .primary { color: #191c45; background: #d4d7ff; }
-.top .primary:hover, .end .primary:hover { background: #eceeff; }
+.hero .primary, .end .primary { color: #191c45; background: #d4d7ff; }
+.hero .primary:hover, .end .primary:hover { background: #eceeff; }
 .secondary { color: #fff; border-color: #888bb5; }
 .secondary:hover { background: #272a57; }
-.site :is(a, summary):focus-visible { outline: 3px solid #777df4; outline-offset: 4px; }
 
-.main > .container, .catalogBand, .faqBand, .end { padding-block: clamp(3.5rem, 7.5vw, 6.5rem); }
+.section, .catalogBand, .faqBand, .end { padding-block: clamp(3.5rem, 7.5vw, 6.5rem); }
 .intro { max-width: 44rem; text-align: center; margin: 0 auto clamp(1.75rem, 4vw, 3rem); }
 .intro p, .plan p { color: var(--muted); }
 .intro p { margin: .65rem 0 0; }
@@ -91,8 +73,6 @@
 
 .end { text-align: center; background: var(--night); color: #fff; }
 .end h2 { max-width: 25ch; margin-inline: auto; margin-bottom: 1.5rem; }
-.footer footer { color: var(--muted); border-color: var(--line); }
-.footer a { color: #343cb2; }
 
 @media (max-width: 900px) {
   .showcase { gap: 1.5rem; }
@@ -103,7 +83,6 @@
 }
 
 @media (max-width: 680px) {
-  .container { width: calc(100% - 2rem); }
   .hero, .showcase, .plan, .faq { grid-template-columns: minmax(0, 1fr); }
   .hero { padding-block: 2.9rem 1.4rem; }
   .hero h1 { max-width: 15ch; }

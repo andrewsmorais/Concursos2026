@@ -4,8 +4,7 @@ import { notFound } from 'next/navigation'
 import { examFormats } from '../../../lib/exam-catalog'
 import { publicPreparations } from '../../../lib/public-preparations'
 import { brand, publicUrl } from '../../../lib/public-site'
-import SiteFooter from '../../institucional/site-footer'
-import PublicHeader from '../../public-header'
+import PublicSite from '../../public-site'
 import StructuredData from '../../structured-data'
 import styles from '../../public.module.css'
 
@@ -38,8 +37,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function PreparationPage({ params }: Props) {
   const { title, summary, study, practice, contest, href } = await getPreparation(params)
   const format = examFormats[contest.id]
-  return <>
-    <PublicHeader />
+  return <PublicSite>
     <StructuredData data={{
       '@context': 'https://schema.org',
       '@type': 'BreadcrumbList',
@@ -86,6 +84,5 @@ export default async function PreparationPage({ params }: Props) {
         </section>
       </article>
     </main>
-    <SiteFooter />
-  </>
+  </PublicSite>
 }

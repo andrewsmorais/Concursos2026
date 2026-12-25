@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { institutionalLinks, supportEmail } from './content'
-import styles from './site.module.css'
+import styles from '../public.module.css'
 
 export default function SiteFooter() {
   return <footer className={styles.footer}>

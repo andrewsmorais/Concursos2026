@@ -3,8 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { brand, plan, publicTracks, publicUrl } from '../../../lib/public-site'
 import { publicPreparations } from '../../../lib/public-preparations'
-import SiteFooter from '../../institucional/site-footer'
-import PublicHeader from '../../public-header'
+import PublicSite from '../../public-site'
 import StructuredData from '../../structured-data'
 import styles from '../../public.module.css'
 
@@ -40,8 +39,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function TrackPage({ params }: Props) {
   const track = await getTrack(params)
   const url = publicUrl(`/trilhas/${track.slug}`)
-  return <>
-    <PublicHeader />
+  return <PublicSite>
     <StructuredData data={{
       '@context': 'https://schema.org',
       '@graph': [
@@ -93,6 +91,5 @@ export default async function TrackPage({ params }: Props) {
         </section>
       </article>
     </main>
-    <SiteFooter />
-  </>
+  </PublicSite>
 }

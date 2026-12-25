@@ -1,8 +1,8 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { institutionalContent, institutionalLinks } from '../content'
-import SiteFooter from '../site-footer'
-import styles from '../site.module.css'
+import PublicSite from '../../public-site'
+import styles from '../../public.module.css'
 
 type Props = { params: Promise<{ slug: string }> }
 export const dynamicParams = false
@@ -23,20 +23,17 @@ export default async function InstitutionPage({ params }: Props) {
   if (!entry) notFound()
   const page = institutionalContent[entry.slug]
 
-  return <>
-    <header className={styles.header}>
-      <Link href="/">Trilha da Prova</Link>
-      <Link href="/portal" className="portal-cta">Acessar portal</Link>
-    </header>
-    <main className={styles.document}>
-      <Link href="/">Voltar à página inicial</Link>
-      <h1>{entry.label}</h1>
-      <p className={styles.intro}>{page.intro}</p>
-      {page.topics.map(topic => <section key={topic.title}>
-        <h2>{topic.title}</h2>
-        {topic.content}
-      </section>)}
+  return <PublicSite>
+    <main className={styles.readingPage}>
+      <nav aria-label="Localização"><Link href="/">Voltar à página inicial</Link></nav>
+      <article className={styles.guide}>
+        <h1>{entry.label}</h1>
+        <p className={styles.lead}>{page.intro}</p>
+        {page.topics.map(topic => <section key={topic.title}>
+          <h2>{topic.title}</h2>
+          {topic.content}
+        </section>)}
+      </article>
     </main>
-    <SiteFooter />
-  </>
+  </PublicSite>
 }

@@ -1,13 +1,12 @@
-import '@fontsource-variable/inter'
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowDown, ArrowRight, BookOpen, CalendarDays, Check, ClipboardList, GraduationCap, Layers3, Minus, PencilLine, Plus } from 'lucide-react'
 import { brand, plan, publicUrl } from '../lib/public-site'
 import { publicPreparations } from '../lib/public-preparations'
-import SiteFooter from './institucional/site-footer'
-import PublicHeader from './public-header'
+import PublicSite from './public-site'
 import StructuredData from './structured-data'
+import publicStyles from './public.module.css'
 import styles from './landing.module.css'
 
 const title = 'Enem e concursos públicos | Trilha da Prova'
@@ -38,10 +37,8 @@ const tools = [
 
 export default function Home() {
   const tracks = [{ title: 'Enem', href: '/trilhas/enem' }, ...publicPreparations]
-  return <div className={styles.site}>
-    <div className={styles.top}>
-      <div className={styles.container}><PublicHeader landing /></div>
-      <section className={`${styles.container} ${styles.hero}`} aria-labelledby="inicio">
+  return <PublicSite hero={
+      <section className={`${publicStyles.container} ${styles.hero}`} aria-labelledby="inicio">
         <div className={styles.heroCopy}>
           <h1 id="inicio">Seu próximo passo no <em>Enem e nos concursos.</em></h1>
           <p>Estude o que cai na prova com apostilas digitais, simulados por disciplina e treino de redação. Organize tudo na sua rotina e acompanhe sua evolução.</p>
@@ -55,7 +52,7 @@ export default function Home() {
             sizes="(max-width: 760px) 75vw, (max-width: 1200px) 42vw, 520px"/>
         </div>
       </section>
-    </div>
+    }>
     <StructuredData data={{ '@context': 'https://schema.org', '@graph': [
       { '@type': 'Organization', '@id': publicUrl('/#organizacao'), name: brand, url: publicUrl('/'), logo: publicUrl('/corujinha-perfil.png') },
       { '@type': 'WebSite', '@id': publicUrl('/#site'), name: brand, url: publicUrl('/'), inLanguage: 'pt-BR', publisher: { '@id': publicUrl('/#organizacao') } },
@@ -65,7 +62,7 @@ export default function Home() {
       })) },
     ] }} />
     <main className={styles.main}>
-      <section className={styles.container} aria-labelledby="recursos">
+      <section className={`${publicStyles.container} ${styles.section}`} aria-labelledby="recursos">
         <div className={styles.intro}>
           <h2 id="recursos">Veja como você estuda no portal</h2>
           <p>Leia um capítulo, resolva questões sobre o assunto e marque o que precisa revisar.</p>
@@ -92,7 +89,7 @@ export default function Home() {
         </div>
       </section>
       <section className={styles.catalogBand} aria-labelledby="trilhas">
-        <div className={styles.container}>
+        <div className={publicStyles.container}>
           <div className={styles.intro}>
             <h2 id="trilhas">Qual prova você vai fazer?</h2>
             <p>Escolha o Enem ou confira os concursos com materiais para a etapa escrita.</p>
@@ -113,7 +110,7 @@ export default function Home() {
           </ul>
         </div>
       </section>
-      <section className={`${styles.container} ${styles.plan}`} aria-labelledby="plano">
+      <section className={`${publicStyles.container} ${styles.section} ${styles.plan}`} aria-labelledby="plano">
         <div>
           <h2 id="plano">Comece pela prévia do portal</h2>
           <p>Explore as preparações e experimente a apostila e o simulado antes de escolher seu plano.</p>
@@ -127,7 +124,7 @@ export default function Home() {
         </div>
       </section>
       <section className={styles.faqBand} aria-labelledby="perguntas">
-        <div className={`${styles.container} ${styles.faq}`}>
+        <div className={`${publicStyles.container} ${styles.faq}`}>
           <h2 id="perguntas">Perguntas frequentes</h2>
           <div>{faqs.map(([question, answer]) => <details key={question}>
             <summary>{question}<Plus size={17} aria-hidden="true"/><Minus size={17} aria-hidden="true"/></summary>
@@ -136,12 +133,11 @@ export default function Home() {
         </div>
       </section>
       <section className={styles.end} aria-labelledby="experimentar">
-        <div className={styles.container}>
+        <div className={publicStyles.container}>
           <h2 id="experimentar">Escolha a prova. Comece pelo primeiro capítulo.</h2>
           <Link href="/portal" className={styles.primary}>Abrir o portal <ArrowRight size={18} aria-hidden="true"/></Link>
         </div>
       </section>
     </main>
-    <div className={`${styles.container} ${styles.footer}`}><SiteFooter /></div>
-  </div>
+  </PublicSite>
 }

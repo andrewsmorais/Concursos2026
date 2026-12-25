@@ -5,8 +5,7 @@ import { labels } from '../../lib/subscription'
 import { manageSubscription } from './actions'
 import Link from 'next/link'
 import { plan } from '../../lib/public-site'
-import SiteFooter from '../institucional/site-footer'
-import PublicHeader from '../public-header'
+import PublicSite from '../public-site'
 import styles from '../public.module.css'
 
 export const metadata: Metadata = {
@@ -20,8 +19,7 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
   const access = user ? await membership(user, true) : undefined
   const { status } = await searchParams
   const cancel = access?.status === 'paid' || access?.status === 'overdue'
-  return <>
-    <PublicHeader />
+  return <PublicSite>
     <main className={styles.readingPage}>
       <section className={styles.offer} aria-labelledby="assinatura">
         <h1 id="assinatura">Assinatura Trilha da Prova</h1>
@@ -50,6 +48,5 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
         </div>
       </section>
     </main>
-    <SiteFooter />
-  </>
+  </PublicSite>
 }
