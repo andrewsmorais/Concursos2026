@@ -5,11 +5,16 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import Link from 'next/link'
 import { plan } from '../../lib/public-site'
+import { subscriptionPlans } from '../../lib/subscription-plans'
 import { portalLanguages, portalText } from './portal-language'
 import type { PortalLanguage } from './portal-language'
 import styles from './portal.module.css'
 
 export type PersonalProfile = { photo?: string; name: string; age: string; email: string; phone: string; studySupport?: boolean }
+const offerLabel = (access?: Membership) => {
+  const offer = access?.plan ? subscriptionPlans[access.plan] : subscriptionPlans.mensal
+  return `${offer.price} / ${offer.period}`
+}
 
 export default function StudyProfile({ access, profile, onSave, onSettings }: {
   access?: Membership
@@ -52,7 +57,7 @@ export default function StudyProfile({ access, profile, onSave, onSettings }: {
       {saved && <p role="status">Perfil atualizado.</p>}
     </form>
     <h3>Seu plano</h3>
-    <p>{access ? labels[access.status] : 'Prévia local'} · {access?.trialDays ? access.trialDays + ' dia(s) de teste restantes' : plan.price + ' por mês'}</p>
+    <p>{access ? labels[access.status] : 'Prévia local'} · {access?.trialDays ? access.trialDays + ' dia(s) de teste restantes' : offerLabel(access)}</p>
     <button type="button" className="study-secondary" onClick={onSettings}>Ver assinatura e pagamento</button>
   </>
 }
@@ -104,7 +109,7 @@ export function PortalSettings({ access, profilePanel, historyPanel, hasProfile,
     <dl className={styles.dates}>
       <div><dt>{copy.status}</dt><dd>{access ? labels[access.status] : copy.preview}</dd></div>
       <div><dt>{copy.trial}</dt><dd>{access?.trialEnd ? 'Até ' + new Date(access.trialEnd).toLocaleString('pt-BR') : copy.trialStatus(plan.trialDays)}</dd></div>
-      <div><dt>{copy.price}</dt><dd>{plan.price} {copy.perMonth}</dd></div>
+      <div><dt>{copy.price}</dt><dd>{offerLabel(access)}</dd></div>
       <div><dt>{copy.renewal}</dt><dd>{access?.status === 'paid' && access.paidUntil ? access.paidUntil.split('-').reverse().join('/') : copy.noneScheduled}</dd></div>
       <div><dt>{copy.payment}</dt><dd>{access && ['paid','overdue'].includes(access.status) ? 'Cartão · Asaas Sandbox' : copy.noneRegistered}</dd></div>
     </dl>

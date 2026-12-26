@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { examFormats } from '../../../lib/exam-catalog'
 import { publicPreparations } from '../../../lib/public-preparations'
+import { preparationGuides } from '../../../lib/preparation-guides'
 import { brand, publicUrl } from '../../../lib/public-site'
 import PublicSite from '../../public-site'
 import StructuredData from '../../structured-data'
@@ -25,18 +26,20 @@ async function getPreparation(params: Props['params']) {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { title, summary, href } = await getPreparation(params)
+  const { title, label, summary, href } = await getPreparation(params)
+  const heading = title.includes(label) ? title : `${title} · ${label}`
   return {
-    title,
+    title: heading,
     description: summary,
     alternates: { canonical: href },
-    openGraph: { title, description: summary, url: href, type: 'article', locale: 'pt_BR', siteName: brand },
+    openGraph: { title: heading, description: summary, url: href, type: 'article', locale: 'pt_BR', siteName: brand },
   }
 }
 
 export default async function PreparationPage({ params }: Props) {
   const { title, summary, study, practice, contest, href } = await getPreparation(params)
   const format = examFormats[contest.id]
+  const guide = preparationGuides[contest.id]
   return <PublicSite>
     <StructuredData data={{
       '@context': 'https://schema.org',
@@ -74,9 +77,21 @@ export default async function PreparationPage({ params }: Props) {
           <h3>Produção escrita</h3><p>{format.writing}</p>
         </section>}
         <section>
-          <h2>O que estudar primeiro?</h2>
+          <h2>{guide?.title ?? 'O que estudar primeiro?'}</h2>
           <p>{study}</p>
+          {guide?.paragraphs.map(text => <p key={text}>{text}</p>)}
         </section>
+        {guide?.history && <section>
+          <h2>Provas anteriores para treinar</h2>
+          <p>{guide.history.context}</p>
+          <a href={guide.history.url}>{guide.history.label}</a>
+        </section>}
+        {guide && <section>
+          <h2>Perguntas sobre a preparação</h2>
+          {guide.questions.map(([question, answer]) => <div key={question}>
+            <h3>{question}</h3><p>{answer}</p>
+          </div>)}
+        </section>}
         <section>
           <h2>Como praticar no portal?</h2>
           <p>{practice}</p>

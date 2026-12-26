@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { Highlighter, MessageCircle, NotebookPen, X } from 'lucide-react'
 import { captureSelection, explainFromBook, extract, pageText, type Anchor, type Fragment, type PageView } from '../../lib/annotations'
 import { lessons } from '../../lib/visual-lessons'
+import { pageLabel } from '../../lib/note-pages'
 import type { Edition } from '../../lib/study-library'
 import type { StudyNote } from './notes'
 import { createNote, NoteSource } from './notes'
@@ -30,9 +31,10 @@ export function Passage({ part, text, accent = '' }: { part: string; text: strin
   })}</span>
 }
 
-export default function Annotations({ edition, chapter, view, notes, nvidia, save, edit, children }: {
+export default function Annotations({ edition, chapter, view, notes, nvidia, save, edit, send, children }: {
   edition: Edition; chapter: string; view: PageView; notes: StudyNote[]; nvidia: boolean
   save: (note: StudyNote, open: boolean) => void; edit: (note: StudyNote) => void; children: React.ReactNode
+  send: (anchor: Anchor, destination: string, open: boolean) => void
 }) {
   const root = useRef<HTMLDivElement>(null)
   const [pieces,setPieces] = useState<Fragment[]>([])
@@ -40,6 +42,8 @@ export default function Annotations({ edition, chapter, view, notes, nvidia, sav
   const [preview,setPreview] = useState<StudyNote>()
   const [response,setResponse] = useState('')
   const [question,setQuestion] = useState('')
+  const [destination, setDestination] = useState<string>()
+  const [notice, setNotice] = useState('')
   const lesson = lessons[chapter]
   const related = notes.filter(n => n.anchor?.scope === edition.scope && n.anchor.chapter === chapter)
   const quote = extract(lesson, pieces) || pageText(lesson, view)
@@ -49,7 +53,7 @@ export default function Annotations({ edition, chapter, view, notes, nvidia, sav
     setOpened(true)
   }
   function close() {
-    setOpened(false); setPreview(undefined); setPieces([]); setResponse(''); setQuestion('')
+    setOpened(false); setPreview(undefined); setPieces([]); setResponse(''); setQuestion(''); setDestination(undefined)
     window.getSelection()?.removeAllRanges()
   }
   useEffect(() => {
@@ -79,6 +83,7 @@ export default function Annotations({ edition, chapter, view, notes, nvidia, sav
       <div ref={root}>{children}</div>
     </Context.Provider>
     <div className={css.interaction}>
+      {notice && <p role="status">{notice}</p>}
       {related.length > 0 && <details className={css.edition}>
         <summary>Minhas anotações neste capítulo · {related.length}</summary>
         {related.map(n => <button className="study-secondary" key={n.id} onClick={() => show(n)}>{n.title} · {n.anchor?.quote.slice(0,40)}…</button>)}
@@ -99,10 +104,25 @@ export default function Annotations({ edition, chapter, view, notes, nvidia, sav
         </> : <>
           <div className={css.quote}><blockquote>{quote}</blockquote></div>
           <div className={styles.actions}>
-            <button onClick={() => add(true)}><NotebookPen size={16}/> {pieces.length ? 'Anotar' : 'Levar página para Notas'}</button>
+            {pieces.length > 0 && <button type="button" className="study-secondary" onClick={async () => {
+              try { await navigator.clipboard.writeText(quote); setNotice('Trecho copiado.') }
+              catch { setNotice('Selecione o trecho e use a opção Copiar do seu dispositivo.') }
+            }}>Copiar</button>}
+            <button onClick={() => setDestination(destination === undefined ? '' : undefined)}><NotebookPen size={16}/> Enviar para Notas</button>
             <button className="study-secondary" onClick={() => add(false)}><Highlighter size={16}/> {pieces.length ? 'Grifar e salvar' : 'Salvar página'}</button>
             {pieces.length > 0 && <button className="study-secondary" onClick={() => {setPieces([]);setResponse('');window.getSelection()?.removeAllRanges()}}>Usar página inteira</button>}
           </div>
+          {destination !== undefined && <div>
+            <label>Página de destino
+              <select value={destination} onChange={event => setDestination(event.target.value)}>
+                <option value="">Criar nova página</option>
+                {notes.filter(note => !note.trashed && !note.locked).map(note =>
+                  <option key={note.id} value={note.id}>{pageLabel(notes, note)}</option>)}
+              </select>
+            </label>
+            <button type="button" onClick={() => { send(anchor, destination, false); close(); setNotice('Trecho guardado em Notas.') }}>Salvar e continuar lendo</button>
+            <button type="button" className="study-secondary" onClick={() => { close(); send(anchor, destination, true) }}>Salvar e abrir em Notas</button>
+          </div>}
         </>}
         <h3><MessageCircle size={16}/> Perguntar à Corujinha</h3>
         <label>Qual é a sua dúvida?

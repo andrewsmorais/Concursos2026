@@ -16,12 +16,38 @@ const { attemptItems, attemptLabel, contestPracticeBank, drawPractice, draw, has
 const { registerErrors, performanceBySubject, rate } = await import('../lib/reviews.ts')
 const { cycleSubjects, dayBlocks, studyWeek, updateDay } = await import('../lib/study-plan.ts')
 const { paidThrough } = await import('../lib/subscription.ts')
+const { subscriptionPlans, annualDiscount } = await import('../lib/subscription-plans.ts')
+const { addPassage, descendants, duplicatePages, updatePage } = await import('../lib/note-pages.ts')
 const { availableBooks, chapterPlan, chapterReferences } = await import('../lib/study-library.ts')
 const { pastQuestions } = await import('../lib/exam-history.ts')
 const { chapterQuestions } = await import('../lib/chapter-quiz.ts')
 const { lessons } = await import('../lib/visual-lessons.ts')
 const { explainFromBook, extract, pageText } = await import('../lib/annotations.ts')
 const { writingTopics } = await import('../lib/writing-topics.ts')
+
+test('assinatura anual usa o próprio valor e mantém o último dia de fevereiro', () => {
+  const payment = { status: 'RECEIVED', value: 137.90, subscription: 'annual', dueDate: '2028-02-29' }
+  assert.equal(paidThrough([payment], 'annual', subscriptionPlans.anual), '2029-02-28')
+  assert.equal(paidThrough([{ ...payment, value: 27.90 }], 'annual', subscriptionPlans.anual), null)
+  assert.equal(annualDiscount, 58)
+})
+
+test('duplicar um caderno conserva o trecho, o desenho e a hierarquia sem reassociar o grifo', () => {
+  const anchor = { scope: 'enem', chapter: 'fotossintese', view: 'text', book: 'Enem', quote: 'Trecho de teste', fragments: [] }
+  const original = { id: 'one', title: 'Apostila', blocks: [{ id: 'first', kind: 'p', text: 'Anotação' }],
+    updated: 1, anchor, strokes: [{ color: '#172449', points: [[2, 5]] }] }
+  const child = { ...original, id: 'two', title: 'Revisão', parent: original.id, anchor: undefined }
+  let next = 0
+  const { copy, id } = duplicatePages([original, child], original, true, () => 'new-' + ++next)
+  assert.deepEqual([...descendants(copy, id)], ['new-1', 'new-2'])
+  assert.equal(copy[0].anchor, undefined)
+  assert.deepEqual(copy[0].sources, [anchor])
+  assert.deepEqual(copy[0].strokes, original.strokes)
+  const updated = addPassage(original, anchor)
+  assert.equal(updated.blocks.at(-1).text, anchor.quote)
+  assert.deepEqual(updated.sources, [anchor])
+  assert.equal(updatePage(original, { title: 'Matemática' }, 100).history[0].content.title, original.title)
+})
 
 test('a resposta local da Corujinha cita o capítulo e sinaliza dúvidas de fora do conteúdo', () => {
   const lesson = lessons.fotossintese

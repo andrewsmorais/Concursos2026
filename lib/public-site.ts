@@ -1,6 +1,8 @@
+import { subscriptionPlans, trialDays } from './subscription-plans'
+
 export const brand = 'Trilha da Prova'
 export const siteOrigin = 'https://www.trilhadaprova.com.br'
-export const plan = { price: 'R$ 37,90', trialDays: 7 } as const
+export const plan = { price: subscriptionPlans.mensal.price, trialDays } as const
 
 export const publicTracks = [
   {
@@ -20,6 +22,22 @@ export const publicTracks = [
         steps: [
           { title: 'Pratique com provas oficiais', body: 'No acervo do portal, encontre cadernos e gabaritos da mesma edição, dia e cor. Confira a versão antes de calcular seus acertos.' },
           { title: 'Revise uma redação por vez', body: 'Escolha um tema, formule uma tese e desenvolva seus argumentos. Guarde uma versão antes de reescrever para comparar o que mudou no texto.' },
+        ],
+      },
+      {
+        title: 'O que estudar nas quatro áreas do Enem',
+        body: 'Use as matrizes do Inep para entender o tipo de habilidade que a prova avalia. Ao estudar por disciplina, também resolva exercícios que peçam interpretação de dados, comparação de fontes e aplicação de conceitos a situações do cotidiano.',
+        steps: [
+          { title: 'Linguagens e Ciências Humanas', body: 'Em Linguagens, compare o objetivo de notícias, anúncios, tirinhas e textos literários. Em Humanas, leia mapas, gráficos e documentos históricos para explicar uma relação de causa e consequência. Ao errar, descubra qual informação do enunciado você ignorou.' },
+          { title: 'Matemática e Ciências da Natureza', body: 'Revise porcentagem, proporções, unidades e leitura de gráficos em problemas contextualizados. Em Natureza, combine Biologia, Física e Química com interpretação de experimentos. Antes de calcular, escreva o que a questão pede e quais dados ajudam a responder.' },
+        ],
+      },
+      {
+        title: 'Como treinar redação e aproveitar provas antigas',
+        body: 'Use temas já aplicados para praticar a leitura da proposta, a escolha de uma tese e o desenvolvimento de argumentos. Na revisão, observe o encadeamento dos parágrafos e a relação da proposta de intervenção com o problema discutido. Na objetiva, use o caderno e o gabarito da mesma versão para evitar corrigir respostas com a numeração errada.',
+        steps: [
+          { title: 'Quando fazer o simulado completo?', body: 'Comece com blocos menores para localizar dificuldades. Quando já tiver revisado os erros mais frequentes, faça um caderno completo em condições parecidas com o dia da prova e registre como distribuiu o tempo.' },
+          { title: 'Onde conferir as provas e o edital do Enem?', body: 'Consulte o acervo do Inep para as provas e os gabaritos. Use o calendário da edição e as publicações oficiais para confirmar inscrições, regras e datas.' },
         ],
       },
     ],

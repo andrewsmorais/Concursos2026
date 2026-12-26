@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { CircleCheck, Compass, EllipsisVertical, Globe, Share, SquarePlus, Smartphone, Tablet, Download, Check } from 'lucide-react'
 import styles from './install.module.css'
+import { clearPwaInstallPrompt, pwaInstallPrompt } from '../pwa-setup'
 
 type Prompt = Event & { prompt: () => Promise<{ outcome: string }> }
 const devices = ['Android', 'iPhone', 'Tablet Android', 'iPad']
@@ -14,6 +15,7 @@ export default function InstallGuide() {
     const appleTablet = /iPad/.test(userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
     setDevice(appleTablet ? 3 : /iPhone/.test(userAgent) ? 1 : /Android/.test(userAgent) && !/Mobile/.test(userAgent) ? 2 : 0)
     setInstalled(matchMedia('(display-mode: standalone)').matches || !!(navigator as Navigator & { standalone?: boolean }).standalone)
+    setPrompt(pwaInstallPrompt())
     function ready(e: Event) { e.preventDefault(); setPrompt(e as Prompt) }
     const done = () => setInstalled(true)
     window.addEventListener('beforeinstallprompt', ready)
@@ -39,7 +41,7 @@ export default function InstallGuide() {
     <h3>Instalar no celular ou tablet</h3>
     <p>Escolha o aparelho para ver como abrir a Trilha da Prova direto da tela inicial.</p>
     {installed ? <p role="status"><Check size={17}/> Você já abriu o portal como aplicativo.</p> :
-      prompt && !apple && <button onClick={async () => { await prompt.prompt(); setPrompt(undefined) }}><Download size={16}/> Instalar neste aparelho</button>}
+      prompt && !apple && <button onClick={async () => { await prompt.prompt(); clearPwaInstallPrompt(); setPrompt(undefined) }}><Download size={16}/> Instalar neste aparelho</button>}
     <div className={styles.devices} role="group" aria-label="Aparelho">
       {devices.map((label, index) => <button className="study-secondary" key={label} aria-pressed={device === index}
         onClick={() => setDevice(index)}>{index > 1 ? <Tablet size={16}/> : <Smartphone size={16}/>} {label}</button>)}

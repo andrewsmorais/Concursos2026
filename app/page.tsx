@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowDown, ArrowRight, BookOpen, CalendarDays, Check, ClipboardList, GraduationCap, Layers3, Minus, PencilLine, Plus } from 'lucide-react'
+import { ArrowDown, ArrowRight, BookOpen, CalendarDays, Check, ClipboardList, GraduationCap, Minus, PencilLine, Plus } from 'lucide-react'
 import { brand, plan, publicUrl } from '../lib/public-site'
+import { annualDiscount, annualReference, annualSavings, subscriptionPlans } from '../lib/subscription-plans'
 import { publicPreparations } from '../lib/public-preparations'
 import PublicSite from './public-site'
 import StructuredData from './structured-data'
@@ -25,8 +26,16 @@ const faqs = [
   ['Quais concursos têm preparação disponível?', 'PM-SP Aluno-Soldado, TJSP Escrevente do Interior, SEAP-PE Policial Penal, São José dos Pinhais Agente Administrativo (cargo 201) e Seduc-SP Professor de Língua Portuguesa.'],
   ['Como funciona a correção dos simulados?', 'Nas questões objetivas, você marca as alternativas e recebe o resultado e as respostas de referência ao entregar. Nos treinos dissertativos, escreva e compare seu raciocínio com a resolução comentada.'],
   ['Consigo baixar a apostila e estudar pelo celular?', 'Sim. Você pode ler a apostila no celular ou tablet e exportar materiais em PDF A4 para estudar offline. No portal, alterne entre leitura e mapa visual e ajuste o tema da folha.'],
-  ['Como posso conhecer o portal antes de assinar?', `A prévia do portal pode ser explorada sem conta. O plano mensal previsto é de ${plan.price} com ${plan.trialDays} dias de teste para contas cadastradas. A contratação está em fase de testes.`],
+  ['Como posso conhecer o portal antes de assinar?', `A prévia pode ser explorada sem conta. Há ${plan.trialDays} dias gratuitos para contas cadastradas. A contratação está em fase de testes.`],
 ] as const
+
+const benefits = [
+  'Apostilas digitais com modo leitura e mapas visuais',
+  'Simulados por disciplina, com gabaritos comentados',
+  'Treino de redação para o Enem e concursos',
+  'Plano de estudo, agenda e acompanhamento do progresso',
+  'Caderno de notas e acesso pelo celular ou computador',
+]
 
 const tools = [
   { icon: BookOpen, title: 'Apostilas digitais', body: 'Alterne entre modo leitura e mapa visual. Grife trechos, salve páginas e baixe o material em PDF A4.' },
@@ -69,17 +78,11 @@ export default function Home() {
         </div>
         <div className={styles.showcase}>
           <figure className={styles.demo}>
-            <div className={styles.demoBar}><Image src="/marca-coruja.svg" width={28} height={28} alt=""/> Trilha da Prova <span>Enem</span></div>
-            <div className={styles.demoBody}>
-              <div className={styles.demoTabs} aria-hidden="true"><BookOpen size={18}/> <span>Apostila</span> <Layers3 size={18}/> <span>Mapa visual</span></div>
-              <div className={styles.demoPaper}>
-                <div>Biologia</div>
-                <h3>Fotossíntese</h3>
-                <p>Na fase luminosa, a quebra da água repõe os elétrons perdidos pelo fotossistema II e libera oxigênio.</p>
-                <div className={styles.demoNote}><Check size={17} aria-hidden="true"/> Reveja a origem do oxigênio liberado na fotossíntese.</div>
-              </div>
-            </div>
-            <figcaption>Exemplo de leitura na apostila do Enem</figcaption>
+            <video controls playsInline preload="none" poster="/portal-tour.webp" aria-label="Demonstração do portal de estudos">
+              <source src="/portal-tour.webm" type="video/webm"/>
+              Seu navegador pode abrir a <a href="/portal-tour.webm">demonstração do portal</a> diretamente.
+            </video>
+            <figcaption>Percorra o Plano de estudo, a Apostila, o Simulado e Notas no portal real.</figcaption>
           </figure>
           <dl className={styles.tools}>
             {tools.map(({ icon: Icon, title: name, body }) => <div key={name}>
@@ -110,18 +113,25 @@ export default function Home() {
           </ul>
         </div>
       </section>
-      <section className={`${publicStyles.container} ${styles.section} ${styles.plan}`} aria-labelledby="plano">
-        <div>
-          <h2 id="plano">Comece pela prévia do portal</h2>
-          <p>Explore as preparações e experimente a apostila e o simulado antes de escolher seu plano.</p>
-          <Link href="/portal" className={styles.primary}>Acessar a prévia <ArrowRight size={18} aria-hidden="true"/></Link>
+      <section className={`${publicStyles.container} ${styles.section}`} aria-labelledby="plano">
+        <div className={styles.intro}>
+          <h2 id="plano">Escolha seu plano</h2>
+          <p>{plan.trialDays} dias grátis para contas cadastradas. A contratação está em fase de testes.</p>
         </div>
-        <div className={styles.planDetail}>
-          <h3>Plano mensal previsto</h3>
-          <p className={styles.price}><strong>{plan.price}</strong> <span>por mês</span></p>
-          <p>{plan.trialDays} dias de teste para contas cadastradas. A contratação está em fase de testes.</p>
-          <Link href="/assinar">Ver condições da assinatura <ArrowRight size={17} aria-hidden="true"/></Link>
+        <div className={styles.plan}>
+          {Object.entries(subscriptionPlans).map(([code, offer]) => <div key={code}
+            className={styles.planDetail} data-featured={code === 'anual' || undefined}>
+            <div className={styles.planTitle}>
+              <h3>{offer.name}</h3>
+              {code === 'anual' && <span>{annualDiscount}% de desconto</span>}
+            </div>
+            <p className={styles.price}><strong>{offer.price}</strong> <span>por {offer.period}</span></p>
+            {code === 'anual' && <p className={styles.savings}>Economize <strong>{annualSavings}</strong> frente a 12 mensalidades ({annualReference}).</p>}
+            <ul>{benefits.map(benefit => <li key={benefit}><Check size={16} aria-hidden="true"/>{benefit}</li>)}</ul>
+            <Link href={`/assinar?plano=${code}`} className={styles.primary}>Ver {offer.name.toLowerCase()} <ArrowRight size={17} aria-hidden="true"/></Link>
+          </div>)}
         </div>
+        <p className={styles.planPreview}><Link href="/portal">Experimentar a prévia do portal</Link></p>
       </section>
       <section className={styles.faqBand} aria-labelledby="perguntas">
         <div className={`${publicStyles.container} ${styles.faq}`}>
@@ -136,6 +146,7 @@ export default function Home() {
         <div className={publicStyles.container}>
           <h2 id="experimentar">Escolha a prova. Comece pelo primeiro capítulo.</h2>
           <Link href="/portal" className={styles.primary}>Abrir o portal <ArrowRight size={18} aria-hidden="true"/></Link>
+          <p className={styles.installLink}><Link href="/portal?secao=instalar">Como instalar no celular</Link></p>
         </div>
       </section>
     </main>

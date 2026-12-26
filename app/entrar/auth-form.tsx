@@ -9,11 +9,12 @@ import styles from './auth.module.css'
 type Mode = 'login' | 'signup' | 'recovery'
 const labels = { login: 'Entrar com e-mail', signup: 'Criar conta', recovery: 'Enviar link de recuperação' }
 
-function EmailForm({ mode, enabled }: { mode: Mode; enabled: boolean }) {
+function EmailForm({ mode, enabled, invite }: { mode: Mode; enabled: boolean; invite?: string }) {
   const [message, action, pending] = useActionState(emailAccess, '')
   const [visible, setVisible] = useState(false)
   return <form action={action} className={styles.form}>
     <input type="hidden" name="mode" value={mode} />
+    {invite && <input type="hidden" name="convite" value={invite}/>}
     <label htmlFor="login-email">E-mail</label>
     <input type="email" id="login-email" name="email" autoComplete="email" placeholder="voce@exemplo.com" required maxLength={254} />
     {mode !== 'recovery' && <>
@@ -32,10 +33,11 @@ function EmailForm({ mode, enabled }: { mode: Mode; enabled: boolean }) {
   </form>
 }
 
-export default function AuthForm({ enabled, googleEnabled, emailPreview }: {
+export default function AuthForm({ enabled, googleEnabled, emailPreview, invite }: {
   enabled: boolean
   googleEnabled: boolean
   emailPreview: boolean
+  invite?: string
 }) {
   const [mode, setMode] = useState<Mode>('login')
   const [email, showEmail] = useState(false)
@@ -51,6 +53,7 @@ export default function AuthForm({ enabled, googleEnabled, emailPreview }: {
         <button type="button" aria-pressed={mode === 'signup'} onClick={() => choose('signup')}>Criar conta</button>
       </div>
       <form action={google} className={styles.google}>
+        {invite && <input type="hidden" name="convite" value={invite}/>}
         <button type="submit" disabled={!enabled || !googleEnabled || pending} aria-describedby={!googleEnabled ? 'google-status' : undefined}>
           {pending ? 'Redirecionando…' : mode === 'signup' ? 'Criar conta com Google' : 'Entrar com Google'}
         </button>
@@ -58,7 +61,7 @@ export default function AuthForm({ enabled, googleEnabled, emailPreview }: {
       </form>
       <div className={styles.divider}>ou</div>
     </>}
-    {email || mode === 'recovery' ? <EmailForm key={mode} mode={mode} enabled={enabled} /> :
+    {email || mode === 'recovery' ? <EmailForm key={mode} mode={mode} enabled={enabled} invite={invite} /> :
       emailPreview && mode === 'login' ? <>
         <Link href="/portal" className={styles.previewLink} aria-describedby="email-preview-note">Entrar com e-mail</Link>
         <p className={styles.preview} id="email-preview-note">Prévia sem conta. Seus estudos ficam neste navegador.</p>

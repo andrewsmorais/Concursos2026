@@ -12,10 +12,11 @@ const pens = [
   ['#19704c', 'Verde'],
 ] as const
 
-export default function NoteSketch({ strokes, template, onChange }: {
+export default function NoteSketch({ strokes, template, onChange, readOnly }: {
   strokes: InkStroke[]
   template: NotePaper
   onChange: (next: InkStroke[]) => void
+  readOnly?: boolean
 }) {
   const [color, setColor] = useState<string>(pens[0][0])
   const [draft, setDraft] = useState<InkStroke>()
@@ -37,7 +38,7 @@ export default function NoteSketch({ strokes, template, onChange }: {
   }
 
   return <section className={styles.sketch}>
-    <div className={styles.sketchTools}>
+    {!readOnly && <div className={styles.sketchTools}>
       <div role="group" aria-label="Cor da caneta" className={styles.inkColors}>
         {pens.map(([value, label]) => <button type="button" key={value} aria-label={label} aria-pressed={color === value}
           title={label} style={{ backgroundColor: value }} onClick={() => setColor(value)}/>)}
@@ -46,10 +47,10 @@ export default function NoteSketch({ strokes, template, onChange }: {
       <button type="button" className="study-secondary" disabled={!strokes.length || Boolean(draft)} onClick={() => {
         if (confirm('Apagar todos os traços desta nota?')) onChange([])
       }}>Limpar desenho</button>
-    </div>
+    </div>}
     <svg viewBox="0 0 800 500" data-template={template} aria-label="Folha de desenho"
       onPointerDown={event => {
-        if (current.current || event.button !== 0 || strokes.length >= 120) return
+        if (readOnly || current.current || event.button !== 0 || strokes.length >= 120) return
         event.currentTarget.setPointerCapture(event.pointerId)
         const stroke = { color, points: [point(event)] }
         current.current = { pointer: event.pointerId, stroke }

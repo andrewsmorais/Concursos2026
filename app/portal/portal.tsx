@@ -39,7 +39,10 @@ import Progress, { formatStudyDate } from './progress'
 import type { StudyResult } from './progress'
 import StudyMaterials, { type Place } from './study-materials'
 import PaperTools, { type PaperPrefs } from './paper-tools'
-import Notes, { type StudyNote } from './notes'
+import Notes, { createNote, type StudyNote } from './notes'
+import useStudyNotes from './use-study-notes'
+import { addPassage } from '../../lib/note-pages'
+import type { Anchor } from '../../lib/annotations'
 import { availableBooks, enemNotice } from '../../lib/study-library'
 import StudyCalendar from './study-calendar'
 import StudyPlanner from './study-planner'
@@ -142,6 +145,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
   const accountStorage = account ? `${storageKey}:${account}` : storageKey
   const [study, setStudy] = useState<Study>(emptyStudy)
   const [ready, setReady] = useState(false)
+  const notebook = useStudyNotes(accountStorage, ready, account, Boolean(access?.active), study.notes)
   const [restoreId, setRestoreId] = useState(0)
   const [storageFailed, setStorageFailed] = useState(false)
   const [colorTheme, setColorTheme] = useState<ColorTheme>('light')
@@ -286,8 +290,13 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
     setStudy(current => ({ ...current, bookmarks: { ...current.bookmarks, [value.scope]: value } }))
   }
   function saveNote(note: StudyNote, open: boolean) {
-    setStudy(current => ({ ...current, notes: [note,...(current.notes ?? []).filter(n => n.id !== note.id)] }))
+    notebook.update([note])
     if (open) { setSelectedNote(note.id); navigate('notas') }
+  }
+  function sendNote(anchor: Anchor, destination: string, open: boolean) {
+    const page = notebook.notes.find(note => note.id === destination && !note.trashed && !note.locked)
+    const target = page ?? { ...createNote(), scope: anchor.scope, title: lessons[anchor.chapter]?.title ?? anchor.book }
+    saveNote(addPassage(target, anchor), open)
   }
   const attempt = study.attempts[scope]
   const writtenAllowed = ['matematica','percentual','proporcao'].includes(topic)
@@ -621,6 +630,8 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
     }
     url.searchParams.delete('secao')
     url.searchParams.delete('trilha')
+    url.searchParams.delete('compartilhadas')
+    url.searchParams.delete('pagina')
     if (next !== 'materiais') { setPreview(undefined); setBookOpening(undefined); url.searchParams.delete('livro') }
     if (next !== 'redacao') { setEssayChoice(undefined); setWritingPanel(undefined) }
     if (['agenda','plano','progresso','simulado','redacao','pesquisar'].includes(next)) url.searchParams.set('secao',next)
@@ -713,7 +724,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
         <p>Escolha Enem ou Concursos ou informe sua disponibilidade para montar um plano.</p>
         <button type="button" onClick={() => navigate('plano')}>Montar meu plano de estudo</button>
       </>}
-      {track && (!access || access.active || section === 'configuracoes') && <>
+      {track && (!access || access.active || section === 'configuracoes' || section === 'notas') && <>
         {contest && !simTarget && section !== 'progresso' && section !== 'materiais' && section !== 'notas' && <div className={styles.focusBanner}>
           <span>Preparação para <strong>{contest.organization}</strong> · {contest.notice}</span>
           {contestDays !== undefined && contestDays >= 0 && contestDays <= nearExamDays &&
@@ -725,9 +736,10 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
         <section key={restoreId} lang="pt-BR" className={section === 'progresso' ? styles.progressWorkspace : styles.workspace} aria-labelledby="study-heading">
           {section === 'redacao' && <PaperTools key={section} prefs={prefs}
             change={paperPrefs => setStudy(prev => ({ ...prev, paperPrefs }))}/>}
-          {section === 'notas' && <Notes scope={scope} key={scope} notes={study.notes ?? []} selected={selectedNote} onSelect={setSelectedNote}
+          {section === 'notas' && <Notes scope={scope} key={scope} notes={notebook.notes} selected={selectedNote} onSelect={setSelectedNote}
+            account={account} syncStatus={notebook.status} cloudIds={notebook.cloudIds}
             paperTools={<PaperTools prefs={prefs} showFocus={false} change={paperPrefs => setStudy(prev => ({ ...prev, paperPrefs }))}/>}
-            storageFailed={storageFailed} onChange={notes => setStudy(prev => ({ ...prev, notes }))}
+            storageFailed={notebook.failed} onChange={notebook.update}
             onBack={({scope,chapter,view,fragments}) => {
               navigate('materiais')
               turn({scope,chapter,view, part:fragments[0]?.part})
@@ -808,7 +820,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
               selectTrack('enem')
               navigate('materiais')
             } : undefined}
-            turn={turn} notes={study.notes ?? []} saveNote={saveNote}
+            turn={turn} notes={notebook.notes.filter(note => !note.trashed)} saveNote={saveNote} sendNote={sendNote}
             selection={study.chapterSelection?.[bookScope]}
             onSelection={ids => setStudy(prev => ({ ...prev, chapterSelection: { ...prev.chapterSelection, [bookScope]: ids } }))}
             reads={study.reads?.[bookScope] ?? {}} ongoing={Boolean(attempt && !attempt.finished)} onPractice={bookScope === scope ? practice : undefined}

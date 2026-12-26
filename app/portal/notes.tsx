@@ -1,135 +1,255 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { Maximize2, Minimize2, NotebookPen, Plus, Trash2, X } from 'lucide-react'
+import { BookOpen, ChevronDown, Ellipsis, Lightbulb, Maximize2, Menu, Minimize2, Plus, RotateCcw, Star, Target, Trash2 } from 'lucide-react'
 import type { Anchor } from '../../lib/annotations'
 import { lessons } from '../../lib/visual-lessons'
-import Notebook, { asBlocks, notebookText, type WritingBlock } from './notebook'
-import NoteSketch, { type InkStroke, type NotePaper } from './note-sketch'
-import css from './book.module.css'
-import styles from './portal.module.css'
+import { descendants, duplicatePages, noteName, pageContent, pageLabel, updatePage, type PageContent, type StudyNote } from '../../lib/note-pages'
+import Notebook, { asBlocks, notebookText } from './notebook'
+import NoteSketch, { type NotePaper } from './note-sketch'
+import NoteSharing, { SharedNotes } from './note-sharing'
+import css from './notes.module.css'
 
-export const fonts = { sistema: 'Inter Variable, sans-serif', livro: 'Georgia, serif', classica: 'Times New Roman, serif', fixa: 'Courier New, monospace' }
-export type StudyNote = {
-  id: string; title: string; updated: number; blocks: WritingBlock[]
-  scope?: string; anchor?: Anchor; font?: keyof typeof fonts; explanation?: string
-  template?: NotePaper; strokes?: InkStroke[]
-}
+export type { StudyNote } from '../../lib/note-pages'
+
+const icons = { livro: BookOpen, ideia: Lightbulb, meta: Target, revisao: RotateCcw }
+const fonts = { sistema: 'Inter Variable, sans-serif', livro: 'Georgia, serif', classica: 'Times New Roman, serif', fixa: 'Courier New, monospace' }
+const coverLabels = { indigo: 'Índigo', verde: 'Verde', ambar: 'Âmbar' }
 
 export function createNote(anchor?: Anchor, explanation?: string): StudyNote {
-  return { id: crypto.randomUUID(), title: anchor ? lessons[anchor.chapter].title + (anchor.fragments.length ? ' · Trecho' : ' · Página') : '',
+  return { id: crypto.randomUUID(), title: anchor ? (lessons[anchor.chapter]?.title ?? 'Apostila') + (anchor.fragments.length ? ' · Trecho' : ' · Página') : '',
     updated: Date.now(), blocks: asBlocks(), anchor, explanation }
 }
 
-export function NoteSource({ note }: {note: StudyNote}) {
+export function NoteSource({ note }: { note: StudyNote }) {
   return <>
-    {note.anchor && <div className={css.quote}><strong>{note.anchor.book} · {lessons[note.anchor.chapter]?.title}</strong>
+    {note.anchor && <div className={css.source}><strong>{note.anchor.book} · {lessons[note.anchor.chapter]?.title}</strong>
       <blockquote>{note.anchor.quote}</blockquote></div>}
-    {note.explanation && <div className={css.quote}><strong>Corujinha</strong><p>{note.explanation}</p></div>}
+    {note.explanation && <div className={css.source}><strong>Corujinha</strong><p>{note.explanation}</p></div>}
   </>
 }
 
-export default function Notes({ scope, notes, selected, onSelect, onChange, onBack, onPrint, storageFailed, paperTools }: {
-  scope:string; notes: StudyNote[]; selected?: string; onSelect: (id?: string) => void; onChange: (next: StudyNote[]) => void
-  onBack: (anchor: Anchor) => void; onPrint: (note: StudyNote, page: number) => void; storageFailed: boolean
-  paperTools: ReactNode
+function NoteTree({ notes, parent, selected, pick, trail = [] }: {
+  notes: StudyNote[]; parent?: string; selected?: string; pick: (id: string) => void; trail?: string[]
 }) {
-  const [all,setAll] = useState(false)
-  const [query,setQuery] = useState('')
-  const [compact,setCompact] = useState(false)
-  const [drawing,setDrawing] = useState(false)
-  const dialog = useRef<HTMLDialogElement>(null)
-  const titleId = useId()
-  const note = notes.find(n => n.id === selected)
-  const noteId = note?.id
+  const [closed, setClosed] = useState<string[]>([])
+  return <ul className={css.tree}>{notes.filter(page => page.parent === parent && !trail.includes(page.id)).map(page => {
+    const nested = notes.some(child => child.parent === page.id && !trail.includes(child.id))
+    const Icon = icons[page.icon ?? 'livro']
+    return <li key={page.id}>
+      <div className={css.treeRow}>
+        {nested && <button type="button" className={css.disclosure} aria-expanded={!closed.includes(page.id)}
+          aria-label={`Subpáginas de ${noteName(page)}`} onClick={() => setClosed(current =>
+            current.includes(page.id) ? current.filter(id => id !== page.id) : [...current, page.id])}><ChevronDown size={14}/></button>}
+        <button type="button" className={css.treePage} aria-current={selected === page.id ? 'page' : undefined} onClick={() => pick(page.id)}>
+          <Icon size={15} aria-hidden="true"/><span>{noteName(page)}</span>
+        </button>
+      </div>
+      {nested && !closed.includes(page.id) && <NoteTree notes={notes} parent={page.id} selected={selected} pick={pick} trail={[...trail, page.id]}/>}
+    </li>
+  })}</ul>
+}
+
+export default function Notes({ scope, notes, selected, onSelect, onChange, onBack, onPrint, storageFailed, paperTools, account, syncStatus, cloudIds }: {
+  scope: string; notes: StudyNote[]; selected?: string; onSelect: (id?: string) => void
+  onChange: (next: StudyNote[]) => void; onBack: (anchor: Anchor) => void
+  onPrint: (note: StudyNote, page: number) => void; storageFailed: boolean; paperTools: ReactNode
+  account?: string; syncStatus: string; cloudIds: Set<string>
+}) {
+  const [query, setQuery] = useState('')
+  const [view, setView] = useState<'pages' | 'favorites' | 'trash' | 'shared'>('pages')
+  const [layout, setLayout] = useState<'list' | 'page'>(selected ? 'page' : 'list')
+  const [focus, setFocus] = useState(false)
+  const [drawing, setDrawing] = useState(false)
+  const [panel, setPanel] = useState<'actions' | 'appearance' | 'move' | 'duplicate' | 'history' | 'share' | 'comments'>()
+  const [reload, setReload] = useState(0)
+  const [message, setMessage] = useState('')
+  const title = useRef<HTMLInputElement>(null)
+  const moves = useId()
+  const note = notes.find(page => page.id === selected && !page.trashed)
+  const visible = notes.filter(page => !page.trashed)
+  const needle = query.trim().toLocaleLowerCase('pt-BR')
+  const listing = (view === 'trash' ? notes.filter(page => page.trashed)
+    : view === 'favorites' ? visible.filter(page => page.favorite) : visible)
+    .filter(page => !needle || [page.title, notebookText(page.blocks), page.anchor?.quote, ...(page.sources?.map(source => source.quote) ?? [])]
+      .join(' ').toLocaleLowerCase('pt-BR').includes(needle))
+    .sort((a, b) => b.updated - a.updated)
+  const tree = visible.map(page => page.parent && !visible.some(parent => parent.id === page.parent) ? { ...page, parent: undefined } : page)
+  const onlyTree = view === 'pages' && !needle
+  const activeId = note?.id
+
   useEffect(() => {
-    if (noteId && dialog.current && !dialog.current.open) dialog.current.showModal()
-  }, [noteId])
-  function open(id: string) {
-    setCompact(false)
+    if (!activeId) return
+    if (!title.current?.value) title.current?.focus()
+  }, [activeId, layout])
+  useEffect(() => {
+    if (new URL(location.href).searchParams.has('compartilhadas')) {
+      setView('shared')
+      setLayout('page')
+    }
+  }, [])
+  useEffect(() => {
+    if (!focus) return
+    function escape(event: KeyboardEvent) { if (event.key === 'Escape' && !panel) setFocus(false) }
+    window.addEventListener('keydown', escape)
+    return () => window.removeEventListener('keydown', escape)
+  }, [focus, panel])
+
+  function open(id?: string) {
+    setLayout(id ? 'page' : 'list')
     setDrawing(false)
+    setPanel(undefined)
+    setMessage('')
     onSelect(id)
   }
-  function update(change: Partial<StudyNote>) {
-    onChange(notes.map(n => n === note ? { ...n, ...change, updated: Date.now() } : n))
+  function create(parent?: string) {
+    const page = { ...createNote(), scope, parent }
+    onChange([page, ...notes])
+    setView('pages')
+    setQuery('')
+    open(page.id)
   }
-  const scoped = notes.filter(n => !(n.scope ?? n.anchor?.scope) || (n.scope ?? n.anchor?.scope) === scope)
-  const filtered = (all ? notes : scoped).filter(n => [n.title,n.anchor?.book,n.anchor?.quote,n.explanation,notebookText(n.blocks)]
-    .join(' ').toLocaleLowerCase('pt-BR').includes(query.toLocaleLowerCase('pt-BR').trim())).sort((a,b) => b.updated - a.updated)
-  return <>
-    <div className={css.heading}>
-      <h2 id="study-heading">Notas</h2>
-      <button onClick={() => {
-        const created = { ...createNote(), scope }
-        onChange([created,...notes]); open(created.id); setQuery('')
-      }}><Plus size={17}/> Nova nota</button>
-    </div>
-    {!note ? <>
-      <button type="button" className="study-secondary" aria-pressed={all} onClick={() => setAll(!all)}>{all ? 'Mostrar só meu foco' : 'Ver notas de todas as preparações'}</button>
-      <label htmlFor="search-notes">Buscar no caderno</label>
-      <input type="search" id="search-notes" placeholder="Título, apostila ou trecho" value={query} onChange={e => setQuery(e.target.value)}/>
-      {!filtered.length && <p>{notes.length ? (!all && !scoped.length ? 'Suas notas estão em outra preparação. Use “Ver notas de todas as preparações” para consultá-las.' : 'Nenhuma nota encontrada.') : 'Crie uma nota ou selecione um trecho na apostila para guardar aqui.'}</p>}
-      <div className={css.cards}>
-        {filtered.map(n => <button className="study-secondary" key={n.id} onClick={() => open(n.id)}>
-          <small><NotebookPen size={15}/> {new Date(n.updated).toLocaleDateString('pt-BR')} · {n.anchor?.book ?? 'Pessoal'}</small>
-          <strong>{n.title || 'Sem título'}</strong>
-          <span>{(notebookText(n.blocks).trim() || n.anchor?.quote || 'Nota em branco').slice(0,150)}</span>
-        </button>)}
+  function update(change: Partial<PageContent>) {
+    if (note) onChange(notes.map(page => page.id === note.id ? updatePage(page, change) : page))
+  }
+  function trash(page: StudyNote, restore: boolean) {
+    const ids = descendants(notes, page.id)
+    const count = notes.filter(item => item.id !== page.id && ids.has(item.id) && !item.trashed).length
+    if (!restore && count && !window.confirm(`Mover esta página e ${count} subpágina(s) para a lixeira?`)) return
+    onChange(notes.map(item => {
+      const matches = restore ? item.trashed === page.trashed : ids.has(item.id) && !item.trashed
+      return matches ? { ...item, updated: Date.now(), trashed: restore ? undefined : page.id } : item
+    }))
+    setMessage(restore ? 'Página restaurada.' : 'Página movida para a lixeira.')
+    if (!restore) { onSelect(undefined); setPanel(undefined); setLayout('list'); setFocus(false) }
+  }
+  function toggle(next: typeof panel) { setPanel(current => current === next ? undefined : next) }
+
+  return <div className={css.workspace} data-focus={focus || undefined} data-mobile={note || view === 'shared' ? layout : 'list'}>
+    <aside className={css.sidebar} aria-label="Páginas do caderno">
+      <div className={css.sidebarTitle}><h2 id="study-heading">Notas</h2>
+        <button type="button" className={css.primary} onClick={() => create()}><Plus size={17}/>Nova página</button>
       </div>
-    </> : <dialog ref={dialog} className={css.reader} data-size={compact ? 'compact' : 'full'}
-      aria-labelledby={titleId} onClose={() => onSelect()}>
-      <header className={css.readerHeader}>
-        <div className={css.readerTop}>
-          <h2 id={titleId}>{note.title.trim() || 'Nova nota'}</h2>
-          <div className={styles.actions}>
-            <button type="button" className="study-secondary" onClick={() => setCompact(!compact)}>
-              {compact ? <Maximize2 size={16}/> : <Minimize2 size={16}/>} {compact ? 'Tela cheia' : 'Minimizar'}
-            </button>
-            <button type="button" className="study-secondary" aria-label="Fechar nota" title="Fechar nota" onClick={() => dialog.current?.close()}><X size={20}/></button>
+      {view !== 'shared' && <input type="search" aria-label="Buscar nas notas" placeholder="Buscar nas notas" value={query} onChange={event => setQuery(event.target.value)}/>}
+      <nav className={css.tabs} aria-label="Filtrar páginas">
+        {([['pages', 'Páginas'], ['favorites', 'Favoritas'], ['trash', 'Lixeira'], ...(account ? [['shared', 'Compartilhadas']] : [])] as const)
+          .map(([id, label]) => <button key={id} type="button" aria-pressed={view === id} onClick={() => {
+            setView(id as typeof view); setQuery('')
+            if (id === 'shared') { open(); setLayout('page') }
+          }}>{label}</button>)}
+      </nav>
+      {view !== 'shared' && <>
+        {!listing.length && <p className={css.quiet}>{needle ? 'Nenhuma página encontrada.' : view === 'trash' ? 'A lixeira está vazia.'
+          : view === 'favorites' ? 'Adicione uma estrela para encontrar a página aqui.' : 'Crie uma página ou envie um trecho da apostila.'}</p>}
+        {onlyTree ? <NoteTree notes={tree} selected={selected} pick={open}/> :
+          <ul className={css.tree}>{listing.map(page => <li key={page.id} className={css.treeRow}>
+            {view === 'trash' ? <><span>{noteName(page)}</span><button type="button" title="Restaurar página"
+              aria-label={`Restaurar ${noteName(page)}`} onClick={() => trash(page, true)}><RotateCcw size={16}/></button></> :
+              <button type="button" className={css.treePage} onClick={() => open(page.id)}>{pageLabel(notes, page)}</button>}
+          </li>)}</ul>}
+      </>}
+    </aside>
+    <div className={css.page}>
+      <div className={css.topbar}>
+        <button type="button" className={css.mobileBack} onClick={() => setLayout('list')}><Menu size={17}/>Páginas</button>
+        <span className={css.path}>{note ? pageLabel(notes, note) : 'Caderno de estudo'}</span>
+        {note && <>
+          <button type="button" aria-label={focus ? 'Sair do modo foco' : 'Modo foco'} title={focus ? 'Sair do modo foco' : 'Modo foco'}
+            onClick={() => setFocus(!focus)}>{focus ? <Minimize2 size={18}/> : <Maximize2 size={18}/>}</button>
+          <button type="button" aria-label={note.favorite ? 'Remover dos favoritos' : 'Favoritar página'} aria-pressed={Boolean(note.favorite)}
+            onClick={() => update({ favorite: !note.favorite })}><Star size={18} fill={note.favorite ? 'currentColor' : 'none'}/></button>
+          <button type="button" aria-expanded={panel === 'share'} onClick={() => toggle('share')}>Compartilhar</button>
+          <button type="button" aria-label="Ações da página" aria-expanded={panel === 'actions'} onClick={() => toggle('actions')}><Ellipsis size={20}/></button>
+        </>}
+      </div>
+      {message && <p className={css.feedback} role="status">{message}</p>}
+      {view === 'shared' ? <div className={css.document}><SharedNotes account={account}/></div> :
+        !note && <p className={css.empty}>Escolha uma página ou crie uma nova para começar.</p>}
+      {note && <>
+        {panel && <div className={css.actions} aria-label="Opções da página">
+          <button className={css.close} type="button" onClick={() => setPanel(undefined)}>Fechar opções</button>
+          {panel === 'actions' && <>
+            {!note.locked && <button onClick={() => create(note.id)}>Nova subpágina</button>}
+            <button onClick={() => setPanel('duplicate')}>Duplicar</button>
+            <button onClick={() => setPanel('move')} disabled={note.locked}>Mover para</button>
+            <button onClick={() => setPanel('history')}>Histórico de versões</button>
+            <button onClick={() => setPanel('appearance')}>Aparência da página</button>
+            <button onClick={() => setPanel('comments')}>Comentários</button>
+            <button onClick={() => { update({ locked: !note.locked }); setPanel(undefined) }}>{note.locked ? 'Desbloquear página' : 'Bloquear página'}</button>
+            <button onClick={() => trash(note, false)}><Trash2 size={16}/>Mover para a lixeira</button>
+          </>}
+          {panel === 'appearance' && <>
+            <label>Ícone<select value={note.icon ?? ''} disabled={note.locked}
+              onChange={event => update({ icon: (event.target.value || undefined) as StudyNote['icon'] })}>
+              <option value="">Sem ícone</option><option value="livro">Livro</option><option value="ideia">Ideia</option>
+              <option value="meta">Meta</option><option value="revisao">Revisão</option>
+            </select></label>
+            <label>Capa<select value={note.cover ?? ''} disabled={note.locked}
+              onChange={event => update({ cover: (event.target.value || undefined) as StudyNote['cover'] })}>
+              <option value="">Sem capa</option>{Object.entries(coverLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select></label>
+            <label>Fonte<select value={note.font ?? 'sistema'} disabled={note.locked} onChange={event => update({ font: event.target.value as StudyNote['font'] })}>
+              <option value="sistema">Inter</option><option value="livro">Georgia</option><option value="classica">Times New Roman</option><option value="fixa">Courier New</option>
+            </select></label>
+            <label>Modelo da folha<select value={note.template ?? 'blank'} disabled={note.locked}
+              onChange={event => update({ template: event.target.value as NotePaper })}>
+              <option value="blank">Em branco</option><option value="lined">Pautada</option><option value="grid">Quadriculada</option>
+            </select></label>{paperTools}
+          </>}
+          {panel === 'move' && <label htmlFor={moves}>Mover página para
+            <select id={moves} value={note.parent ?? ''} disabled={note.locked} onChange={event => {
+              update({ parent: event.target.value || undefined }); setPanel(undefined)
+            }}><option value="">Raiz do caderno</option>
+              {visible.filter(page => !descendants(notes, note.id).has(page.id)).map(page =>
+                <option key={page.id} value={page.id}>{pageLabel(notes, page)}</option>)}
+            </select>
+          </label>}
+          {panel === 'duplicate' && [false, true].map(children => <button type="button" key={String(children)} onClick={() => {
+            const { copy, id } = duplicatePages(notes, note, children)
+            onChange([...copy, ...notes]); open(id)
+          }}>{children ? 'Incluir subpáginas' : 'Só esta página'}</button>)}
+          {panel === 'history' && <div>
+            <h3>Histórico de versões</h3>
+            {!note.history?.length && <p>Nenhuma versão anterior disponível.</p>}
+            {note.history?.map((version, index) => <button disabled={note.locked} key={version.at + '-' + index} onClick={() => {
+              onChange(notes.map(page => page.id === note.id ? { ...version.content, id: page.id, updated: Date.now(),
+                parent: page.parent, trashed: page.trashed, history: [{ at: Date.now(), content: pageContent(page) }, ...(page.history ?? [])].slice(0, 20) } : page))
+              setReload(i => i + 1); setPanel(undefined); setMessage('Versão restaurada.')
+            }}>Restaurar {new Date(version.at).toLocaleString('pt-BR')}</button>)}
+          </div>}
+          {(panel === 'share' || panel === 'comments') && <NoteSharing key={note.id + panel} mode={panel} account={account}
+            pages={visible} ready={cloudIds.has(note.id)} note={note}/>}
+        </div>}
+        {note.cover && <div className={css.cover} data-cover={note.cover} aria-hidden="true"/>}
+        <div className={css.document}>
+          <div className={css.appearance}>
+            {note.icon && (() => { const Icon = icons[note.icon]; return <Icon size={34} aria-hidden="true"/> })()}
+            <button type="button" onClick={() => toggle('appearance')}>{note.icon || note.cover ? 'Editar ícone e capa' : 'Adicionar ícone e capa'}</button>
+            <button type="button" onClick={() => toggle('comments')}>Comentários</button>
           </div>
+          <input className={css.title} ref={title} aria-label="Título da página" maxLength={120} placeholder="Nova página"
+            value={note.title} readOnly={note.locked} onChange={event => update({ title: event.target.value })}/>
+          <p className={css.quiet} role="status">{storageFailed ? 'Falha ao salvar neste navegador' : syncStatus}</p>
+          {note.locked && <p className={css.quiet}>Esta página está bloqueada para edição.</p>}
+          {(note.anchor || note.explanation) && <details className={css.source}>
+            <summary>Anotação da apostila</summary><NoteSource note={note}/>
+            {note.anchor && <button type="button" onClick={() => onBack(note.anchor!)}>Voltar ao trecho</button>}
+          </details>}
+          {note.sources?.map((source, index) => <details className={css.source} key={index}>
+            <summary>{source.book} · {lessons[source.chapter]?.title ?? 'Trecho da apostila'}</summary>
+            <blockquote>{source.quote}</blockquote><button type="button" onClick={() => onBack(source)}>Voltar ao trecho</button>
+          </details>)}
+          <div className={css.appearance}>
+            <button type="button" aria-pressed={!drawing} onClick={() => setDrawing(false)}>Escrever</button>
+            <button type="button" aria-pressed={drawing} onClick={() => setDrawing(true)}>Desenhar</button>
+          </div>
+          <div hidden={drawing} style={{ '--note-font': fonts[note.font ?? 'sistema'] } as React.CSSProperties}>
+            <Notebook key={note.id + ':' + reload} blocks={note.blocks} storageFailed={storageFailed}
+              blockMenu readOnly={note.locked} template={note.template ?? 'blank'} onChange={blocks => update({ blocks })}
+              onPrintPage={page => onPrint(note, page)}/>
+          </div>
+          {drawing && <NoteSketch key={note.id} strokes={note.strokes ?? []} template={note.template ?? 'blank'}
+            readOnly={note.locked} onChange={strokes => update({ strokes })}/>}
         </div>
-      </header>
-      <div className={css.readerTools}>
-        <div className={styles.actions}>
-          <button onClick={() => {
-            update({ title: note.title.trim() || 'Sem título' })
-            dialog.current?.close()
-          }}>Salvar nota</button>
-        {note.anchor && <button className="study-secondary" onClick={() => onBack(note.anchor!)}>Voltar à apostila</button>}
-        <button className="study-secondary" onClick={() => {
-          if (confirm(note.anchor ? 'Excluir a nota e remover o grifo da apostila?' : 'Excluir esta nota?')) {
-            onChange(notes.filter(n => n !== note)); onSelect()
-          }
-        }}><Trash2 size={15}/> Excluir</button>
-        </div>
-        {paperTools}
-      </div>
-      <div className={css.readerTools}>
-        <label>Modelo da folha
-          <select value={note.template ?? 'lined'} onChange={event => update({template: event.target.value as NotePaper})}>
-            <option value="lined">Pautada</option><option value="grid">Quadriculada</option><option value="blank">Em branco</option>
-          </select>
-        </label>
-        <div className={css.switcher} role="group" aria-label="Ferramenta da nota">
-          <button type="button" aria-pressed={!drawing} onClick={() => setDrawing(false)}>Escrever</button>
-          <button type="button" aria-pressed={drawing} onClick={() => setDrawing(true)}>Desenhar</button>
-        </div>
-      </div>
-      <div className={css.noteHead}>
-        <label>Título da nota<input value={note.title} maxLength={120} placeholder="Sem título" onChange={e => update({title:e.target.value})}/></label>
-        <label>Fonte da nota<select value={note.font ?? 'sistema'} onChange={e => update({font:e.target.value as StudyNote['font']})}>
-          <option value="sistema">Inter</option><option value="livro">Georgia</option><option value="classica">Times New Roman</option><option value="fixa">Courier New</option>
-        </select></label>
-      </div>
-      {note.anchor && <details className={css.edition} key={note.id} open={!!note.anchor.fragments.length}>
-        <summary>{note.anchor.fragments.length ? 'Trecho grifado' : 'Página salva'} · {note.anchor.book}</summary>
-        <NoteSource note={note}/>
-      </details>}
-      <div hidden={drawing} className={css.noteEditor} style={{'--note-font': fonts[note.font ?? 'sistema']} as React.CSSProperties}>
-        <Notebook key={note.id} blocks={note.blocks} storageFailed={storageFailed}
-          template={note.template ?? 'lined'}
-          onChange={blocks => update({blocks})} onPrintPage={page => onPrint(note,page)} />
-      </div>
-      {drawing && <NoteSketch key={note.id} strokes={note.strokes ?? []} template={note.template ?? 'lined'}
-        onChange={strokes => update({strokes})}/>}
-    </dialog>}
-  </>
+      </>}
+    </div>
+  </div>
 }

@@ -19,13 +19,15 @@ import { notebookLimit, notebookPages, notebookText, sheetDocument } from './not
 import type { WritingBlock } from './notebook'
 import css from './notebook.module.css'
 
-type Menu = 'format' | 'more' | 'table'
+type Menu = 'format' | 'more' | 'table' | 'blocks'
 type EditorProps = {
   blocks: WritingBlock[]
   onChange: (next: WritingBlock[]) => void
   onPrintPage: (page: number) => void
   storageFailed: boolean
   template?: 'lined' | 'grid' | 'blank'
+  blockMenu?: boolean
+  readOnly?: boolean
 }
 
 const plainText = (doc: Node) => doc.textBetween(0, doc.content.size, '\n\n', '\n')
@@ -89,7 +91,7 @@ function FormatPanel({ editor, close }: { editor: Editor; close: () => void }) {
   </>
 }
 
-export default function NotebookEditor({ blocks, onChange, onPrintPage, storageFailed, template }: EditorProps) {
+export default function NotebookEditor({ blocks, onChange, onPrintPage, storageFailed, template, blockMenu, readOnly }: EditorProps) {
   const [pageId, setPageId] = useState(blocks[0].id)
   const [menu, setMenu] = useState<Menu>()
   const [ruled, setRuled] = useState(true)
@@ -103,8 +105,10 @@ export default function NotebookEditor({ blocks, onChange, onPrintPage, storageF
   const words = fullText.match(/\S+/g)?.length ?? 0
   const otherLength = fullText.length - notebookText(sheet).length
   const sheetId = sheet[0].id
+  const limit = blockMenu ? 32_000 : notebookLimit
   const editor = useEditor({
     immediatelyRender: false,
+    editable: !readOnly,
     shouldRerenderOnTransaction: true,
     extensions: [
       StarterKit.configure({
@@ -118,7 +122,7 @@ export default function NotebookEditor({ blocks, onChange, onPrintPage, storageF
           filterTransaction(tr) {
             if (!tr.docChanged) return true
             const length = plainText(tr.doc).length
-            const allowed = length + otherLength <= notebookLimit || length < plainText(tr.before).length
+            const allowed = length + otherLength <= limit || length < plainText(tr.before).length
             setLimitReached(!allowed)
             return allowed
           },
@@ -129,6 +133,13 @@ export default function NotebookEditor({ blocks, onChange, onPrintPage, storageF
       attributes: {
         class: css.content, role: 'textbox', 'aria-label': index === 0 ? 'Seu rascunho' : `Folha ${index + 1}`,
         'aria-multiline': 'true', lang: 'pt-BR', spellcheck: 'true', autocapitalize: 'sentences',
+      },
+      handleKeyDown(view, event) {
+        if (!blockMenu || readOnly || event.key !== '/' || event.isComposing ||
+          !view.state.selection.empty || view.state.selection.$from.parentOffset !== 0) return false
+        event.preventDefault()
+        setMenu('blocks')
+        return true
       },
     },
     content: sheetDocument(sheet),
@@ -141,6 +152,11 @@ export default function NotebookEditor({ blocks, onChange, onPrintPage, storageF
       onChange(next.flat())
     },
   }, [sheetId])
+
+  useEffect(() => { editor?.setEditable(!readOnly, false) }, [editor, readOnly])
+  useEffect(() => {
+    if (menu === 'blocks') bar.current?.querySelector<HTMLElement>('[data-menu="blocks"] button')?.focus()
+  }, [menu])
 
   function open(next: Menu) { setMenu(menu === next ? undefined : next) }
   function close() { setMenu(undefined) }
@@ -185,10 +201,13 @@ export default function NotebookEditor({ blocks, onChange, onPrintPage, storageF
   if (!editor) return <p role="status">Abrindo caderno…</p>
   const modified = sheet[0].modified
   return <div className={css.notebook} ref={container}>
-    <div className={css.toolbar} ref={bar} role="group" aria-label="Formatação do caderno"
+    {!readOnly && <div className={css.toolbar} ref={bar} role="group" aria-label="Formatação do caderno"
       onMouseDown={event => { if ((event.target as HTMLElement).closest('button')) event.preventDefault() }}>
       <button type="button" className={css.format} aria-label="Título e formatação" aria-expanded={menu === 'format'}
         title="Título e formatação" onClick={() => open('format')}><b>Aa</b><span>Título</span><ChevronDown /></button>
+      {blockMenu && <button type="button" aria-expanded={menu === 'blocks'} onClick={() => open('blocks')}>
+        <FilePlus2 /><span>Adicionar bloco</span>
+      </button>}
       <button type="button" aria-label="Lista de verificação" title="Lista de verificação" aria-pressed={editor.isActive('taskList')}
         onClick={() => { close(); editor.chain().focus().toggleTaskList().run() }}><CircleCheck /></button>
       <button type="button" aria-label="Tabela" aria-expanded={menu === 'table'} title="Tabela"
@@ -203,9 +222,21 @@ export default function NotebookEditor({ blocks, onChange, onPrintPage, storageF
       <button type="button" aria-label="Mais opções" aria-expanded={menu === 'more'} title="Mais opções"
         onClick={() => open('more')}><Ellipsis /></button>
       {menu && <div className={css.panel} data-menu={menu}>
+        {menu === 'blocks' && [
+          ['Parágrafo', () => editor.chain().focus().setParagraph().run()],
+          ['Título', () => editor.chain().focus().setHeading({ level: 1 }).run()],
+          ['Subtítulo', () => editor.chain().focus().setHeading({ level: 2 }).run()],
+          ['Cabeçalho menor', () => editor.chain().focus().setHeading({ level: 3 }).run()],
+          ['Lista com marcadores', () => editor.chain().focus().toggleBulletList().run()],
+          ['Lista numerada', () => editor.chain().focus().toggleOrderedList().run()],
+          ['Lista de tarefas', () => editor.chain().focus().toggleTaskList().run()],
+          ['Tabela', () => editor.chain().focus().insertTable({ rows: 2, cols: 2, withHeaderRow: true }).run()],
+        ].map(([label, run]) => <button type="button" key={label as string} onClick={() => {
+          (run as () => boolean)(); close()
+        }}>{label as string}</button>)}
         {menu === 'format' && <FormatPanel editor={editor} close={close} />}
         {menu === 'more' && <>
-          <button type="button" onClick={addSheet} disabled={fullText.length + 2 > notebookLimit}><FilePlus2 />Nova folha</button>
+          <button type="button" onClick={addSheet} disabled={fullText.length + 2 > limit}><FilePlus2 />Nova folha</button>
           <button type="button" onClick={() => { close(); onPrintPage(index) }}><Printer />Imprimir esta folha</button>
           {!template && <button type="button" onClick={() => { close(); setRuled(!ruled) }}><Rows3 />{ruled ? 'Ocultar linhas' : 'Mostrar linhas'}</button>}
           {pages.length > 1 && editor.isEmpty && <button type="button" onClick={removeBlank}><Trash2 />Remover folha vazia</button>}
@@ -218,7 +249,7 @@ export default function NotebookEditor({ blocks, onChange, onPrintPage, storageF
           <button type="button" onClick={() => { editor.chain().focus().deleteTable().run(); close() }}>Remover tabela</button>
         </> : <button type="button" onClick={() => { editor.chain().focus().insertTable({ rows: 2, cols: 2, withHeaderRow: false }).run(); close() }}>Inserir tabela 2 × 2</button>)}
       </div>}
-    </div>
+    </div>}
     <div className={css.meta}>
       <div role="group" aria-label="Folhas do caderno" className={css.sheets}>
         {pages.map(([page], i) => <button type="button" key={page.id} aria-current={index === i ? 'page' : undefined}
@@ -227,13 +258,13 @@ export default function NotebookEditor({ blocks, onChange, onPrintPage, storageF
       <span>{words} {words === 1 ? 'palavra' : 'palavras'}</span>
       {modified && <time dateTime={new Date(modified).toISOString()}>{dateTime.format(modified)}</time>}
     </div>
-    {limitReached && <p role="alert">O limite é de 6.000 caracteres. Reduza o trecho antes de inserir.</p>}
+    {limitReached && <p role="alert">O limite é de {limit.toLocaleString('pt-BR')} caracteres. Reduza o trecho antes de inserir.</p>}
     <div className={css.sheet} data-ruled={template ? template === 'lined' : ruled} data-template={template} data-empty={editor.isEmpty}>
       <EditorContent editor={editor} className={css.rich} />
     </div>
     <div className={css.status}>
       <span>{storageFailed ? 'Não foi possível salvar' : fullText.trim() ? 'Rascunho salvo neste navegador' : 'Salvamento automático neste navegador'}</span>
-      <span>{fullText.length.toLocaleString('pt-BR')} / 6.000</span>
+      <span>{fullText.length.toLocaleString('pt-BR')} / {limit.toLocaleString('pt-BR')}</span>
     </div>
   </div>
 }

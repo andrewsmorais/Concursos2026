@@ -4,10 +4,12 @@ import { privateDb } from './data.server'
 import { siteOrigin, plan } from './public-site'
 import { studyDate } from './study-plan'
 import { paidThrough, type Membership } from './subscription'
+import { legacySubscription, subscriptionPlans, type SubscriptionPlan } from './subscription-plans'
 
 type Order = {
   id: string; user_id: string; checkout_id?: string; subscription_id?: string
   paid_until?: string; state: 'active' | 'cancelled' | 'expired' | 'pending'; expires_at: string
+  plan_code?: SubscriptionPlan
 }
 type Webhook = {
   id: string; event: string
@@ -53,7 +55,7 @@ export async function membership(userId: string, begin = false): Promise<Members
       : paid ? 'paid' : order?.state === 'active' ? 'overdue'
       : order?.state === 'pending' && Date.parse(order.expires_at) > Date.now() ? 'pending' : 'expired'
     return { status, trialEnd: new Date(end).toISOString(), trialDays, paidUntil: order?.paid_until,
-      active: paid || trialDays > 0, available: configured() }
+      active: paid || trialDays > 0, available: configured(), plan: order?.plan_code }
   } catch { return { status: 'unavailable', trialDays: 0, active: false, available: false } }
 }
 
@@ -71,8 +73,9 @@ async function getPayments(filter: string) {
 async function reconcile(order: Order, event?: Webhook) {
   if (!order.checkout_id) throw new Error('Checkout pending')
   const db = privateDb()
+  const selected = order.plan_code ? subscriptionPlans[order.plan_code] : legacySubscription
   const subscription = order.subscription_id ?? (await getPayments('checkoutSession=' + encodeURIComponent(order.checkout_id)))
-    .find(payment => payment.subscription && payment.value === 37.90)?.subscription
+    .find(payment => payment.subscription && payment.value === selected.value)?.subscription
   if (!subscription) {
     if (order.state === 'pending' && Date.parse(order.expires_at) < Date.now()) {
       await db.from('study_checkouts').update({ state: 'expired' }).eq('id', order.id).eq('state', 'pending').throwOnError()
@@ -84,10 +87,10 @@ async function reconcile(order: Order, event?: Webhook) {
     getPayments('subscription=' + sub),
     asaas<{ status: string; deleted?: boolean; cycle: string; value: number }>('subscriptions/' + sub),
   ])
-  if (details.cycle !== 'MONTHLY' || details.value !== 37.90) throw new Error('Unexpected plan')
+  if (details.cycle !== selected.cycle || details.value !== selected.value) throw new Error('Unexpected plan')
   const cancelled = order.state === 'cancelled' || details.deleted || details.status === 'INACTIVE'
   await db.from('study_checkouts').update({
-    paid_until: paidThrough(payments, subscription), subscription_id: subscription, state: cancelled ? 'cancelled' : 'active',
+    paid_until: paidThrough(payments, subscription, selected), subscription_id: subscription, state: cancelled ? 'cancelled' : 'active',
   }).eq('id', order.id).eq('state', order.state).throwOnError()
   // Listing by subscription can omit a removed payment. Check its provider record.
   const id = event?.payment?.id
@@ -118,26 +121,27 @@ export async function refreshBilling(userId: string) {
   if (order?.checkout_id && order.state !== 'expired') await reconcile(order)
 }
 
-export async function openCheckout(userId: string) {
+export async function openCheckout(userId: string, code: SubscriptionPlan) {
   await refreshBilling(userId)
   const access = await membership(userId)
   if (!access.available || access.active || access.status === 'overdue') throw new Error('Not eligible')
   const db = privateDb()
+  const selected = subscriptionPlans[code]
   const old = await lastOrder(userId)
   if (old?.state === 'pending') {
-    if (old.checkout_id && Date.parse(old.expires_at) > Date.now()) return checkoutUrl(old.checkout_id)
+    if (old.checkout_id && old.plan_code === code && Date.parse(old.expires_at) > Date.now()) return checkoutUrl(old.checkout_id)
     if (Date.parse(old.expires_at) > Date.now()) throw new Error('Checkout in progress')
     await db.from('study_checkouts').update({ state: 'expired' }).eq('id', old.id).eq('state','pending').throwOnError()
   }
   // A partial unique index prevents two simultaneous submissions.
   const id = crypto.randomUUID()
-  await db.from('study_checkouts').insert({ id, user_id: userId }).throwOnError()
+  await db.from('study_checkouts').insert({ id, user_id: userId, plan_code: code }).throwOnError()
   const home = siteOrigin + '/assinar'
   const checkout = await asaas<{id: string}>('checkouts', 'POST', {
     billingTypes: ['CREDIT_CARD'], chargeTypes: ['RECURRENT'], minutesToExpire: 60, externalReference: id,
     callback: { successUrl: home + '?status=retorno', cancelUrl: home + '?status=cancelado', expiredUrl: home + '?status=expirado' },
-    items: [{ name: 'Trilha da Prova', description: 'Plano mensal', quantity: 1, value: 37.90 }],
-    subscription: { cycle: 'MONTHLY', nextDueDate: studyDate() },
+    items: [{ name: 'Trilha da Prova', description: selected.name, quantity: 1, value: selected.value }],
+    subscription: { cycle: selected.cycle, nextDueDate: studyDate() },
   })
   if (!checkout.id) throw new Error('Invalid checkout')
   await db.from('study_checkouts').update({ checkout_id: checkout.id }).eq('id', id).throwOnError()

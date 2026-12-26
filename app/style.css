@@ -4,6 +4,14 @@ body{background:#f6f6ee;color:#123b37;font:18px/1.5 system-ui;margin:0 auto;padd
 .portal-cta:focus-visible{outline:2px solid #287054;outline-offset:4px}
 
 body:has([data-study-portal]) { background: #f6f7fb; }
+@media (display-mode: standalone) {
+  body:has([data-study-portal]) {
+    padding-top: max(3vw, env(safe-area-inset-top));
+    padding-right: max(6vw, env(safe-area-inset-right));
+    padding-bottom: max(3vw, env(safe-area-inset-bottom));
+    padding-left: max(6vw, env(safe-area-inset-left));
+  }
+}
 @media screen {
   body:has([data-study-portal][data-theme='dark']) { background: #080808; }
 }

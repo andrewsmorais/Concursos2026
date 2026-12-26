@@ -25,16 +25,8 @@
 .intro p { margin: .65rem 0 0; }
 .showcase { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, .95fr); gap: clamp(1.5rem, 6vw, 5rem); align-items: center; }
 .demo { margin: 0; padding: clamp(.55rem, 2vw, 1rem); background: #1d214f; color: #fff; border-radius: 1.2rem; box-shadow: 0 16px 32px #15183826; }
-.demoBar { display: flex; gap: .6rem; align-items: center; padding: .4rem .4rem .9rem; font-size: .875rem; font-weight: 740; }
-.demoBar span { margin-inline-start: auto; background: #383d81; border-radius: .4rem; padding: .12rem .55rem; }
-.demoBody { display: grid; grid-template-columns: 8.1rem minmax(0, 1fr); background: #2b3068; border-radius: .75rem; overflow: hidden; min-height: 14rem; }
-.demoTabs { align-content: start; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 1rem .55rem; padding: 1rem .6rem; color: #e3e4ff; font-size: .73rem; }
-.demoPaper { padding: clamp(1rem, 3vw, 2rem); background: #fff; color: var(--ink); }
-.demoPaper > div:first-child { color: var(--brand); font-size: .8rem; font-weight: 750; margin-bottom: .4rem; }
-.demoPaper h3 { font-size: clamp(1.35rem, 3vw, 2rem); }
-.demoPaper p { font-size: .92rem; }
-.demoNote { display: flex; align-items: flex-start; gap: .5rem; padding: .6rem .75rem; font-size: .82rem; color: #313682; background: #edefff; border-radius: .5rem; }
-.demoNote svg { flex: none; margin-top: .15rem; }
+.demo video { display: block; width: 100%; aspect-ratio: 1180 / 735; border-radius: .75rem; background: #131638; }
+.demo video a { color: #fff; }
 .demo figcaption { padding: .75rem 0 0; text-align: center; color: #dcddfa; font-size: .8rem; }
 .tools { margin: 0; }
 .tools > div { padding-block: .95rem; border-bottom: 1px solid var(--line); }
@@ -57,11 +49,20 @@
 .tracks a { margin-top: auto; }
 .tracks a:hover, .planDetail a:hover { text-decoration: underline; text-underline-offset: .2em; }
 
-.plan { display: grid; grid-template-columns: 1fr minmax(0, .8fr); align-items: center; gap: clamp(1.75rem, 9vw, 7rem); }
-.plan p { max-width: 46ch; }
-.planDetail { padding: clamp(1.2rem, 4vw, 2rem); border: 1px solid #cfd2f2; border-radius: 1rem; background: var(--band); }
+.plan { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 58rem; margin-inline: auto; gap: clamp(1rem, 3vw, 1.65rem); }
+.planDetail { display: flex; align-items: flex-start; flex-direction: column; padding: clamp(1.2rem, 4vw, 2rem); border: 1px solid var(--line); border-radius: 1rem; }
+.planDetail[data-featured] { background: var(--band); border-color: #aaaff4; }
+.planTitle { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .8rem; }
+.planTitle span { background: var(--brand); color: #fff; border-radius: .45rem; padding: .2rem .6rem; font-size: .79rem; font-weight: 750; }
 .planDetail .price { margin-block: .45rem 0; font-size: .9rem; }
 .price strong { color: var(--ink); font-size: clamp(1.9rem, 4vw, 2.65rem); letter-spacing: -.06em; }
+.savings { color: var(--muted); font-size: .87rem; margin: .35rem 0 0; }
+.planDetail ul { display: grid; gap: .6rem; margin: 1.3rem 0 1.6rem; padding: 0; list-style: none; }
+.planDetail li { display: flex; align-items: baseline; gap: .55rem; font-size: .91rem; }
+.planDetail li svg { flex: none; align-self: center; color: var(--brand); }
+.planDetail .primary { margin-top: auto; color: #fff; }
+.planPreview { text-align: center; margin-top: 1.4rem; font-size: .9rem; }
+.planPreview a { color: var(--link); text-underline-offset: .2em; }
 .faq { display: grid; grid-template-columns: .65fr 1.35fr; gap: clamp(1.5rem, 6vw, 5rem); align-items: start; }
 .faq details { border-bottom: 1px solid #d6d8ec; }
 .faq details:first-child { border-top: 1px solid #d6d8ec; }
@@ -73,12 +74,11 @@
 
 .end { text-align: center; background: var(--night); color: #fff; }
 .end h2 { max-width: 25ch; margin-inline: auto; margin-bottom: 1.5rem; }
+.installLink { margin-bottom: 0; font-size: .9rem; }
+.installLink a { color: #d4d7ff; text-underline-offset: .23em; }
 
 @media (max-width: 900px) {
   .showcase { gap: 1.5rem; }
-  .demoBody { grid-template-columns: 1fr; }
-  .demoTabs { display: flex; align-items: center; gap: .45rem; padding: .55rem .7rem; }
-  .demoTabs span:not(:last-child) { margin-right: .45rem; }
   .tracks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 

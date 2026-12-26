@@ -6,6 +6,14 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'Apostilas, simulados e revisões para o Enem e concursos.',
     start_url: '/portal', scope: '/', display: 'standalone',
     background_color: '#f5f6fc', theme_color: '#414bcf',
-    icons: [192, 512].map(size => ({ src: '/portal-' + size + '.png', sizes: size + 'x' + size, type: 'image/png' })),
+    icons: [
+      { src: '/portal-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/portal-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/portal-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+    ],
+    shortcuts: [
+      { name: 'Página inicial', url: '/' },
+      { name: 'Notas', url: '/portal?secao=notas' },
+    ],
   }
 }

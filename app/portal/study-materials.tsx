@@ -5,7 +5,7 @@ import { subjectGroups, studySubjects, type Syllabus } from '../../lib/study-pla
 import { lessons, iffar } from '../../lib/visual-lessons'
 import { chapterPlan, chapterReferences, enemNotice, type Edition } from '../../lib/study-library'
 import { ipaIndexedNotice, ipaSpecialties } from '../../lib/ipa-specialties'
-import type { PageView } from '../../lib/annotations'
+import type { Anchor, PageView } from '../../lib/annotations'
 import type { StudyNote } from './notes'
 import Annotations, { Passage } from './annotations'
 import { DocumentLink } from './paper-library'
@@ -19,13 +19,14 @@ import book from './mind-map.module.css'
 import css from './book.module.css'
 
 export type Place = { scope: string; chapter: string; view: PageView; part?: string }
-export default function StudyMaterials({ active, onFocus, edition, editions, place, turn, nvidia, syllabus, onSave, onPractice, onQuiz, reads, onRead, ongoing, selection, onSelection, notes, saveNote, paperTools, openOnMount, onClose, onSelectBook }: {
+export default function StudyMaterials({ active, onFocus, edition, editions, place, turn, nvidia, syllabus, onSave, onPractice, onQuiz, reads, onRead, ongoing, selection, onSelection, notes, saveNote, sendNote, paperTools, openOnMount, onClose, onSelectBook }: {
   active: string; onFocus?: () => void
   edition: Edition; editions: Edition[]; place?: Place; turn: (value: Place) => void
   selection?: string[]; onSelection: (ids: string[]) => void
   nvidia: boolean; syllabus?: Syllabus; onSave: (syllabus: Syllabus) => void
   onPractice?: (topic: Topic) => void; reads: Record<string,number>; onRead: (id: string) => void; ongoing: boolean
   notes: StudyNote[]; saveNote: (note: StudyNote, open: boolean) => void
+  sendNote: (anchor: Anchor, destination: string, open: boolean) => void
   onQuiz?: (ids: string[]) => void
   paperTools: ReactNode
   openOnMount: boolean; onClose: () => void; onSelectBook: (scope: string) => void
@@ -304,7 +305,7 @@ export default function StudyMaterials({ active, onFocus, edition, editions, pla
         </div>
         <p className={css.hint}>Selecione um trecho para grifar ou anotar.{nvidia && ' A Lumi também pode explicar a página.'}</p>
         <Annotations key={id+view} edition={edition} chapter={id} view={view} notes={notes} nvidia={nvidia}
-          save={(note,open) => {saveNote(note,open); if (!open) setMessage('Salvo em Notas.')}} edit={note => saveNote(note,true)}>
+          save={(note,open) => {saveNote(note,open); if (!open) setMessage('Salvo em Notas.')}} edit={note => saveNote(note,true)} send={sendNote}>
           <div className={css.tray}>
             <div className={css.frame}>
               <div className={css.page} data-page={view}>
