@@ -16,6 +16,7 @@ export default function PortalTour({ starts }: { starts: [number, number, number
   const video = useRef<HTMLVideoElement>(null)
   const [started, setStarted] = useState(false)
   const [error, setError] = useState(false)
+  const [active, setActive] = useState(-1)
 
   async function play(at: number) {
     const player = video.current
@@ -33,7 +34,11 @@ export default function PortalTour({ starts }: { starts: [number, number, number
     <figure className={styles.demo}>
       <div className={styles.tourPlayer}>
         <video id={id} ref={video} controls={started} playsInline preload="none" poster="/portal-tour.webp"
-          aria-label="Demonstração do portal de estudos" onPlay={() => setStarted(true)} onError={() => setError(true)}>
+          aria-label="Demonstração do portal de estudos" onPlay={() => setStarted(true)} onError={() => setError(true)}
+          onTimeUpdate={event => {
+            const time = event.currentTarget.currentTime
+            setActive(starts.findLastIndex(start => time >= start))
+          }}>
           <source src="/portal-tour.webm" type="video/webm"/>
           <track kind="captions" src="/portal-tour.vtt" srcLang="pt-BR" label="Descrição das ações"/>
         </video>
@@ -48,7 +53,7 @@ export default function PortalTour({ starts }: { starts: [number, number, number
       <h3>Cenas da demonstração</h3>
       <ol className={styles.tourChapters}>
         {chapters.map(({ title, detail, icon: Icon }, index) => <li key={title}>
-          <button type="button" aria-controls={id} onClick={() => play(starts[index])}>
+          <button type="button" aria-controls={id} aria-current={active === index ? 'step' : undefined} onClick={() => play(starts[index])}>
             <Icon size={20} aria-hidden="true"/>
             <span><strong>{title}</strong><small>{detail}</small></span>
           </button>
