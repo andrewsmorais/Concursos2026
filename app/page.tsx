@@ -6,6 +6,7 @@ import { brand, plan, publicUrl } from '../lib/public-site'
 import { annualDiscount, annualReference, annualSavings, subscriptionPlans } from '../lib/subscription-plans'
 import { publicPreparations } from '../lib/public-preparations'
 import PublicSite from './public-site'
+import PortalTour from './portal-tour'
 import StructuredData from './structured-data'
 import publicStyles from './public.module.css'
 import styles from './landing.module.css'
@@ -76,20 +77,12 @@ export default function Home() {
           <h2 id="recursos">Veja como você estuda no portal</h2>
           <p>Leia um capítulo, resolva questões sobre o assunto e marque o que precisa revisar.</p>
         </div>
-        <div className={styles.showcase}>
-          <figure className={styles.demo}>
-            <video controls playsInline preload="none" poster="/portal-tour.webp" aria-label="Demonstração do portal de estudos">
-              <source src="/portal-tour.webm" type="video/webm"/>
-              Seu navegador pode abrir a <a href="/portal-tour.webm">demonstração do portal</a> diretamente.
-            </video>
-            <figcaption>Percorra o Plano de estudo, a Apostila, o Simulado e Notas no portal real.</figcaption>
-          </figure>
-          <dl className={styles.tools}>
+        <PortalTour starts={[1.1, 8.2, 12.5, 17]}/>
+        <dl className={styles.tools}>
             {tools.map(({ icon: Icon, title: name, body }) => <div key={name}>
               <dt><Icon size={22} aria-hidden="true"/>{name}</dt><dd>{body}</dd>
             </div>)}
-          </dl>
-        </div>
+        </dl>
       </section>
       <section className={styles.catalogBand} aria-labelledby="trilhas">
         <div className={publicStyles.container}>
