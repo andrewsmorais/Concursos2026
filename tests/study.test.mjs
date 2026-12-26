@@ -18,6 +18,7 @@ const { cycleSubjects, dayBlocks, studyWeek, updateDay } = await import('../lib/
 const { paidThrough } = await import('../lib/subscription.ts')
 const { subscriptionPlans, annualDiscount } = await import('../lib/subscription-plans.ts')
 const { addPassage, descendants, duplicatePages, updatePage } = await import('../lib/note-pages.ts')
+const { noteInviteDestination } = await import('../lib/note-invite.ts')
 const { availableBooks, chapterPlan, chapterReferences } = await import('../lib/study-library.ts')
 const { pastQuestions } = await import('../lib/exam-history.ts')
 const { chapterQuestions } = await import('../lib/chapter-quiz.ts')
@@ -30,6 +31,13 @@ test('assinatura anual usa o próprio valor e mantém o último dia de fevereiro
   assert.equal(paidThrough([payment], 'annual', subscriptionPlans.anual), '2029-02-28')
   assert.equal(paidThrough([{ ...payment, value: 27.90 }], 'annual', subscriptionPlans.anual), null)
   assert.equal(annualDiscount, 58)
+})
+
+test('o retorno do convite permanece dentro das Notas', () => {
+  const invite = 'ceaef548-2870-4a2e-9bcc-23029c9482d3.d21a5501-e4ca-43bc-9176-266f85ef6cc6'
+  assert.equal(noteInviteDestination(invite), '/portal?secao=notas&compartilhadas=1&pagina=' + invite)
+  assert.equal(noteInviteDestination('caderno'), '/portal?secao=notas&compartilhadas=1')
+  assert.equal(noteInviteDestination('//example.test/login'), '/portal')
 })
 
 test('duplicar um caderno conserva o trecho, o desenho e a hierarquia sem reassociar o grifo', () => {

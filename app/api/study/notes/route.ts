@@ -43,6 +43,8 @@ export async function GET(request: Request) {
   const id = query.get('page')
   const owner = query.get('owner')
   const manage = query.get('manage')
+  if ((id !== null || owner !== null) && (!uuid(id) || !uuid(owner))) return json({}, 400)
+  if (manage !== null && !uuid(manage)) return json({}, 400)
   if (uuid(manage)) {
     const { data, error } = await grants().select('email, permission').eq('owner_id', user).eq('page_id', manage).order('email')
     return error ? json({}, 503) : json({ grants: data })
