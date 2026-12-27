@@ -111,7 +111,7 @@ export function PortalSettings({ access, profilePanel, historyPanel, hasProfile,
       <div><dt>{copy.trial}</dt><dd>{access?.trialEnd ? 'Até ' + new Date(access.trialEnd).toLocaleString('pt-BR') : copy.trialStatus(plan.trialDays)}</dd></div>
       <div><dt>{copy.price}</dt><dd>{offerLabel(access)}</dd></div>
       <div><dt>{copy.renewal}</dt><dd>{access?.status === 'paid' && access.paidUntil ? access.paidUntil.split('-').reverse().join('/') : copy.noneScheduled}</dd></div>
-      <div><dt>{copy.payment}</dt><dd>{access && ['paid','overdue'].includes(access.status) ? 'Cartão · Asaas Sandbox' : copy.noneRegistered}</dd></div>
+      <div><dt>{copy.payment}</dt><dd>{access && ['paid','overdue'].includes(access.status) ? 'Cartão · Asaas' : copy.noneRegistered}</dd></div>
     </dl>
       <p><Link href="/assinar">{copy.offer}</Link></p>
       <p><Link href="/institucional/pagamentos">{copy.methods}</Link> · <Link href="/institucional/reembolso">{copy.refunds}</Link></p>

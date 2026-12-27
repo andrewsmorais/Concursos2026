@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { currentAccount } from '../../lib/auth-session'
-import { membership } from '../../lib/billing.server'
+import { membership, productionBilling } from '../../lib/billing.server'
 import { labels } from '../../lib/subscription'
 import { manageSubscription } from './actions'
 import Link from 'next/link'
@@ -32,7 +32,8 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
           <Link href={`/assinar?plano=${code === 'anual' ? 'mensal' : 'anual'}`}>Ver {code === 'anual' ? 'plano mensal' : 'plano anual'}</Link>
         </p>}
         <p>{plan.trialDays} dias grátis sem cartão a partir do primeiro acesso com sua conta. Ao final, você decide se quer assinar.</p>
-        <p><strong>Ambiente de testes do Asaas.</strong> Use apenas dados fictícios e cartões de teste. Nenhuma cobrança real.</p>
+        {productionBilling ? <p>Pagamento com cartão no checkout do Asaas. A assinatura se renova automaticamente até o cancelamento.</p> :
+          <p><strong>Ambiente de testes do Asaas.</strong> Use dados fictícios e cartões de teste.</p>}
         {!user && <Link className="portal-cta" href="/entrar">Entrar ou criar conta</Link>}
         {user && access && <>
           <h2>{labels[access.status]}</h2>
@@ -44,8 +45,8 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
             <input type="hidden" name="account" value={user}/>
             <input type="hidden" name="plano" value={code}/>
             <label><input type="checkbox" name="confirm" required/> {cancel ? 'Quero interromper as próximas renovações.' :
-              `Concordo em simular uma assinatura de ${selected.price} por ${selected.period} no cartão, com renovação automática até o cancelamento.`}</label>
-            <p><button name="action" value={cancel ? 'cancel' : 'checkout'}>{cancel ? 'Cancelar renovação' : 'Ir ao checkout de teste'}</button></p>
+              `Concordo em ${productionBilling ? 'contratar' : 'simular'} uma assinatura de ${selected.price} por ${selected.period} no cartão, com renovação automática até o cancelamento.`}</label>
+            <p><button name="action" value={cancel ? 'cancel' : 'checkout'}>{cancel ? 'Cancelar renovação' : productionBilling ? 'Ir ao pagamento' : 'Ir ao checkout de teste'}</button></p>
           </form>}
           {access.available && !access.trialDays && <form action={manageSubscription}><button name="action" value="refresh">Atualizar situação no Asaas</button></form>}
         </>}

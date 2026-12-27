@@ -18,12 +18,20 @@ type Webhook = {
   subscription?: { id?: string; externalReference?: string }
 }
 
-const configured = () => Boolean(process.env.ASAAS_API_KEY?.startsWith('$aact_hml') && process.env.ASAAS_WEBHOOK_TOKEN)
-const checkoutUrl = (id: string) => 'https://sandbox.asaas.com/checkoutSession/show?id=' + encodeURIComponent(id)
+const environment = process.env.ASAAS_ENVIRONMENT ?? 'sandbox'
+export const productionBilling = environment === 'production'
+const configured = () => Boolean(
+  (productionBilling && process.env.VERCEL_ENV === 'production' && process.env.ASAAS_API_KEY?.startsWith('$aact_prod_') ||
+    environment === 'sandbox' && process.env.ASAAS_API_KEY?.startsWith('$aact_hml')) &&
+  process.env.ASAAS_WEBHOOK_TOKEN?.trim(),
+)
+const apiOrigin = productionBilling ? 'https://api.asaas.com' : 'https://api-sandbox.asaas.com'
+const checkoutUrl = (id: string) => (productionBilling ? 'https://asaas.com' : 'https://sandbox.asaas.com') +
+  '/checkoutSession/show?id=' + encodeURIComponent(id)
 const day = 86400000
 async function asaas<T>(path: string, method = 'GET', payload?: object): Promise<T> {
-  if (!configured()) throw new Error('Sandbox unavailable')
-  const response = await fetch('https://api-sandbox.asaas.com/v3/' + path, {
+  if (!configured()) throw new Error('Asaas unavailable')
+  const response = await fetch(apiOrigin + '/v3/' + path, {
     method, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(12000),
     headers: { access_token: process.env.ASAAS_API_KEY!, 'Content-Type': 'application/json', 'User-Agent': 'TrilhaDaProva/1.0' },
     body: payload && JSON.stringify(payload),
@@ -33,7 +41,7 @@ async function asaas<T>(path: string, method = 'GET', payload?: object): Promise
 }
 
 async function lastOrder(userId: string): Promise<Order | null> {
-  const { data } = await privateDb().from('study_checkouts').select('*').eq('user_id', userId)
+  const { data } = await privateDb().from('study_checkouts').select('*').eq('user_id', userId).eq('asaas_environment', environment)
     .order('created_at', { ascending: false }).limit(1).maybeSingle().throwOnError()
   return data
 }
@@ -135,7 +143,7 @@ export async function openCheckout(userId: string, code: SubscriptionPlan) {
   }
   // A partial unique index prevents two simultaneous submissions.
   const id = crypto.randomUUID()
-  await db.from('study_checkouts').insert({ id, user_id: userId, plan_code: code }).throwOnError()
+  await db.from('study_checkouts').insert({ id, user_id: userId, plan_code: code, asaas_environment: environment }).throwOnError()
   const home = siteOrigin + '/assinar'
   const checkout = await asaas<{id: string}>('checkouts', 'POST', {
     billingTypes: ['CREDIT_CARD'], chargeTypes: ['RECURRENT'], minutesToExpire: 60, externalReference: id,
@@ -156,6 +164,7 @@ export async function cancelRenewal(userId: string) {
 }
 
 export async function billingEvent(body: Webhook) {
+  if (!configured()) throw new Error('Asaas unavailable')
   const db = privateDb()
   const { data: seen } = await db.from('study_payment_events').select('event_id').eq('event_id', body.id).maybeSingle().throwOnError()
   if (seen) return
@@ -165,7 +174,7 @@ export async function billingEvent(body: Webhook) {
   let order: Order | undefined
   for (const [key, value] of [['checkout_id', checkout], ['subscription_id', subscription], ['id', reference]] as const) {
     if (typeof value !== 'string' || !value || (key === 'id' && !/^[a-f0-9-]{36}$/i.test(value))) continue
-    const { data } = await db.from('study_checkouts').select('*').eq(key, value).maybeSingle().throwOnError()
+    const { data } = await db.from('study_checkouts').select('*').eq(key, value).eq('asaas_environment', environment).maybeSingle().throwOnError()
     if (data) { order = data; break }
   }
   if (!order) return

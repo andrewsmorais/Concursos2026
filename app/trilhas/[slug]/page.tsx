@@ -88,7 +88,7 @@ export default async function TrackPage({ params }: Props) {
         </ul>}
         <section className={styles.offer} aria-labelledby="continuar-estudando">
           <h2 id="continuar-estudando">Estude com a Trilha da Prova</h2>
-          <p>Planos mensal e anual, com {plan.trialDays} dias de teste para contas cadastradas. A contratação está em fase de testes.</p>
+          <p>Planos mensal e anual, com {plan.trialDays} dias de teste para contas cadastradas.</p>
           <div className={styles.actions}>
             <Link className="portal-cta" href="/assinar">Ver plano e assinatura</Link>
             <Link href={`/portal?trilha=${track.slug}`}>Explorar {track.name}</Link>

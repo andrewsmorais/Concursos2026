@@ -57,10 +57,10 @@ export const institutionalContent: Record<Slug, InstitutionalPage> = {
     ],
   },
   pagamentos: {
-    intro: 'A Trilha da Prova está em fase de teste. Nenhum pagamento real é recebido pela prévia.',
+    intro: 'Consulte os preços, o período gratuito e as condições da assinatura.',
     topics: [
       { title: 'Planos previstos', content: <p>O plano mensal é de {subscriptionPlans.mensal.price} por mês e o anual, de {subscriptionPlans.anual.price} por ano. São {plan.trialDays} dias gratuitos sem cartão. Depois do teste, a assinatura depende de uma contratação pelo usuário.</p> },
-      { title: 'Meios de pagamento', content: <p>Após o teste gratuito, você pode simular uma assinatura mensal ou anual com cartão no Sandbox do Asaas. Use apenas os dados de teste do provedor. A renovação simulada pode ser cancelada em Assinatura.</p> },
+      { title: 'Meios de pagamento', content: <p>Após o teste gratuito, você pode contratar uma assinatura mensal ou anual com cartão no checkout do Asaas. Você pode cancelar as próximas renovações em Assinatura.</p> },
       { title: 'Cobranças e cancelamento', content: <p>Confira a <Link href="/institucional/reembolso">política de cancelamento e reembolso</Link>. Para dúvidas sobre pagamento, escreva para {contact}. Nunca envie senha, número completo de cartão ou código de segurança pelo atendimento.</p> },
     ],
   },

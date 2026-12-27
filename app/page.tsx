@@ -27,7 +27,7 @@ const faqs = [
   ['Quais concursos têm preparação disponível?', 'PM-SP Aluno-Soldado, TJSP Escrevente do Interior, SEAP-PE Policial Penal, São José dos Pinhais Agente Administrativo (cargo 201) e Seduc-SP Professor de Língua Portuguesa.'],
   ['Como funciona a correção dos simulados?', 'Nas questões objetivas, você marca as alternativas e recebe o resultado e as respostas de referência ao entregar. Nos treinos dissertativos, escreva e compare seu raciocínio com a resolução comentada.'],
   ['Consigo baixar a apostila e estudar pelo celular?', 'Sim. Você pode ler a apostila no celular ou tablet e exportar materiais em PDF A4 para estudar offline. No portal, alterne entre leitura e mapa visual e ajuste o tema da folha.'],
-  ['Como posso conhecer o portal antes de assinar?', `A prévia pode ser explorada sem conta. Há ${plan.trialDays} dias gratuitos para contas cadastradas. A contratação está em fase de testes.`],
+  ['Como posso conhecer o portal antes de assinar?', `A prévia pode ser explorada sem conta. Há ${plan.trialDays} dias gratuitos para contas cadastradas.`],
 ] as const
 
 const benefits = [
@@ -109,7 +109,7 @@ export default function Home() {
       <section className={`${publicStyles.container} ${styles.section}`} aria-labelledby="plano">
         <div className={styles.intro}>
           <h2 id="plano">Escolha seu plano</h2>
-          <p>{plan.trialDays} dias grátis para contas cadastradas. A contratação está em fase de testes.</p>
+          <p>{plan.trialDays} dias grátis para contas cadastradas.</p>
         </div>
         <div className={styles.plan}>
           {Object.entries(subscriptionPlans).map(([code, offer]) => <div key={code}
