@@ -55,6 +55,7 @@ export default function AuthForm({ enabled, googleEnabled, emailPreview, invite 
       <form action={google} className={styles.google}>
         {invite && <input type="hidden" name="convite" value={invite}/>}
         <button type="submit" disabled={!enabled || !googleEnabled || pending} aria-describedby={!googleEnabled ? 'google-status' : undefined}>
+          <img src="/google-g.png" width={18} height={18} alt=""/>
           {pending ? 'Redirecionando…' : mode === 'signup' ? 'Criar conta com Google' : 'Entrar com Google'}
         </button>
         {!googleEnabled && <span id="google-status">Google indisponível no momento. Use seu e-mail.</span>}

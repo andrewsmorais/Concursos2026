@@ -58,7 +58,8 @@
 .tabs button { padding: .55rem; color: #4b5162; background: transparent; }
 .tabs button[aria-pressed=true] { background: #fff; color: #303abe; box-shadow: 0 2px 5px #10216e18; }
 .google { font-size: .81rem; text-align: center; color: #575e6e; }
-.google button { width: 100%; color: #171717; border: 1px solid #c3c9d9; background: #fff; }
+.google button { display: flex; align-items: center; justify-content: center; gap: .65rem; width: 100%; min-height: 44px; color: #1f1f1f; border: 1px solid #747775; background: #fff; }
+.google button img { flex: none; }
 .google button:enabled:hover { background: #f6f7fb; }
 .google span { display: block; margin-top: .4rem; }
 .divider { display: flex; gap: .7rem; align-items: center; font-size: .83rem; color: #575e6e; margin-block: .8rem; }
