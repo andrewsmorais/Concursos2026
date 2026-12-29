@@ -1,4 +1,4 @@
-import { pmesp2025, pmesp2026, seresPe2022, tjsp2025 } from './exam-history-sources'
+import { pmesp2025, pmesp2026, seresPe2022, sjp2017, tjsp2025 } from './exam-history-sources'
 import { pastQuestions, essayPaper } from './exam-history'
 import { isPublishedContest, publishedContests, enemEditions, enemPdf, type Contest } from './exam-catalog'
 import { studySubjects, type Syllabus } from './study-plan'
@@ -207,6 +207,7 @@ export function chapterReferences(edition: Edition, chapter: string): Reference[
     sources[0] = { ...edition.source, label: edition.contest.organization + ' · Edital · pág. ' + page, url: edition.source.url.split('#')[0] + '#page=' + page }
   }
   if (chapter === 'tese' && edition.contest?.id === 'pmes2603') {
+    sources.push({ label: 'Proposta original · Vunesp 2026 · pág. 22', url: pmesp2026.paper + '#page=22' })
     sources.push({ label: 'Roteiro autoral de redação · Tema de 2026', url: pmesp2026.writing })
     sources.push({ label: 'Redação anterior · FGV 2025 · pág. 14', url: pmesp2025.paper + '#page=14' })
   }
@@ -258,10 +259,9 @@ export const papers: Paper[] = [
   {
     title: 'PM-SP · Aluno-Soldado · PMES2601', year: 2026, state: 'SP', board: 'Vunesp',
     contest: 'pmes2603', archive: pmesp2026.archive,
-    withoutBooklet: !pmesp2026.paper,
-    note: pmesp2026.paper ? undefined : 'O caderno de 20/09/2026 ainda não está disponível. Para treinar com a mesma banca, use a prova de novembro de 2025.',
+    note: '20/09/2026 · Caderno 001, versão 1. São 60 questões e uma proposta de redação na página 22.',
     files: [
-      ...(pmesp2026.paper ? [{ label: 'Prova · Versão 1', url: pmesp2026.paper }] : []),
+      { label: 'Prova e redação · Versão 1', url: pmesp2026.paper },
       { label: 'Gabarito definitivo · Versão 1 · Transcrição do Diário Oficial', url: pmesp2026.key },
       { label: 'Redação · Roteiro autoral sobre o tema de 2026', url: pmesp2026.writing },
       { label: 'Edital anterior · DP-3/321/26', url: '/editais/pmes-2601-edital.pdf' },
@@ -349,12 +349,12 @@ export const papers: Paper[] = [
     files: [{ label: 'Prova com gabarito', url: 'https://servicos.nc.ufpr.br/documentos/ifpr2023cp/provas/definitivo/102.pdf' }],
   },
   {
-    title: 'São José dos Pinhais · Agente Administrativo · Edital histórico', year:2017, state:'PR', board:'Fundatec',
-    contest:'sjp-545', archive:'https://editaisconcursos.sjp.pr.gov.br/servicos/editaisconcursos/concurso_detalhes.php?cod=141&tipo=',
+    title: 'Prefeitura de São José dos Pinhais · Agente Administrativo · Cargo 01', year:2017, state:'PR', board:'Fundatec',
+    contest:'sjp-545', archive:sjp2017.archive,
     withoutBooklet: true,
-    note: 'Prefeitura · O caderno de 2017 ainda não está disponível. As justificativas da Fundatec explicam questões do cargo 01. O cargo atual é o 201.',
+    note: 'O caderno de 2017 não está disponível para download no portal. Para corrigir sua cópia de 40 questões, escolha Fundatec 2017 em Simulado → Prova completa. O cargo atual é o 201.',
     files: [
-      { label: 'Gabarito definitivo · Cargo 01', url: '/editais/sjp-2017-gabarito.pdf' },
+      { label: 'Gabarito definitivo · Cargo 01', url: sjp2017.key },
       { label: 'Justificativas da banca · Edital 323/2017', url: '/editais/sjp-2017-recursos.pdf' },
       { label: 'Edital anterior · 275/2017', url: '/editais/sjp-2017-edital.pdf' },
     ],

@@ -23,7 +23,7 @@ import type { ContestAssessment } from '../../lib/contest-writing'
 import { ContestAssessmentForm, ContestAssessmentHistory } from './contest-assessment'
 import EssayComparison from './essay-comparison'
 import { lessons } from '../../lib/visual-lessons'
-import { StudyPdf } from './study-pdf'
+import { PersonalBooklet, StudyPdf } from './study-pdf'
 import { internalContestNotice, seresWritingFile } from '../../lib/contest-documents'
 import type { PerformanceTopic, Topic, Track } from '../../lib/study'
 import { contests, isPublishedContest, publishedContests, essayGuide } from '../../lib/exam-catalog'
@@ -271,7 +271,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
   const focusedContest = study.track === 'concursos' ? publishedContests.find(item => item.id === study.focusContestId) : undefined
   const contest = simTarget ? publishedContests.find(item => item.id === simTarget) : focusedContest
   const contestExams = objectiveExams(contest?.id)
-  const historicalContest = contestBooklets.find(item => item.contestId === contest?.id && item.paper)
+  const historicalContests = contestBooklets.filter(item => item.contestId === contest?.id)
   const scope = preparationScope(track ?? 'enem', contest?.id)
   const editions = availableBooks(studyDate())
   const focus = editions.find(e => e.scope === scope)
@@ -908,8 +908,9 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                 <form onSubmit={event => {
                   event.preventDefault()
                   const selected = new FormData(event.currentTarget).get('booklet')
-                  const questions = selected === 'historical'
-                    ? contestBookletQuestions.filter(item => contestBookletForId(item.id) === historicalContest)
+                  const historical = historicalContests.find(booklet => booklet.key === selected)
+                  const questions = historical
+                    ? contestBookletQuestions.filter(item => contestBookletForId(item.id) === historical)
                     : contestExams.find(exam => exam.prefix === selected)?.questions
                   if (questions?.length) start(questions.map(item => item.id))
                 }}>
@@ -918,7 +919,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                     {contestExams.map((exam, index) => <option value={exam.prefix} key={exam.prefix}>
                       Caderno {index + 1} · {exam.questions.length} questões
                     </option>)}
-                    {historicalContest && <option value="historical">{historicalContest.label}</option>}
+                    {historicalContests.map(booklet => <option key={booklet.key} value={booklet.key}>{booklet.label}</option>)}
                   </select>
                   <button type="submit">Iniciar caderno</button>
                 </form>
@@ -947,7 +948,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                 <div className={styles.actions}>
                   {activeBooklet && (activeBooklet.url
                     ? <StudyPdf title={attemptLabel(active)} source={activeBooklet.url}>Abrir caderno da prova</StudyPdf>
-                    : <p>O caderno desta edição está indisponível. Suas respostas continuam salvas. Use sua cópia da prova para concluir o treino.</p>)}
+                    : <PersonalBooklet title={attemptLabel(active)}/>)}
                   <button className="study-secondary" onClick={()=>updateAttempt({...active,examView:singleQuestion?'list':'single'})}>
                     {singleQuestion ? 'Versão prova' : 'Uma questão por vez'}
                   </button>
@@ -1055,7 +1056,9 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                   return <li key={subject}>{topicLabels[subject]} · {hits} de {items.length}</li>
                 })}</ul>
                 <div className={styles.actions}>
-                  {activeBooklet.url && <StudyPdf title={attemptLabel(active)} source={activeBooklet.url}>Reabrir caderno da prova</StudyPdf>}
+                  {activeBooklet.url
+                    ? <StudyPdf title={attemptLabel(active)} source={activeBooklet.url}>Reabrir caderno da prova</StudyPdf>
+                    : <PersonalBooklet title={attemptLabel(active)}/>}
                   {activeBooklet.key.startsWith('/editais/') && <StudyPdf title={attemptLabel(active)} source={activeBooklet.key}>Ver gabarito publicado</StudyPdf>}
                 </div>
                 <p>{isEnemBooklet
@@ -1164,8 +1167,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
               <div className={styles.actions}>
                 {selectedTopic?.source && (selectedTopic.source.includes('www.vunesp.com.br')
                   ? <a href={selectedTopic.source} target="_blank" rel="noreferrer">Acervo da Vunesp · 2025</a>
-                  : <StudyPdf title={selectedTopic.label} source={selectedTopic.source}>{selectedTopic.id === 'pmesp-vunesp-2026'
-                    ? 'Ler roteiro autoral' : selectedTopic.source === seresWritingFile ? 'Ler padrão oficial de resposta' : 'Ler proposta original'}</StudyPdf>)}
+                  : <StudyPdf title={selectedTopic.label} source={selectedTopic.source}>{selectedTopic.source === seresWritingFile ? 'Ler padrão oficial de resposta' : 'Ler proposta original'}</StudyPdf>)}
                 {writingChoice.track === 'enem' ? <StudyPdf title={enemNotice.label} source={enemNotice.url}>{enemNotice.label}</StudyPdf>
                   : writingNotice ? <StudyPdf title="Edital da prova discursiva" source={writingNotice}>Ler edital</StudyPdf>
                     : writingChoice.contestId && <a href={contests.find(c => c.id === writingChoice.contestId)?.official} target="_blank" rel="noreferrer">Conferir edital da banca</a>}

@@ -4,7 +4,8 @@ import type { Question } from './study'
 
 export const sciences = { biologia: 'Biologia', fisica: 'Física', quimica: 'Química' }
 export const additional = { filosofia:'Filosofia', sociologia:'Sociologia', artes:'Artes', edfisica:'Educação Física', ingles:'Inglês', espanhol:'Espanhol' }
-export const professional = { direito:'Direito', informatica:'Informática', logica:'Raciocínio lógico', administracao:'Administração', escrita:'Redação', oficio:'Redação oficial', atualidades:'Atualidades e inclusão' }
+export const professional = { direito:'Direito', informatica:'Informática', logica:'Raciocínio lógico', administracao:'Administração', escrita:'Redação', oficio:'Redação oficial', atualidades:'Atualidades e inclusão',
+  legislacao:'Legislação', gerais:'Conhecimentos gerais e atualidades', especificos:'Conhecimentos específicos' }
 export const enemAreas = { linguagens:'Linguagens', humanas:'Ciências Humanas', natureza:'Ciências da Natureza' }
 export type ExamSubject = Discipline | keyof typeof sciences | keyof typeof additional | keyof typeof professional | keyof typeof enemAreas
 export type ExamReference = { label: string; url: string; key: string; chapter?: string }

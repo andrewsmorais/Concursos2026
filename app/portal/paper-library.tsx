@@ -3,7 +3,7 @@ import { ExternalLink, LibraryBig } from 'lucide-react'
 import { publishedContests as contests, enemEditions } from '../../lib/exam-catalog'
 import { enemArchive, manual, matrix, papersForContest, publishedPapers as papers, type Reference } from '../../lib/study-library'
 import { internalContestNotice } from '../../lib/contest-documents'
-import { StudyPdf } from './study-pdf'
+import { PersonalBooklet, StudyPdf } from './study-pdf'
 import styles from './portal.module.css'
 import shelf from './book.module.css'
 
@@ -34,6 +34,7 @@ export function EnemFiles({ year }: { year: number }) {
 function PaperFiles({ paper }: { paper: (typeof papers)[number] }) {
   return <div className={styles.actions}>
     {paper.note && <p className="study-note">{paper.note}</p>}
+    {paper.withoutBooklet && <PersonalBooklet title={paper.year + ' · ' + paper.title}/>}
     {!paper.files.length && <p className="study-note">Prova e gabarito desta edição ainda indisponíveis no portal.</p>}
     {paper.files.map(file => <DocumentLink key={file.url} title={paper.year + ' · ' + paper.title} file={file}/>)}
   </div>

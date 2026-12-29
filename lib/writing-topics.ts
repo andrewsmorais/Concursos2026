@@ -140,8 +140,8 @@ const contestTopics: Record<string, WritingTopic[]> = {
     {
       id: 'pmesp-vunesp-2026', year: 2026,
       title: 'Compras on-line entre a praticidade e o incentivo ao consumo compulsivo',
-      label: 'PM-SP · Vunesp 2026 · Roteiro autoral', source: pmesp2026.writing,
-      guide: ['Treino baseado no tema de setembro de 2026. O caderno original ainda não está disponível no portal.',
+      label: 'PM-SP · Vunesp 2026 · Proposta original', source: pmesp2026.paper + '#page=22',
+      guide: ['Leia os textos de apoio na página 22 do caderno de 20/09/2026. Defina uma tese sobre a relação entre a praticidade das compras e o consumo compulsivo.',
         'Mostre como a conveniência pode incentivar compras impulsivas. Contraste a economia de tempo com o efeito de ofertas relâmpago e pagamentos em um clique.',
         'Revise o encadeamento entre vantagens, limites e posição final na folha de até 30 linhas.'],
     },

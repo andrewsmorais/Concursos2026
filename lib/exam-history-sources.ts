@@ -6,10 +6,13 @@ export const pmesp2025 = {
 }
 export const pmesp2026 = {
   archive: 'https://www.vunesp.com.br/PMES2601',
-  // Keep saved answer sheets readable even without a verified copy of this booklet.
-  paper: '',
+  paper: '/editais/pmes-2026-prova.pdf',
   writing: '/editais/pmes-2026-roteiro-redacao.pdf',
   key: '/editais/pmes-2026-gabarito.pdf',
+}
+export const sjp2017 = {
+  key: '/editais/sjp-2017-gabarito.pdf',
+  archive: 'https://editaisconcursos.sjp.pr.gov.br/servicos/editaisconcursos/concurso_detalhes.php?cod=141&tipo=A',
 }
 export const seresPe2022 = {
   writingKey: 'https://cdn.cebraspe.org.br/concursos/seres_pe_21/arquivos/seres_pe_21_padro_de_resposta_definitivo.pdf',

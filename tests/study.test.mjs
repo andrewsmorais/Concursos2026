@@ -422,10 +422,10 @@ test('cadernos completos do Enem conservam a numeração, a língua e as anulaç
   assert.equal(second2024.at(-1).number,180)
 })
 
-test('provas anteriores da Vunesp e da FGV mantêm caderno, gabarito, disciplina e histórico', async () => {
+test('provas anteriores mantêm caderno, gabarito, disciplina e histórico', async () => {
   const { contestBookletForId, contestBookletQuestions, contestBooklets } = await import('../lib/contest-booklets.ts')
   const { attemptLabel } = await import('../lib/study.ts')
-  for (const [i, expected] of [[0,60],[1,70],[2,60]]) {
+  for (const [i, expected] of [[0,60],[1,70],[2,60],[3,40]]) {
     const booklet = contestBooklets[i]
     const questions = contestBookletQuestions.filter(item => contestBookletForId(item.id) === booklet)
     const ids = questions.map(item => item.id)
@@ -438,9 +438,22 @@ test('provas anteriores da Vunesp e da FGV mantêm caderno, gabarito, disciplina
     assert.deepEqual(attemptItems(JSON.parse(JSON.stringify(attempt))),questions)
     assert.deepEqual(attemptItems({...attempt,optionSeed:12345}),questions)
     assert.deepEqual(attemptItems({...attempt,track:'enem'}),[])
-    assert.equal(questions[0].result,['C','A','C'][i])
-    assert.equal(questions.at(-1).result,['C','E','D'][i])
+    assert.equal(questions[0].result,['C','A','C','C'][i])
+    assert.equal(questions.at(-1).result,['C','E','D','B'][i])
   }
+})
+
+test('PM-SP abre a redação original e preserva as duas bancas. SJP separa o cartão de 2017 do cargo atual', async () => {
+  const {contestBooklets,contestBookletQuestions} = await import('../lib/contest-booklets.ts')
+  const {papersForContest} = await import('../lib/study-library.ts')
+  const pm = contestBooklets.filter(b => b.contestId === 'pmes2603')
+  assert.deepEqual(pm.map(b=>b.paper),['/editais/pmes-2026-prova.pdf','/editais/pmes-2025-prova.pdf'])
+  assert.equal(writingTopics('concursos','pmes2603',[])[0].source,pm[0].paper+'#page=22')
+  assert.deepEqual(papersForContest('pmes2603')[0].files.slice(0,2).map(f=>f.url),[pm[0].paper,pm[0].key])
+  const sjp = contestBookletQuestions.filter(q=>q.id.startsWith('fundatec-sjp-2017-'))
+  assert.ok(sjp.every(q=>!q.exam.url && q.exam.key==='/editais/sjp-2017-gabarito.pdf'))
+  assert.deepEqual(sjp.map(q=>q.result).join(''), 'CBEDACABEA'+'BDBCCADABE'+'DBCEDABECE'+'BEDCCEAEAB')
+  assert.deepEqual(Object.values(Object.groupBy(sjp,q=>q.subject)).map(section=>section.length),[8,6,7,7,12])
 })
 
 test('alternativas autorais variam entre tentativas, preservando resposta, retomada e revisão', async () => {
