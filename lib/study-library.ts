@@ -324,10 +324,10 @@ export const papers: Paper[] = [
   {
     title: 'TJSP · Escrevente · Comarcas da Grande São Paulo', year: 2023, state: 'SP', board: 'Vunesp',
     contest: 'tjsp2503', archive: 'https://www.vunesp.com.br/TJSP2301',
-    note: '02/07/2023 · Caderno 001. Use a versão 1 do gabarito publicado em 05/07/2023.',
+    note: '02/07/2023 · Caderno 001, versão 1. Após os recursos, a resposta da questão 49 passou para E e a questão 56 foi anulada.',
     files: [
       { label: 'Prova · 100 questões', url: '/editais/tjsp-2023-grande-sp-prova.pdf' },
-      { label: 'Gabarito publicado · Versão 1', url: '/editais/tjsp-2023-grande-sp-gabarito.pdf' },
+      { label: 'Gabarito definitivo · Versão 1 · Transcrição do TJSP', url: '/editais/tjsp-2023-grande-sp-gabarito.pdf' },
     ],
   },
   {

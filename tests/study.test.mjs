@@ -497,7 +497,9 @@ test('o acervo diferencia versões, reaplicações e documentos de outros órgã
     ['/editais/tjsp-2024-regioes-prova.pdf','/editais/tjsp-2024-regioes-gabarito.pdf#page=2'],
     ['/editais/tjsp-2024-capital-prova.pdf','/editais/tjsp-2024-capital-gabarito.pdf#page=2'],
   ])
-  assert.match(tj.find(p=>p.year===2023).note,/versão 1/)
+  const grandeSp = tj.find(p=>p.year===2023)
+  assert.match(grandeSp.note,/versão 1.*49 passou para E.*56 foi anulada/)
+  assert.match(grandeSp.files[1].label,/Gabarito definitivo/)
   assert.match(papersForContest('sjp-545').find(p=>p.year===2016).note,/outro órgão/)
   assert.ok(papersForContest('pmes2603').some(p=>p.board==='Vunesp' && p.year===2025 && !p.withoutBooklet))
 })
