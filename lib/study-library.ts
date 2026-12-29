@@ -10,7 +10,7 @@ import { contestProgramRows, mappedProgram, officialTopicChapters } from './cont
 import { seapLessons, seapNotice } from './seap-lessons'
 import { sjpLessons } from './sjp-lessons'
 import { seducLessons } from './seduc-study'
-import { enemNoticeFile, internalContestNotice, pmNoticeFile, seapNoticeFile, seducNoticeFile, seresWritingFile, sjpNoticeFile, tjNoticeFile, tjAmendment } from './contest-documents'
+import { enemNoticeFile, internalContestNotice, pmNoticeFile, pmAmendment, seapNoticeFile, seducNoticeFile, seresWritingFile, sjpNoticeFile, tjNoticeFile, tjAmendment, tjPreviousNotice } from './contest-documents'
 
 const rules: Record<string, RegExp> = {
   tjGramatica: /concord[âa]ncia.*reg[êe]ncia/i,
@@ -78,7 +78,7 @@ const tjsp: Edition = {
   scope: 'concurso:tjsp2503', title: 'TJSP · Escrevente · Acervo 2025',
   subtitle: 'Edição anterior · Capital e 1ª região',
   preset: ['inferencia','conectivos','artigo37','proporcao','porcentagem','planilhas','logica','tese','processoCivil','processoPenal','inclusao'],
-  source: { label: 'TJSP · Edital de 2025, págs. 21 a 23', url: 'https://api.tjsp.jus.br/Handlers/Handler/FileFetch.ashx?codigo=170153#page=21' },
+  source: { label: 'TJSP · Edital de 2025, págs. 21 a 23', url: tjPreviousNotice + '#page=21' },
   topics: [
     'Português | Interpretação, coesão e sentido das palavras',
     'Português | Concordância, regência, colocação pronominal, crase e pontuação',
@@ -233,7 +233,7 @@ export function chapterReferences(edition: Edition, chapter: string): Reference[
       return [...sources,...references.map(([label,url]) => ({label,url,external:true}))]
     }
     const page = ['inferencia','conectivos'].includes(chapter) ? 61 : chapter === 'tese' ? 36 : chapter === 'artigo37' ? 62 : 63
-    sources[0] = {label: 'TJSP · Edital 02/2026 · pág. '+page, url:edition.source.url.split('#')[0]+'#page='+page, external:true}
+    sources[0] = {label: 'TJSP · Edital 02/2026 · pág. '+page, url:edition.source.url.split('#')[0]+'#page='+page}
   }
   if (['concurso:iffar-406','concurso:ifsudeste-10'].includes(edition.scope)) {
     const historical: Record<string,[number,number]> = {inferencia:[6,4],conectivos:[3,3],oficio:[35,9]}
@@ -249,6 +249,7 @@ export type Paper = {
   title: string; year: number; state: string; board: string; files: Reference[]; archive: string
   contest?: string
   note?: string
+  withoutBooklet?: boolean
 }
 const fgv = 'https://conhecimento.fgv.br/sites/default/files/concursos/'
 const cpnuKey = { label: 'Gabarito definitivo', url: fgv + 'cpnu_gabarito_oficial_definitivo_retificado_21.11.2025.pdf', external: true }
@@ -257,10 +258,22 @@ export const papers: Paper[] = [
   {
     title: 'PM-SP · Aluno-Soldado · PMES2601', year: 2026, state: 'SP', board: 'Vunesp',
     contest: 'pmes2603', archive: pmesp2026.archive,
-    note: 'O caderno de 2026 está indisponível. Para resolver uma prova completa, use a edição de 2025.',
+    withoutBooklet: !pmesp2026.paper,
+    note: pmesp2026.paper ? undefined : 'O caderno de 20/09/2026 ainda não está disponível. Para treinar com a mesma banca, use a prova de novembro de 2025.',
     files: [
+      ...(pmesp2026.paper ? [{ label: 'Prova · Versão 1', url: pmesp2026.paper }] : []),
       { label: 'Gabarito definitivo · Versão 1 · Transcrição do Diário Oficial', url: pmesp2026.key },
       { label: 'Redação · Roteiro autoral sobre o tema de 2026', url: pmesp2026.writing },
+      { label: 'Edital anterior · DP-3/321/26', url: '/editais/pmes-2601-edital.pdf' },
+    ],
+  },
+  {
+    title: 'PM-SP · Soldado PM de 2ª Classe · Novembro', year: 2025, state: 'SP', board: 'Vunesp',
+    contest: 'pmes2603', archive: 'https://www.vunesp.com.br/PMES2502',
+    note: '30/11/2025 · 60 questões e redação. A banca anulou as questões 53 e 57.',
+    files: [
+      { label: 'Prova e redação · Tipo 1', url: '/editais/pmes-2025-vunesp-prova.pdf' },
+      { label: 'Gabarito definitivo · Tipo 1 · Transcrição do Diário Oficial', url: '/editais/pmes-2025-vunesp-gabarito.pdf' },
     ],
   },
   {
@@ -285,17 +298,37 @@ export const papers: Paper[] = [
     title: 'TJSP · Escrevente · Capital e Grande São Paulo', year: 2025, state: 'SP', board: 'Vunesp',
     contest: 'tjsp2503', archive: tjsp2025.archive,
     files: [
-      {label:'Caderno com objetiva e redação · Cópia',url:'/editais/tjsp-2025-prova.pdf'},
+      {label:'Caderno com objetiva e redação · Cópia',url:tjsp2025.paper},
       {label:'Gabarito da Vunesp · Confira a versão do caderno',url:tjsp2025.key},
+      {label:'Edital anterior · 02/2025',url:tjPreviousNotice},
     ],
   },
   {
-    title: 'TJSP · Escrevente Técnico Judiciário', year: 2024, state: 'SP', board: 'Vunesp',
-    contest: 'tjsp2503', files: [], archive: 'https://www.vunesp.com.br/TJSP2401',
+    title: 'TJSP · Escrevente Técnico Judiciário · 2ª a 10ª regiões', year: 2024, state: 'SP', board: 'Vunesp',
+    contest: 'tjsp2503', archive: 'https://www.vunesp.com.br/TJSP2401',
+    note: '08/09/2024 · Caderno 001. Consulte a versão 3 na página 2. Questões anuladas: 26, 30, 64 e 98.',
+    files: [
+      { label: 'Prova · 100 questões', url: '/editais/tjsp-2024-regioes-prova.pdf' },
+      { label: 'Gabarito definitivo · Versão 3', url: '/editais/tjsp-2024-regioes-gabarito.pdf#page=2' },
+    ],
+  },
+  {
+    title: 'TJSP · Escrevente Técnico Judiciário · Reaplicação na capital', year: 2024, state: 'SP', board: 'Vunesp',
+    contest: 'tjsp2503', archive: 'https://www.vunesp.com.br/TJSP2401',
+    note: '24/11/2024 · Caderno 004. Consulte a versão 3 na página 2. Questões anuladas: 21 e 80.',
+    files: [
+      { label: 'Prova · 100 questões', url: '/editais/tjsp-2024-capital-prova.pdf' },
+      { label: 'Gabarito definitivo · Versão 3', url: '/editais/tjsp-2024-capital-gabarito.pdf#page=2' },
+    ],
   },
   {
     title: 'TJSP · Escrevente · Comarcas da Grande São Paulo', year: 2023, state: 'SP', board: 'Vunesp',
-    contest: 'tjsp2503', files: [], archive: 'https://www.vunesp.com.br/TJSP2301',
+    contest: 'tjsp2503', archive: 'https://www.vunesp.com.br/TJSP2301',
+    note: '02/07/2023 · Caderno 001. Use a versão 1 do gabarito publicado em 05/07/2023.',
+    files: [
+      { label: 'Prova · 100 questões', url: '/editais/tjsp-2023-grande-sp-prova.pdf' },
+      { label: 'Gabarito publicado · Versão 1', url: '/editais/tjsp-2023-grande-sp-gabarito.pdf' },
+    ],
   },
   {
     title: 'Dataprev · Analista de TI · Administração e Governança', year: 2026, state: 'Nacional', board: 'FGV',
@@ -318,8 +351,22 @@ export const papers: Paper[] = [
   {
     title: 'São José dos Pinhais · Agente Administrativo · Edital histórico', year:2017, state:'PR', board:'Fundatec',
     contest:'sjp-545', archive:'https://editaisconcursos.sjp.pr.gov.br/servicos/editaisconcursos/concurso_detalhes.php?cod=141&tipo=',
-    note:'Somente o gabarito do cargo 01. A prova de 2017 ainda não está disponível no portal. Os simulados atuais são do cargo 201.',
-    files:[{label:'Gabarito definitivo de 2017 · Cargo 01',url:'/editais/sjp-2017-gabarito.pdf'}],
+    withoutBooklet: true,
+    note: 'Prefeitura · O caderno de 2017 ainda não está disponível. As justificativas da Fundatec explicam questões do cargo 01. O cargo atual é o 201.',
+    files: [
+      { label: 'Gabarito definitivo · Cargo 01', url: '/editais/sjp-2017-gabarito.pdf' },
+      { label: 'Justificativas da banca · Edital 323/2017', url: '/editais/sjp-2017-recursos.pdf' },
+      { label: 'Edital anterior · 275/2017', url: '/editais/sjp-2017-edital.pdf' },
+    ],
+  },
+  {
+    title: 'Câmara de São José dos Pinhais · Agente Administrativo', year: 2016, state: 'PR', board: 'FAUEL',
+    contest: 'sjp-545', archive: 'https://www.pciconcursos.com.br/provas/download/agente-administrativo-camara-de-sao-jose-dos-pinhais-pr-fauel-2016',
+    note: 'Treino complementar de outro órgão. Prova da Câmara de 10/07/2016. Na página 4 do gabarito, procure Agente Administrativo. Questão 15 anulada.',
+    files: [
+      { label: 'Prova da Câmara · 40 questões', url: '/editais/sjp-camara-2016-prova.pdf' },
+      { label: 'Gabarito definitivo · Página 4', url: '/editais/sjp-camara-2016-gabarito.pdf#page=4' },
+    ],
   },
   {
     title: 'Seduc-SP · Professor de Língua Portuguesa · Opção 011', year: 2025, state: 'SP', board: 'Vunesp',
@@ -343,6 +390,12 @@ export const papers: Paper[] = [
 
 export const publishedPapers = papers.filter(paper => paper.contest === 'tjsp2503' || isPublishedContest(paper.contest))
 
+export function papersForContest(contestId: string) {
+  const archiveId = contestId === 'tjsp2607' ? 'tjsp2503' : contestId
+  return publishedPapers.filter(paper => paper.contest === archiveId)
+    .sort((a, b) => Number(!!a.withoutBooklet) - Number(!!b.withoutBooklet) || b.year - a.year)
+}
+
 export const enemArchive = enemEditions.map(({year}) => ({
   year, guide: { label: 'Cartilha de redação ' + year, url: '/editais/' + (year === 2026 ? 'cartilha_enem_2026.pdf' : 'a_redacao_no_enem_' + year + '_cartilha_do_participante.pdf') },
   days: ([1,2] as const).map(day => ({
@@ -361,16 +414,13 @@ export function bookReferences(contestTrack: boolean, contest?: Contest): Refere
     ]),
   ])]
   const notice = internalContestNotice(contest?.id)
-  if (notice && contest) return [
-    { label: 'Edital · ' + contest.notice, url: notice },
-    ...(contest.id === 'tjsp2607' ? [{label:'TJSP · Retificação de novembro de 2026',url:tjAmendment}] : []),
-    ...papers.filter(paper => paper.contest === (contest.id === 'tjsp2607' ? 'tjsp2503' : contest.id)).flatMap(paper => paper.files),
+  const editions = contest ? papersForContest(contest.id) : publishedPapers
+  return [
+    ...(notice && contest ? [{ label: 'Edital · ' + contest.notice, url: notice }] : []),
+    ...(contest?.id === 'tjsp2607' ? [{label:'TJSP · Retificação de novembro de 2026',url:tjAmendment}] : []),
+    ...(contest?.id === 'pmes2603' ? [{label:'PM-SP · Comunicado DP-34/321/26',url:pmAmendment}] : []),
+    ...editions.flatMap(paper => paper.files.map(file => ({
+      ...file, label: [paper.year, paper.title, paper.board, file.label].join(' · '),
+    }))),
   ]
-  const list: Reference[] = [manual]
-  if (contest) list.unshift({ label: 'Edital e retificações · ' + contest.notice, url: contest.official })
-  for (const paper of papers) {
-    if (!paper.files.length) list.push({ label: paper.year + ' · ' + paper.title + ' · Provas e gabaritos', url: paper.archive })
-    for (const file of paper.files) list.push({ ...file, label: paper.year + ' · ' + paper.title + ' · ' + file.label })
-  }
-  return list
 }

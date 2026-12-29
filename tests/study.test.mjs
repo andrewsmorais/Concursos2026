@@ -477,12 +477,37 @@ test('a Corujinha distingue a escrita no TJSP, Enem e treino geral', async () =>
   assert.match(localHelp('Como funciona o simulado?',{...ctx,enem:false}).text,/Treino geral.*Matemática/)
 })
 
+test('o acervo diferencia versões, reaplicações e documentos de outros órgãos', async () => {
+  const {papersForContest,bookReferences} = await import('../lib/study-library.ts')
+  const {publishedContests} = await import('../lib/exam-catalog.ts')
+  for (const contest of publishedContests) {
+    const papers = papersForContest(contest.id)
+    assert.ok(papers.length && !papers[0].withoutBooklet,contest.id)
+    const refs = bookReferences(true,contest)
+    assert.equal(new Set(refs.map(ref=>ref.label)).size,refs.length)
+    for (const paper of papers) {
+      assert.ok(paper.files.some(f=>/gabarito/i.test(f.label)),paper.title)
+      assert.equal(paper.files.some(f=>/prova|caderno/i.test(f.label)),!paper.withoutBooklet,paper.title)
+      if (paper.withoutBooklet) assert.match(paper.note,/caderno.*não está disponível/)
+      for (const file of paper.files) assert.ok(refs.some(ref=>ref.url===file.url && ref.label.includes(paper.title)))
+    }
+  }
+  const tj = papersForContest('tjsp2607')
+  assert.deepEqual(tj.filter(p=>p.year===2024).map(p=>p.files.map(f=>f.url)),[
+    ['/editais/tjsp-2024-regioes-prova.pdf','/editais/tjsp-2024-regioes-gabarito.pdf#page=2'],
+    ['/editais/tjsp-2024-capital-prova.pdf','/editais/tjsp-2024-capital-gabarito.pdf#page=2'],
+  ])
+  assert.match(tj.find(p=>p.year===2023).note,/versão 1/)
+  assert.match(papersForContest('sjp-545').find(p=>p.year===2016).note,/outro órgão/)
+  assert.ok(papersForContest('pmes2603').some(p=>p.board==='Vunesp' && p.year===2025 && !p.withoutBooklet))
+})
+
 test('o leitor usa PDFs locais e identifica material complementar ou incompleto',async()=>{
   const {readFileSync} = await import('node:fs')
   const {publishedPapers,enemArchive,enemNotice,bookReferences} = await import('../lib/study-library.ts')
   const {publishedContests} = await import('../lib/exam-catalog.ts')
   const {internalContestNotice} = await import('../lib/contest-documents.ts')
-  const files = new Set([enemNotice.url])
+  const files = new Set([enemNotice.url,...bookReferences(true).map(ref=>ref.url)])
   for (const contest of publishedContests) {
     files.add(internalContestNotice(contest.id))
     for (const ref of bookReferences(true,contest)) files.add(ref.url)
@@ -492,7 +517,7 @@ test('o leitor usa PDFs locais e identifica material complementar ou incompleto'
     files.add(edition.guide.url); files.add(day.paper); files.add(day.key)
   }
   for (const paper of publishedPapers) {
-    if (paper.files.length===1) assert.match(paper.note,/Somente o gabarito/)
+    assert.ok(paper.files.length && paper.files.every(file=>!file.external))
     for (const file of paper.files) files.add(file.url)
   }
   assert.ok(publishedPapers.some(p=>p.title.includes('Seduc-SP') && p.title.includes('Língua Portuguesa') && p.files.length===2))

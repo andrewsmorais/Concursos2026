@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ExternalLink, LibraryBig } from 'lucide-react'
 import { publishedContests as contests, enemEditions } from '../../lib/exam-catalog'
-import { enemArchive, manual, matrix, publishedPapers as papers, type Reference } from '../../lib/study-library'
+import { enemArchive, manual, matrix, papersForContest, publishedPapers as papers, type Reference } from '../../lib/study-library'
 import { internalContestNotice } from '../../lib/contest-documents'
 import { StudyPdf } from './study-pdf'
 import styles from './portal.module.css'
@@ -35,18 +35,17 @@ function PaperFiles({ paper }: { paper: (typeof papers)[number] }) {
   return <div className={styles.actions}>
     {paper.note && <p className="study-note">{paper.note}</p>}
     {!paper.files.length && <p className="study-note">Prova e gabarito desta edição ainda indisponíveis no portal.</p>}
-    {paper.files.map(file => <DocumentLink key={file.url} title={paper.title} file={file}/>)}
+    {paper.files.map(file => <DocumentLink key={file.url} title={paper.year + ' · ' + paper.title} file={file}/>)}
   </div>
 }
 
 export function ContestPapers({ contestId }: { contestId: string }) {
-  const archiveId = contestId === 'tjsp2607' ? 'tjsp2503' : contestId
-  const editions = papers.filter(paper => paper.contest === archiveId).sort((a, b) => b.year - a.year)
+  const editions = papersForContest(contestId)
   return <details className={styles.exitNotice}>
     <summary>Provas e gabaritos anteriores</summary>
     {editions.length ? <ul className={styles.list}>{editions.map(paper => <li key={paper.title + paper.year}>
       <strong>{paper.year} · {paper.title}</strong>
-      <p className="study-note">{paper.board}</p>
+      <p className="study-note">{paper.board} · {paper.withoutBooklet ? 'Documentos sem o caderno' : 'Prova e gabarito'}</p>
       <PaperFiles paper={paper}/>
     </li>)}</ul> : <p>O acervo deste concurso ainda não tem provas anteriores cadastradas.</p>}
   </details>
