@@ -31,6 +31,10 @@ export default function StudyHistory({ study }: { study: Study }) {
   }
   for (const [key, entries] of Object.entries(study.studyLog)) {
     for (const entry of entries.filter(e => !/^(simulado|redacao):/.test(e.id))) {
+      if (entry.id.startsWith('apostila:')) {
+        const chapter = entry.id.slice('apostila:'.length)
+        if (lessons[chapter] && study.reads?.[key]?.[chapter] !== undefined) continue
+      }
       rows.push({ date: entry.date, scope: key, type: 'Agenda', title: entry.subject || entry.kind,
         detail: entry.count + ' × ' + entry.kind + ' · ' + studyDuration(entry.minutes) })
     }

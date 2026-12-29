@@ -140,9 +140,9 @@ const contestTopics: Record<string, WritingTopic[]> = {
     {
       id: 'pmesp-vunesp-2026', year: 2026,
       title: 'Compras on-line entre a praticidade e o incentivo ao consumo compulsivo',
-      label: 'PM-SP · Vunesp 2026 · Tema em síntese', source: pmesp2026.paper + '#page=22',
-      guide: ['Leia a proposta e os textos de apoio no caderno da aplicação de setembro de 2026.',
-        'Mostre sob quais condições a conveniência pode incentivar compras impulsivas. Use os textos para fundamentar a tese sem copiar a formulação dos autores.',
+      label: 'PM-SP · Vunesp 2026 · Roteiro autoral', source: pmesp2026.writing,
+      guide: ['Treino baseado no tema de setembro de 2026. O caderno original ainda não está disponível no portal.',
+        'Mostre como a conveniência pode incentivar compras impulsivas. Contraste a economia de tempo com o efeito de ofertas relâmpago e pagamentos em um clique.',
         'Revise o encadeamento entre vantagens, limites e posição final na folha de até 30 linhas.'],
     },
     { id: 'pmesp-fgv-2025', title: 'O Brasil deveria proibir as apostas pela internet?', label: 'PM-SP · FGV 2025 · Tema em síntese', source: pmesp2025.paper + '#page=14' },

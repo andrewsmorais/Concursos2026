@@ -125,6 +125,9 @@ test('treino personalizado recupera apenas as questões sorteadas para o concurs
   for (const contest of publishedContests) {
     const bank = contestPracticeBank(contest.id)
     assert.ok(bank.length >= 30, contest.id)
+    assert.deepEqual(bank.filter(item => !lessons[item.theme]).map(item => item.question.id), [], contest.id)
+    if (contest.id === 'pmes2603') assert.equal(bank.length, 120)
+    if (contest.id === 'tjsp2607') assert.equal(bank.length, 140)
     assert.ok(new Set(bank.map(item => item.discipline)).size >= 2, contest.id)
     const { theme: chapter, discipline } = bank.find(item => item.theme && lessons[item.theme])
     const pool = bank.filter(item => item.theme === chapter && item.discipline === discipline).map(item => item.question)
@@ -350,7 +353,7 @@ test('concursos de 2027 usam dados do edital e separam o treino das edições an
     assert.ok(topic.label.includes(String(year)))
     assert.ok(paper.files.some(f => topic.source.startsWith(f.url)))
     assert.ok(chapterReferences(book,'tese').some(ref => ref.url === topic.source))
-    assert.equal(localHelp(query,ctx).source, id === 'seap-pe-26' ? book.source.url.split('#')[0] : book.contest.official)
+    assert.equal(localHelp(query,ctx).source, book.source.url.split('#')[0])
   }
   for (const query of ['Vagas da PM-PR soldado?', 'PM-SP Saúde', 'Polícia Penal CE', 'PM-SP 2028']) {
     assert.equal(localHelp(query,ctx).source, undefined)
@@ -419,10 +422,10 @@ test('cadernos completos do Enem conservam a numeração, a língua e as anulaç
   assert.equal(second2024.at(-1).number,180)
 })
 
-test('provas anteriores da Vunesp mantêm caderno, gabarito, disciplina e histórico', async () => {
+test('provas anteriores da Vunesp e da FGV mantêm caderno, gabarito, disciplina e histórico', async () => {
   const { contestBookletForId, contestBookletQuestions, contestBooklets } = await import('../lib/contest-booklets.ts')
   const { attemptLabel } = await import('../lib/study.ts')
-  for (const [i, expected] of [[0,60],[1,70]]) {
+  for (const [i, expected] of [[0,60],[1,70],[2,60]]) {
     const booklet = contestBooklets[i]
     const questions = contestBookletQuestions.filter(item => contestBookletForId(item.id) === booklet)
     const ids = questions.map(item => item.id)
@@ -433,9 +436,69 @@ test('provas anteriores da Vunesp mantêm caderno, gabarito, disciplina e histó
     const attempt = {track:'concursos',topic:'misto',count:expected,ids}
     assert.equal(attemptLabel(attempt),booklet.label)
     assert.deepEqual(attemptItems(JSON.parse(JSON.stringify(attempt))),questions)
+    assert.deepEqual(attemptItems({...attempt,optionSeed:12345}),questions)
     assert.deepEqual(attemptItems({...attempt,track:'enem'}),[])
-    assert.equal(questions[0].result,i === 0 ? 'C' : 'A')
-    assert.equal(questions.at(-1).result,i === 0 ? 'C' : 'E')
+    assert.equal(questions[0].result,['C','A','C'][i])
+    assert.equal(questions.at(-1).result,['C','E','D'][i])
+  }
+})
+
+test('alternativas autorais variam entre tentativas, preservando resposta, retomada e revisão', async () => {
+  const { publishedContests } = await import('../lib/exam-catalog.ts')
+  const { objectiveExams, localExamResult } = await import('../lib/study.ts')
+  for (const {id} of publishedContests) for (const exam of objectiveExams(id)) {
+    const ids = exam.questions.map(q => q.id)
+    const old = {track:'concursos',topic:'misto',ids,count:ids.length}
+    const attempt = {...old,optionSeed:12345}
+    const items = attemptItems(attempt)
+    assert.deepEqual(attemptItems(old),exam.questions)
+    assert.deepEqual(attemptItems(JSON.parse(JSON.stringify(attempt))),items)
+    assert.deepEqual(attemptItems({...attempt,ids:ids.slice(-3)}),items.slice(-3))
+    assert.notDeepEqual(attemptItems({...attempt,optionSeed:12346}),items)
+    const answers = {}
+    items.forEach((q,i) => {
+      assert.deepEqual([...q.options].sort(),[...exam.questions[i].options].sort())
+      assert.equal(q.result,exam.questions[i].result)
+      answers[q.id] = {result:String(q.options[q.options.indexOf(q.result)])}
+    })
+    assert.equal(localExamResult(exam,answers).score,items.length*exam.points)
+    const positions = items.map(q => q.options.indexOf(q.result))
+    assert.ok(positions.filter((p,i) => i>=5 && p===positions[i-5]).length < (positions.length-5)/2)
+  }
+})
+
+test('a Corujinha distingue a escrita no TJSP, Enem e treino geral', async () => {
+  const {localHelp} = await import('../lib/lumi.ts')
+  const ctx = {today:'2026-12-27',enem:true}
+  const reply = localHelp('Como treinar por escrito em Português no TJSP?',ctx)
+  assert.equal(reply.go,'simulado')
+  assert.match(reply.text,/TJSP.*Dissertativa.*Português.*Iniciar simulado/)
+  assert.match(localHelp('Como funciona o simulado?',ctx).text,/Enem.*disciplina/)
+  assert.match(localHelp('Como funciona o simulado?',{...ctx,enem:false}).text,/Treino geral.*Matemática/)
+})
+
+test('o leitor usa PDFs locais e identifica material complementar ou incompleto',async()=>{
+  const {readFileSync} = await import('node:fs')
+  const {publishedPapers,enemArchive,enemNotice,bookReferences} = await import('../lib/study-library.ts')
+  const {publishedContests} = await import('../lib/exam-catalog.ts')
+  const {internalContestNotice} = await import('../lib/contest-documents.ts')
+  const files = new Set([enemNotice.url])
+  for (const contest of publishedContests) {
+    files.add(internalContestNotice(contest.id))
+    for (const ref of bookReferences(true,contest)) files.add(ref.url)
+  }
+  for (const item of pastQuestions) { files.add(item.exam.url); files.add(item.exam.key) }
+  for (const edition of enemArchive) for (const day of edition.days) {
+    files.add(edition.guide.url); files.add(day.paper); files.add(day.key)
+  }
+  for (const paper of publishedPapers) {
+    if (paper.files.length===1) assert.match(paper.note,/Somente o gabarito/)
+    for (const file of paper.files) files.add(file.url)
+  }
+  assert.ok(publishedPapers.some(p=>p.title.includes('Seduc-SP') && p.title.includes('Língua Portuguesa') && p.files.length===2))
+  for (const file of files) {
+    assert.match(file,/^\/editais\//)
+    assert.equal(readFileSync(new URL('../public'+file.split('#')[0],import.meta.url)).subarray(0,5).toString(),'%PDF-',file)
   }
 })
 

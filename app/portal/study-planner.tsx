@@ -80,7 +80,6 @@ export default function StudyPlanner({ track, plan, contest, syllabus, profile, 
     {performance.length > 0 && <ul>
       {performance.map(item => <li key={item.topic}>{topics[item.topic]} · {item.correct} de {item.answered} corretas em {item.attempts} {item.attempts === 1 ? 'simulado' : 'simulados'}</li>)}
     </ul>}
-    {contest && <p className="study-note">As sugestões usam os temas disponíveis no banco atual. Confira as demais matérias e o peso de cada etapa no <a href={contest.official}>edital do concurso</a>.</p>}
     <button className="study-secondary" onClick={() => onSimulate()}>Abrir simulados</button>
     {provider && performance.length > 0 && <Feedback label="NVIDIA" dataOnly
       key={JSON.stringify([contest?.id, performance, plan?.days, plan?.minutes])}

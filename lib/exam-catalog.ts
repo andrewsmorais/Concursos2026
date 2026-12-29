@@ -11,7 +11,7 @@ export const enemEditions = [
 
 export function enemPdf(year: number, day: 1 | 2, kind: 'PV' | 'GB') {
   const file = `${year}_${kind}_impresso_D${day}_CD${day === 1 ? 1 : 7}.pdf`
-  const local = year >= 2024 && year <= 2026 && !(year === 2025 && day === 1 && kind === 'GB')
+  const local = year >= 2024 && year <= 2026
   return (local ? '/editais/' : 'https://download.inep.gov.br/enem/provas_e_gabaritos/') + file
 }
 

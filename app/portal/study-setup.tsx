@@ -1,4 +1,6 @@
 import { publishedContests } from '../../lib/exam-catalog'
+import { internalContestNotice } from '../../lib/contest-documents'
+import { StudyPdf } from './study-pdf'
 import type { Track } from '../../lib/study'
 import { formatPlanDate, studyDate } from '../../lib/study-plan'
 import type { StudyAvailability, StudyProfile } from '../../lib/study-plan'
@@ -21,6 +23,7 @@ export default function StudySetup({ choice, initialContestId, onChange }: {
   const selectable = publishedContests.filter(item => item.exam >= today || item.id === initialContestId)
     .sort((a, b) => a.exam.localeCompare(b.exam))
   const contest = selectable.find(item => item.id === contestId)
+  const notice = internalContestNotice(contest?.id)
 
   return <>
       <h3>Objetivo do plano</h3>
@@ -37,7 +40,8 @@ export default function StudySetup({ choice, initialContestId, onChange }: {
           <option value="">Estudo geral · Ainda vou escolher</option>
           {selectable.map(item => <option key={item.id} value={item.id}>{item.organization} · {item.notice}</option>)}
         </select>
-        {contest && <p className="study-note">Prova no cronograma em <strong>{formatPlanDate(contest.exam)}</strong>. <a href={contest.official} target="_blank" rel="noreferrer">Conferir edital e retificações</a>.</p>}
+        {contest && <div className="study-note">Prova no cronograma em <strong>{formatPlanDate(contest.exam)}</strong>.{' '}
+          {notice && <StudyPdf title={contest.notice} source={notice}>Ler edital</StudyPdf>}</div>}
       </>}
       <div className={styles.profileTopics}>
         <div>

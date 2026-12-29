@@ -156,7 +156,7 @@ export default function StudyMaterials({ active, onFocus, edition, editions, pla
       <progress value={done} max={chapters.length} aria-label="Progresso na apostila"/>
       <details className={css.configure}>
         <summary>{isContestTrack ? 'Mapa do edital' : 'Mapa de estudo do Enem'}</summary>
-        <p><DocumentLink title={edition.title} file={edition.source}/></p>
+        <div><DocumentLink title={edition.title} file={edition.source}/></div>
         {officialAreas.length > 0 && <p>{programRows.length} grupos do edital vinculados a capítulos de estudo.</p>}
         {officialAreas.length > 0 ? officialAreas.map(area => {
           const rows = programRows.filter(([subject]) => subject === area)
@@ -208,14 +208,14 @@ export default function StudyMaterials({ active, onFocus, edition, editions, pla
         </div>
         <h3>Programa de referência</h3>
         <p>{contest?.id === 'tjsp2607'
-          ? 'A apostila traz revisão dos blocos do Anexo VIII. Use os links dos capítulos para ler na íntegra os artigos e as normas que o edital enumera.'
+          ? 'A apostila revisa os blocos do Anexo VIII. Consulte a lista de artigos e normas nas páginas 61 a 63 do edital.'
           : contest?.id === 'pmes2603'
-          ? 'A apostila organiza o Anexo B em capítulos de revisão, com roteiro de redação e links das normas. Confira na fonte o conteúdo de cada disciplina e as retificações.'
+          ? 'A apostila organiza o Anexo B em capítulos de revisão. Para os prazos atualizados, consulte os comunicados em Pesquisar concursos.'
           : portalEdition
           ? 'Os capítulos acompanham o conteúdo programático do cargo. Consulte o edital nesta tela para conferir a redação oficial.'
           : 'Seleção de apoio para revisão. A cobertura do programa é parcial.'}</p>
         <DocumentLink title={edition.title} file={edition.source}/>
-        {!isContestTrack && <p><a target="_blank" rel="noreferrer" href={enemNotice.url}>{enemNotice.label}</a> · Edital de 2027 ainda não confirmado neste acervo.</p>}
+        {!isContestTrack && <div><DocumentLink title="Enem" file={enemNotice}/> · Edital de 2027 ainda não confirmado neste acervo.</div>}
         {edition.topics && !edition.programRows && !syllabus?.topics && <ul>{studySubjects(edition.topics).map(line => <li key={line}>{line}</li>)}</ul>}
         {coverage.length > 0 && !coverage.some(row => row.matches.length) && <p role="status">Ainda não há capítulos associados aos assuntos que você informou. Os capítulos visíveis são uma revisão geral da edição.</p>}
         {contest && <>

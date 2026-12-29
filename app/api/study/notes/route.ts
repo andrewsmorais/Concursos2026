@@ -52,12 +52,17 @@ export async function GET(request: Request) {
   if (query.has('shared')) {
     const email = await verifiedEmail(user)
     if (!email) return json({ shared: [] })
-    const { data, error } = await grants().select('owner_id,page_id,permission,note_pages!inner(data)')
-      .eq('email', email).limit(500)
-    return error ? json({}, 503) : json({ shared: data.flatMap(row => {
-      const data = (row.note_pages as unknown as { data: StudyNote }).data
-      return data.trashed ? [] : [{ owner: row.owner_id, id: row.page_id, title: data.title, role: row.permission }]
-    }) })
+    const shared = []
+    for (let offset = 0; ; offset += 200) {
+      const { data, error } = await grants().select('owner_id,page_id,permission,note_pages!inner(title:data->>title,trashed:data->>trashed)')
+        .eq('email', email).order('owner_id').order('page_id').range(offset, offset + 199)
+      if (error) return json({}, 503)
+      for (const row of data) {
+        const page = row.note_pages as unknown as Pick<StudyNote, 'title' | 'trashed'>
+        if (!page.trashed) shared.push({ owner: row.owner_id, id: row.page_id, title: page.title, role: row.permission })
+      }
+      if (data.length < 200) return json({ shared })
+    }
   }
   if (uuid(id) && uuid(owner)) {
     const role = await allowed(user, owner, id)
@@ -79,8 +84,34 @@ export async function GET(request: Request) {
       ...comment, author: author_id === user ? 'Você' : author_id === owner ? 'Dono da página' : 'Convidado',
     })) })
   }
-  const { data, error } = await pages().select('id,revision,data').eq('owner_id', user).order('id').limit(500)
-  return error ? json({}, 503) : json({ pages: data })
+  // Revision polling stays small even for notebooks containing large drawings.
+  if (query.has('index')) {
+    const after = query.get('after')
+    if (after !== null && !uuid(after)) return json({}, 400)
+    const lookup = pages().select('id,revision').eq('owner_id', user).order('id').limit(200)
+    const { data, error } = await (after ? lookup.gt('id', after) : lookup)
+    return error ? json({}, 503) : json({ index: data, next: data.length === 200 ? data[199].id : null })
+  }
+  const ids = query.get('ids')?.split(',')
+  if (ids && (!ids.every(uuid) || ids.length > 20)) return json({}, 400)
+  const lookup = pages().select('id,revision,data').eq('owner_id', user).order('id')
+  // Support existing open tabs until they reload the updated client.
+  if (!ids) {
+    const { data, error } = await lookup.limit(501)
+    if (error) return json({}, 503)
+    return data.length > 500 ? json({ reload: true }, 409) : json({ pages: data })
+  }
+  const { data, error } = await lookup.in('id', ids)
+  if (error) return json({}, 503)
+  // The client requests any remaining IDs again. Keep responses below the host limit.
+  const batch = []
+  let bytes = 0
+  for (const row of data) {
+    bytes += Buffer.byteLength(JSON.stringify(row))
+    if (batch.length && bytes > 3_600_000) break
+    batch.push(row)
+  }
+  return json({ pages: batch })
 }
 
 async function canChange(user: string) {

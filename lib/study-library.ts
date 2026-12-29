@@ -10,7 +10,7 @@ import { contestProgramRows, mappedProgram, officialTopicChapters } from './cont
 import { seapLessons, seapNotice } from './seap-lessons'
 import { sjpLessons } from './sjp-lessons'
 import { seducLessons } from './seduc-study'
-import { internalContestNotice, seapNoticeFile, seducNoticeFile, seresWritingFile, sjpNoticeFile } from './contest-documents'
+import { enemNoticeFile, internalContestNotice, pmNoticeFile, seapNoticeFile, seducNoticeFile, seresWritingFile, sjpNoticeFile, tjNoticeFile, tjAmendment } from './contest-documents'
 
 const rules: Record<string, RegExp> = {
   tjGramatica: /concord[âa]ncia.*reg[êe]ncia/i,
@@ -129,16 +129,16 @@ export const notices: Record<string,Reference> = {
     url: 'https://documento.vunesp.com.br/documento/stream/ODA2MTMyNw%3d%3d#page=68',
     external: true,
   },
-  pmes2603: { label: 'PM-SP · Edital DP-4/321/26 no DOESP', url: pmesNoticeUrl, external: true },
+  pmes2603: { label: 'PM-SP · Edital inicial DP-4/321/26 · Anexo B', url: pmNoticeFile + '#page=48' },
   'seap-pe-26': { label: 'SEAP-PE · Edital 1/2026 · Item 20.2', url: seapNoticeFile+'#page=70' },
   spaguas26: {label:'SP Águas · Edital 01/2026, pág. 45',url:'https://conhecimento.fgv.br/sites/default/files/concursos/edital_sp_aguas_versao-final-revisao-comissao-versao-aprovada-1.pdf#page=45',external:true},
-  tjsp2607: { label: 'TJSP · Programa do edital 02/2026, págs. 61 a 63', url: 'https://documento.vunesp.com.br/documento/stream/NzkyMDQ1Nw==#page=61', external: true },
+  tjsp2607: { label: 'TJSP · Programa do edital 02/2026, págs. 61 a 63', url: tjNoticeFile + '#page=61' },
   'iffar-406': {label:'IFFar · Edital 406/2026, págs. 62 a 64 e 70',url:iffar.pdf+'#page=62'},
   'ifsudeste-10': {label:'IF Sudeste MG · Edital 10/2026, págs. 63 e 64',url:'https://www.ifsudestemg.edu.br/editais/reitoria/concurso-servidor-efetivo/edital-no-10-2026-tecnico-administrativo-em-educacao/edital-de-aberturatae-if-sudeste-mg.pdf#page=63'},
   'sjp-545': {label:'São José dos Pinhais · Edital 545/2026, Anexo III',url:sjpNoticeFile+'#page=63'},
   'seduc-sp-01-2026': {label:'Seduc-SP · Edital retificado · Anexo VI',url:seducNoticeFile+'#page=82'},
 }
-export const enemNotice: Reference = {label:'Inep · Edital 64/2026 e retificações',url:'https://www.gov.br/inep/pt-br/centrais-de-conteudo/legislacao/enem/',external:true}
+export const enemNotice: Reference = {label:'Inep · Edital 64/2026 · Publicação original',url:enemNoticeFile}
 export function availableBooks(today: string) {
   return [enem, ...[...publishedContests]
     .sort((a,b) => a.exam.localeCompare(b.exam))
@@ -207,7 +207,8 @@ export function chapterReferences(edition: Edition, chapter: string): Reference[
     sources[0] = { ...edition.source, label: edition.contest.organization + ' · Edital · pág. ' + page, url: edition.source.url.split('#')[0] + '#page=' + page }
   }
   if (chapter === 'tese' && edition.contest?.id === 'pmes2603') {
-    sources.push({ label: 'Redação anterior · Vunesp 2026 · pág. 22', url: pmesp2026.paper + '#page=22', external: true })
+    sources.push({ label: 'Roteiro autoral de redação · Tema de 2026', url: pmesp2026.writing })
+    sources.push({ label: 'Redação anterior · FGV 2025 · pág. 14', url: pmesp2025.paper + '#page=14' })
   }
   if (chapter === 'tese' && edition.contest?.id === 'seap-pe-26') {
     sources.push({ label: 'Padrão de resposta anterior · Cebraspe 2022', url: seresWritingFile })
@@ -247,6 +248,7 @@ export function chapterReferences(edition: Edition, chapter: string): Reference[
 export type Paper = {
   title: string; year: number; state: string; board: string; files: Reference[]; archive: string
   contest?: string
+  note?: string
 }
 const fgv = 'https://conhecimento.fgv.br/sites/default/files/concursos/'
 const cpnuKey = { label: 'Gabarito definitivo', url: fgv + 'cpnu_gabarito_oficial_definitivo_retificado_21.11.2025.pdf', external: true }
@@ -255,17 +257,18 @@ export const papers: Paper[] = [
   {
     title: 'PM-SP · Aluno-Soldado · PMES2601', year: 2026, state: 'SP', board: 'Vunesp',
     contest: 'pmes2603', archive: pmesp2026.archive,
+    note: 'O caderno de 2026 está indisponível. Para resolver uma prova completa, use a edição de 2025.',
     files: [
-      { label: 'Caderno 001 com redação · Cópia', url: pmesp2026.paper },
-      { label: 'Gabarito definitivo · Diário Oficial', url: pmesp2026.key, external: true },
+      { label: 'Gabarito definitivo · Versão 1 · Transcrição do Diário Oficial', url: pmesp2026.key },
+      { label: 'Redação · Roteiro autoral sobre o tema de 2026', url: pmesp2026.writing },
     ],
   },
   {
     title: 'PM-SP · Soldado PM de 2ª Classe', year: 2025, state: 'SP', board: 'FGV',
     contest: 'pmes2603', archive: pmesp2025.archive,
     files: [
-      { label: 'Prova tipo 1 e redação', url: '/editais/pmes-2025-prova.pdf' },
-      { label: 'Gabarito definitivo', url: '/editais/pmes-2025-gabarito.pdf' },
+      { label: 'Prova tipo 1 e redação', url: pmesp2025.paper },
+      { label: 'Gabarito definitivo', url: pmesp2025.key },
     ],
   },
   {
@@ -283,8 +286,7 @@ export const papers: Paper[] = [
     contest: 'tjsp2503', archive: tjsp2025.archive,
     files: [
       {label:'Caderno com objetiva e redação · Cópia',url:'/editais/tjsp-2025-prova.pdf'},
-      {label:'Gabarito publicado pela Vunesp',url:tjsp2025.key,external:true},
-      {label:'Resultado dos recursos · TJSP',url:tjsp2025.appeals,external:true},
+      {label:'Gabarito da Vunesp · Confira a versão do caderno',url:tjsp2025.key},
     ],
   },
   {
@@ -316,10 +318,21 @@ export const papers: Paper[] = [
   {
     title: 'São José dos Pinhais · Agente Administrativo · Edital histórico', year:2017, state:'PR', board:'Fundatec',
     contest:'sjp-545', archive:'https://editaisconcursos.sjp.pr.gov.br/servicos/editaisconcursos/concurso_detalhes.php?cod=141&tipo=',
+    note:'Somente o gabarito do cargo 01. A prova de 2017 ainda não está disponível no portal. Os simulados atuais são do cargo 201.',
     files:[{label:'Gabarito definitivo de 2017 · Cargo 01',url:'/editais/sjp-2017-gabarito.pdf'}],
   },
   {
+    title: 'Seduc-SP · Professor de Língua Portuguesa · Opção 011', year: 2025, state: 'SP', board: 'Vunesp',
+    contest: 'seduc-sp-01-2026', archive: 'https://www.vunesp.com.br/SEED2501',
+    note: 'Aplicação de 24/08/2025 para contratação temporária em 2026. A banca e o formato diferem da seleção atual.',
+    files: [
+      { label: 'Prova de Língua Portuguesa · 40 questões', url: '/editais/seduc-sp-2025-portugues-prova.pdf' },
+      { label: 'Gabarito · Opção 011 · Versão 1', url: '/editais/seduc-sp-2025-portugues-gabarito.pdf' },
+    ],
+  },
+  {
     title: 'Seduc SP · Seleção de professores · Gestão e Negócios', year: 2023, state: 'SP', board: 'FGV',
+    note: 'Material complementar de outra disciplina. Para Língua Portuguesa, use a prova de 2025.',
     contest: 'seduc-sp-01-2026', archive: 'https://conhecimento.fgv.br/concursos/seducsp23',
     files: [
       { label: 'Prova tipo 1 · Gestão e Negócios', url: '/editais/seduc-2023-prova.pdf' },
@@ -350,12 +363,11 @@ export function bookReferences(contestTrack: boolean, contest?: Contest): Refere
   const notice = internalContestNotice(contest?.id)
   if (notice && contest) return [
     { label: 'Edital · ' + contest.notice, url: notice },
-    ...papers.filter(paper => paper.contest === contest.id).flatMap(paper => paper.files),
+    ...(contest.id === 'tjsp2607' ? [{label:'TJSP · Retificação de novembro de 2026',url:tjAmendment}] : []),
+    ...papers.filter(paper => paper.contest === (contest.id === 'tjsp2607' ? 'tjsp2503' : contest.id)).flatMap(paper => paper.files),
   ]
   const list: Reference[] = [manual]
   if (contest) list.unshift({ label: 'Edital e retificações · ' + contest.notice, url: contest.official })
-  if (contest?.id === 'tjsp2607') list.push({label:'TJSP · Retificação de novembro de 2026',url:'https://www.tjsp.jus.br/atc/dejesp/consultaSimples.do?cdCaderno=10&cdVolume=4566&nuDiario=4566&nuSeqpagina=81',external:true})
-  if (contest?.id === 'pmes2603') list.push({label:'PM-SP · Comunicado DP-34/321/26',url:'https://doe.sp.gov.br/executivo/secretaria-da-seguranca-publica/comunicado-n-dp-34-321-26-20261126133616191662315606',external:true})
   for (const paper of papers) {
     if (!paper.files.length) list.push({ label: paper.year + ' · ' + paper.title + ' · Provas e gabaritos', url: paper.archive })
     for (const file of paper.files) list.push({ ...file, label: paper.year + ' · ' + paper.title + ' · ' + file.label })

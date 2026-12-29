@@ -3,7 +3,7 @@
 import { programs } from '../../lib/study-library'
 
 import { useState } from 'react'
-import { catalogChecked, publishedContests as contests, enemCalendar, enemEditions, enemParticipant, essayGuide, inepArchive } from '../../lib/exam-catalog'
+import { catalogChecked, publishedContests as contests, enemCalendar, enemEditions, enemParticipant } from '../../lib/exam-catalog'
 import type { Contest } from '../../lib/exam-catalog'
 import type { Track } from '../../lib/study'
 import { objectiveExams } from '../../lib/study'
@@ -140,7 +140,7 @@ export default function Agenda({ track, view, selectedContestId, onSelectContest
       </CatalogCard>
     </ul>
     <h3 id="provas-enem">Provas e redações anteriores</h3>
-    <p><a href={essayGuide}>Cartilha do Inep com critérios e redações comentadas</a></p>
+    <p>As provas, os gabaritos e as cartilhas de redação abrem aqui no portal.</p>
     <div className={styles.review}>
       {enemEditions.map(edition => <details key={edition.year} open={edition.year === enemEditions[0].year ? true : undefined}>
         <summary>Enem {edition.year} · Aplicação regular</summary>
@@ -148,11 +148,9 @@ export default function Agenda({ track, view, selectedContestId, onSelectContest
         <EnemFiles year={edition.year} />
         <div className={styles.actions}>
           <button className="study-secondary" onClick={() => onTrainEssay(edition.theme)}>Treinar este tema</button>
-          <a href={`${inepArchive}/${edition.year}`}>Todas as versões desta edição</a>
         </div>
       </details>)}
     </div>
-    <a href={inepArchive}>Ver o acervo completo do Inep</a>
     <ContestNotices/>
   </>
 

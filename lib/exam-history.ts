@@ -18,7 +18,7 @@ export function essayPaper(year: number) {
 function item(year: number, day: 1|2, page: number, number: number, chapter: string, subject: ExamSubject,
   result: 'A'|'B'|'C'|'D'|'E', explanation: string, tip: string, second = false): Question & { exam: ExamReference } {
   const file = (kind: 'PV'|'GB') => second
-    ? 'https://download.inep.gov.br/enem/provas_e_gabaritos/' + year + '_' + kind + '_reaplicacao_PPL_D2_CD7.pdf'
+    ? '/editais/' + year + '_' + kind + '_reaplicacao_PPL_D2_CD7.pdf'
     : enemPdf(year,day,kind)
   const label = 'Enem ' + year + (second ? ' · Reaplicação/PPL' : '') + ' · Azul ' + (day === 1 ? 1 : 7) + ' · Questão ' + number + ' · pág. ' + page
   const language = subject === 'ingles' || subject === 'espanhol' ? subject : undefined

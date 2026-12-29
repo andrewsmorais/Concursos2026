@@ -10,7 +10,8 @@ import css from './lumi.module.css'
 
 type Message={question:string; reply:Reply; ai?:boolean}
 
-export default function Helper({contest,plan,groups,stats,enabled,navigate}:{
+export default function Helper({contest,enem,plan,groups,stats,enabled,navigate}:{
+  enem:boolean
   contest?:Contest; plan?:StudyPlan; groups:ReturnType<typeof cycleSubjects>; stats:TopicPerformance[]
   enabled:boolean; navigate:(target:Destination,button?:string)=>void
 }){
@@ -33,7 +34,7 @@ export default function Helper({contest,plan,groups,stats,enabled,navigate}:{
       'Na agenda de hoje, faltam estes blocos: '+tasks.map(b=>b.title+' ('+b.minutes+' min)').join(', ')+'.':'Você completou os blocos de hoje.' : undefined
     const weak=stats.find(s=>s.answered>=3 && s.correct<s.answered)
     const weakness=weak ? 'Vale revisar '+topicLabels[weak.topic]+'. Você acertou '+weak.correct+' de '+weak.answered+' questões recentes.':undefined
-    const reply=localHelp(question,{today,contest,routine,weakness})
+    const reply=localHelp(question,{today,contest,enem,routine,weakness})
     if(reply.ask && !enabled && !reply.lesson) reply.text='A IA está desativada neste ambiente. Posso orientar sobre o portal, conferir vagas ou localizar uma matéria na apostila.'
     add({question,reply})
     setInput('')

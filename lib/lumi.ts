@@ -1,7 +1,7 @@
 import { publishedContests as contests, catalogChecked, type Contest } from './exam-catalog'
 import { formatPlanDate } from './study-plan'
 import { lessons } from './visual-lessons'
-import { internalContestNotice } from './contest-documents'
+import { enemNoticeFile, internalContestNotice } from './contest-documents'
 import { subscriptionPlans, trialDays } from './subscription-plans'
 
 export type Destination = 'agenda'|'plano'|'materiais'|'configuracoes'|'notas'|'simulado'|'progresso'|'redacao'|'pesquisar'|'calendario'
@@ -20,7 +20,7 @@ const guide:[RegExp,Destination,string,string][]=[
   [/apostila|pdf|imprimir|mapa visual|baixar|capitulo/,'materiais','Apostila','Na Apostila, escolha a edição e as matérias. Alterne entre leitura e mapa visual. Use os controles no topo para baixar ou imprimir em A4. Consulte a referência de cada capítulo.'],
   [/caderno de erros|revisar|revisao|errei/,'progresso','Meu progresso','Em Meu progresso, abra um simulado concluído para rever suas respostas, ver a resolução e filtrar as questões que você errou.'],
   [/redacao|escrever|dissertacao/,'redacao','Redação','Escolha a prova e o tema, escreva e clique em Terminei. A versão fica guardada. A correção é uma etapa separada e o histórico fica em Configurações.'],
-  [/simulado|temporizador|cronometro|questoes/,'simulado','Simulado','Escolha a matéria e a quantidade de questões. Em Matemática, Porcentagem e Razão e proporção, você pode escolher entre objetiva e dissertativa. O cronômetro é opcional.'],
+  [/temporizador|cronometro|questoes/,'simulado','Simulado','Escolha a prova, a disciplina e a quantidade de questões. O cronômetro é opcional.'],
   [/plano|disponibilidade|horas por dia|dias da semana/,'plano','Configurar plano','Na Agenda, abra Plano de estudo e defina o objetivo, os dias e a duração. Depois de salvar, confira os blocos na Agenda.'],
   [/agenda|rotina|registrar|marcar estudo/,'agenda','Agenda','Marque os blocos concluídos em Minha rotina. As redações e os simulados finalizados entram automaticamente. Registre outros estudos na agenda.'],
   [/meu progresso|desempenho|evolucao|resultado/,'progresso','Meu progresso','Confira seu objetivo atual, a meta da semana e os resultados por matéria. Para trocar o foco, selecione a prova no plano.'],
@@ -37,12 +37,26 @@ export function localHelp(question:string,ctx:Context):Reply {
   const go:Destination='pesquisar'
   if(/\b(enem|inep)\b/.test(q) && /data|inscr|edital|quando|202[78]/.test(q)) return {
     text:'A referência disponível é a edição de 2026. Não tenho cronograma confirmado do Enem 2027 ou 2028. Confira a publicação do Inep.',
-    go:'calendario',button:'Calendário do Enem',source:'https://www.gov.br/inep/pt-br/areas-de-atuacao/avaliacao-e-exames-educacionais/enem'}
+    go:'calendario',button:'Calendário do Enem',source:enemNoticeFile}
   if(/estudar hoje|fazer hoje|estudo hoje|minha dificuldade|melhorar|mais dificuldade|focar/.test(q)) return {
     text:[ctx.routine||'Configure os dias da sua rotina para receber os blocos de hoje.',ctx.weakness].filter(Boolean).join(' '),
     go:ctx.routine?'agenda':'plano',button:ctx.routine?'Ver meu dia':'Plano de estudo'}
   const mentions=(text:string)=>(' '+q+' ').includes(' '+normalize(text)+' ')
   const named=contests.filter(c=>[c.organization,...(aliases[c.id]??[])].some(mentions))
+  if (/simulado|trein(ar|o).*escrit|por escrito|quest(ao|oes) dissertativ|tipo de resposta/.test(q) &&
+      !/revisar|errei|resultado|gabarito|redacao|agendar/.test(q)) {
+    const enem = mentions('enem') || (!named.length && ctx.enem)
+    const contest = named[0] ?? ctx.contest
+    if (contest || enem) {
+      const prova = enem ? 'Enem' : contest!.organization
+      const discipline = mentions('portugues') && contest?.id === 'tjsp2607' && !enem ? 'Português em Disciplina' : 'a disciplina'
+      return { go:'simulado', button:'Simulado', text:
+        'Em Simulado, selecione ' + prova + '. Em Montar simulado, escolha Objetiva para marcar alternativas ou Dissertativa para escrever a resposta. Selecione ' + discipline +
+        (enem ? '. Os temas vêm de questões já aplicadas e só aparecem no modo objetivo. No dissertativo, filtre pela disciplina.' : ' e, se quiser, um tema.') +
+        ' Defina a quantidade e toque em Iniciar simulado. Ao entregar o treino escrito, compare seu texto com a resolução.' }
+    }
+    return { go:'simulado', button:'Simulado', text:'Em Concursos · Treino geral, escolha Matemática, Porcentagem ou Razão e proporção para escrever a justificativa. Para treinar por escrito em outras disciplinas, selecione um concurso ou o Enem e escolha Dissertativa.' }
+  }
   const year=q.match(/\b20\d{2}\b/)?.[0]
   if(named.length || /vagas?|salario|quant[ao]s? concurso|inscri|remuneracao|quando.*prova|edital|concursos? estao|concursos? (abertos?|em |para |202)/.test(q)){
     // A shared job title cannot establish the state, specialty or edition.

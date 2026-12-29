@@ -14,6 +14,15 @@ const icons = { livro: BookOpen, ideia: Lightbulb, meta: Target, revisao: Rotate
 const fonts = { sistema: 'Inter Variable, sans-serif', livro: 'Georgia, serif', classica: 'Times New Roman, serif', fixa: 'Courier New, monospace' }
 const coverLabels = { indigo: 'Índigo', verde: 'Verde', ambar: 'Âmbar' }
 
+function exportNote(note: StudyNote) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(note)], { type: 'application/json' }))
+  const link = document.createElement('a')
+  link.download = noteName(note).replace(/[^\p{L}\p{N} _-]/gu, '_').slice(0, 90) + '.json'
+  link.href = url
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 30_000)
+}
+
 export function createNote(anchor?: Anchor, explanation?: string): StudyNote {
   return { id: crypto.randomUUID(), title: anchor ? (lessons[anchor.chapter]?.title ?? 'Apostila') + (anchor.fragments.length ? ' · Trecho' : ' · Página') : '',
     updated: Date.now(), blocks: asBlocks(), anchor, explanation }
@@ -169,6 +178,7 @@ export default function Notes({ scope, notes, selected, onSelect, onChange, onBa
           {panel === 'actions' && <>
             {!note.locked && <button onClick={() => create(note.id)}>Nova subpágina</button>}
             <button onClick={() => setPanel('duplicate')}>Duplicar</button>
+            <button type="button" onClick={() => exportNote(note)}>Exportar cópia com versões (.json)</button>
             <button onClick={() => setPanel('move')} disabled={note.locked}>Mover para</button>
             <button onClick={() => setPanel('history')}>Histórico de versões</button>
             <button onClick={() => setPanel('appearance')}>Aparência da página</button>
@@ -227,7 +237,7 @@ export default function Notes({ scope, notes, selected, onSelect, onChange, onBa
           </div>
           <input className={css.title} ref={title} aria-label="Título da página" maxLength={120} placeholder="Nova página"
             value={note.title} readOnly={note.locked} onChange={event => update({ title: event.target.value })}/>
-          <p className={css.quiet} role="status">{storageFailed ? 'Falha ao salvar neste navegador' : syncStatus}</p>
+          <p className={css.quiet} role="status">{syncStatus}</p>
           {note.locked && <p className={css.quiet}>Esta página está bloqueada para edição.</p>}
           {(note.anchor || note.explanation) && <details className={css.source}>
             <summary>Anotação da apostila</summary><NoteSource note={note}/>

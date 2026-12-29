@@ -37,7 +37,7 @@ export default function ExamPractice({ contest, initialDiscipline, onStart }: {
     onStart(drawPractice(pool, size), `${contest?.organization ?? 'Enem'} · ${detail}`, mode)
   }}>
     <h3>Montar simulado</h3>
-    {!contest && <p className="study-note">Os temas do filtro vêm de questões já aplicadas no Enem. Sem filtro de tema, o treino também inclui questões autorais.</p>}
+    {!contest && mode === 'objective' && <p className="study-note">Os temas do filtro vêm de questões já aplicadas no Enem. Sem filtro de tema, o treino também inclui questões autorais.</p>}
     <label htmlFor="practice-mode">Tipo de resposta</label>
     <select id="practice-mode" value={mode} onChange={event => {
       const next = event.target.value === 'written' ? 'written' : 'objective'
@@ -62,13 +62,16 @@ export default function ExamPractice({ contest, initialDiscipline, onStart }: {
         </select>
       </div>
       <div><label htmlFor="contest-practice-theme">Tema</label>
-        <select id="contest-practice-theme" value={theme} disabled={!themes.length} onChange={event => {
+        <select id="contest-practice-theme" value={theme} disabled={!themes.length} aria-describedby={!themes.length ? 'theme-help' : undefined} onChange={event => {
           setTheme(event.target.value)
           setQuantity(undefined)
         }}>
           <option value="">Todos os temas</option>
           {themes.map(id => <option key={id} value={id}>{lessons[id].title}</option>)}
         </select>
+        {!themes.length && <p className="study-note" id="theme-help">{!contest && mode === 'written'
+          ? 'O treino dissertativo do Enem usa questões autorais. Filtre por disciplina ou escolha Objetiva para ver temas de provas anteriores.'
+          : 'Sem temas para este filtro. Escolha outra disciplina ou treine com todas as questões disponíveis.'}</p>}
       </div>
       <div><label htmlFor="contest-practice-count">Quantidade de questões</label>
         <input id="contest-practice-count" type="number" min={1} max={max} step={1}

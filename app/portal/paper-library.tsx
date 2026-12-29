@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ExternalLink, LibraryBig } from 'lucide-react'
-import { publishedContests as contests, enemEditions, inepArchive } from '../../lib/exam-catalog'
+import { publishedContests as contests, enemEditions } from '../../lib/exam-catalog'
 import { enemArchive, manual, matrix, publishedPapers as papers, type Reference } from '../../lib/study-library'
 import { internalContestNotice } from '../../lib/contest-documents'
 import { StudyPdf } from './study-pdf'
@@ -33,10 +33,9 @@ export function EnemFiles({ year }: { year: number }) {
 
 function PaperFiles({ paper }: { paper: (typeof papers)[number] }) {
   return <div className={styles.actions}>
+    {paper.note && <p className="study-note">{paper.note}</p>}
+    {!paper.files.length && <p className="study-note">Prova e gabarito desta edição ainda indisponíveis no portal.</p>}
     {paper.files.map(file => <DocumentLink key={file.url} title={paper.title} file={file}/>)}
-    {!internalContestNotice(paper.contest) && <a href={paper.archive} target="_blank" rel="noreferrer">
-      {paper.files.length ? 'Acervo da banca' : 'Provas e gabaritos na banca'}
-    </a>}
   </div>
 }
 
@@ -58,9 +57,9 @@ export default function PaperLibrary({ track, contestId }: { track?: 'enem' | 'c
   const [state, setState] = useState('')
   const [query, setQuery] = useState('')
   const forEnem = track === 'enem'
-  if (contestId === 'tjsp2607') contestId = 'tjsp2503'
   const forContest = track === 'concursos'
   const focusedNotice = forContest ? internalContestNotice(contestId) : undefined
+  if (contestId === 'tjsp2607') contestId = 'tjsp2503'
   const tokens = normalize(query).split(/\s+/).filter(Boolean)
   const match = (y: number, text: string) => (!year || String(y) === year)
     && tokens.every(t => normalize(text + ' ' + y).includes(t))
@@ -106,13 +105,11 @@ export default function PaperLibrary({ track, contestId }: { track?: 'enem' | 'c
       <summary>Enem {e.year} · Provas e gabaritos</summary>
       <p>Redação · {e.theme}</p>
       <EnemFiles year={e.year}/>
-      <p><a href={inepArchive + '/' + e.year} target="_blank" rel="noreferrer">Todas as versões desta edição no Inep</a></p>
     </details>)}
     {results.map(p => <div key={p.title + p.year} className={shelf.edition}>
       <small>{p.year} · {p.state} · {p.board}{contestId && (p.contest === contestId ? ' · Mesmo órgão' : ' · Outro órgão, para treino')}</small>
       <strong>{p.title}</strong>
       <PaperFiles paper={p}/>
     </div>)}
-    {!forContest && <p><a href={inepArchive} target="_blank" rel="noreferrer">Consultar todas as edições do Enem no Inep</a></p>}
   </div>
 }

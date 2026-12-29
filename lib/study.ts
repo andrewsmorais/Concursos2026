@@ -183,9 +183,9 @@ export function makeQuestions(track: Track, topic: Topic): Question[] {
   return textQuestions(track, topic)
 }
 
-function shuffle<T>(list: T[]) {
+function shuffle<T>(list: T[], random = Math.random) {
   for (let i = list.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
+    const j = Math.floor(random() * (i + 1))
     const item = list[i]
     list[i] = list[j]
     list[j] = item
@@ -204,7 +204,24 @@ export function draw(track: Track, topic: Topic, count: number) {
   return Array.from({ length: count }, (_, i) => pools[i % pools.length][Math.floor(i / pools.length)].id)
 }
 
-export function attemptItems(attempt: { track: Track; topic: Topic; count: number; ids?: string[] }) {
+// Each new attempt keeps its own order across reloads and history. Seed per ID
+// so that a review containing only a subset retains the same answer positions.
+function orderedOptions(question: Question, seed: number): Question {
+  if (question.exam || !localExamForQuestion(question.id) ||
+    /(?:todas|nenhuma) (?:as |das )?(?:alternativas |opções )?(?:anteriores|acima)|(?:alternativa|opção) [A-E]\b/i
+      .test([question.prompt, ...question.options, question.explanation].join(' '))) return question
+  let state = seed
+  for (const char of question.id) state = Math.imul(state ^ char.charCodeAt(0), 16777619)
+  function random() {
+    state = (state + 0x6d2b79f5) | 0
+    let t = Math.imul(state ^ (state >>> 15), 1 | state)
+    t ^= t + Math.imul(t ^ (t >>> 7), 61 | t)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+  return { ...question, options: shuffle([...question.options], random) }
+}
+
+export function attemptItems(attempt: { track: Track; topic: Topic; count: number; ids?: string[]; optionSeed?: number }) {
   const pool = makeQuestions(attempt.track, attempt.topic)
   if (!attempt.ids) return pool.slice(0, attempt.count)
   if (attempt.ids.some(id => id.startsWith('book-'))) pool.push(...chapterQuestions)
@@ -214,11 +231,13 @@ export function attemptItems(attempt: { track: Track; topic: Topic; count: numbe
     const localExams = new Set(attempt.ids.map(localExamForQuestion))
     for (const exam of localExams) if (exam) pool.push(...exam.questions)
   }
-  if (attempt.track === 'concursos' && attempt.ids.some(id => id.startsWith('vunesp-caderno-'))) pool.push(...contestBookletQuestions)
+  if (attempt.track === 'concursos' && attempt.ids.some(contestBookletForId)) pool.push(...contestBookletQuestions)
   if (attempt.track === 'enem' && attempt.ids.some(id => id.startsWith('inep-'))) pool.push(...pastQuestions)
   if (attempt.track === 'enem' && attempt.ids.some(id => id.startsWith('inep-caderno-'))) pool.push(...fullEnemQuestions)
   const byId = new Map(pool.map(item => [item.id, item]))
-  return attempt.ids.map(id => byId.get(id)).filter((item): item is Question => !!item)
+  const selected = attempt.ids.map(id => byId.get(id)).filter((item): item is Question => !!item)
+  const seed = attempt.optionSeed
+  return seed === undefined ? selected : selected.map(item => orderedOptions(item, seed))
 }
 
 export function matchesAnswer(value: string, expected: number | string) {

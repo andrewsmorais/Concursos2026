@@ -15,7 +15,7 @@ export function StudyPdf({ title, source, children }: { title: string; source: s
       onClose={() => { setOpen(false); button.current?.focus() }}>
       <div className={styles.pdfToolbar}>
         <h3 id={heading}>{title}</h3>
-        <form method="dialog"><button className="study-secondary">Fechar PDF</button></form>
+        <button type="button" className="study-secondary" onClick={() => dialog.current?.close()}>Fechar PDF</button>
       </div>
       {open && <iframe className={styles.pdfDocument} src={source} title={title} referrerPolicy="no-referrer" />}
       <p className="study-note">{source.startsWith('/editais/')
