@@ -3,7 +3,7 @@
 import '@fontsource-variable/inter'
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
-import { BookOpenText, ChevronDown, Files, Menu, SquarePen, X } from 'lucide-react'
+import { BookOpenText, CalendarDays, ChartNoAxesColumn, ChevronDown, ClipboardList, Files, House, Menu, NotebookPen, Search, Settings, SquarePen, X } from 'lucide-react'
 import { flushSync } from 'react-dom'
 import CloudState from './cloud-state'
 import { labels, type Membership } from '../../lib/subscription'
@@ -40,6 +40,7 @@ import Progress, { formatStudyDate } from './progress'
 import type { StudyResult } from './progress'
 import StudyMaterials, { type Place } from './study-materials'
 import PaperTools, { type PaperPrefs } from './paper-tools'
+import { paperModels, type EssayPaper } from './essay-paper'
 import Notes, { createNote, type StudyNote } from './notes'
 import useStudyNotes from './use-study-notes'
 import { addPassage } from '../../lib/note-pages'
@@ -81,6 +82,7 @@ export type Study = {
   bookmarks?: Record<string, Place>
   notes?: StudyNote[]
   paperPrefs?: PaperPrefs
+  essayPaper?: EssayPaper
   bookPaperPrefs?: PaperPrefs
   chapterSelection?: Record<string, string[]>
   reads?: Record<string, Record<string, number>>
@@ -109,8 +111,9 @@ const languageStorageKey = 'trilha-da-prova:idioma'
 const emptyAnswer = { result: '', reasoning: '' }
 const emptyStudy: Study = { drafts: {}, customEssayThemes: {}, studyLog: {}, history: [], essays: [], attempts: {}, plans: {}, profiles: {}, syllabi: {}, followedContests: [] }
 const nav = [
-  ['agenda', 'agenda'], ['simulado', 'exam'], ['redacao', 'essay'],
-  ['progresso', 'progress'], ['materiais', 'materials'], ['notas','notes'], ['configuracoes', 'settings'],
+  ['agenda', 'agenda', House], ['simulado', 'exam', ClipboardList], ['redacao', 'essay', SquarePen],
+  ['progresso', 'progress', ChartNoAxesColumn], ['materiais', 'materials', BookOpenText],
+  ['notas','notes', NotebookPen], ['configuracoes', 'settings', Settings],
 ] as const
 const emptyPersonalProfile: PersonalProfile = { name: '', age: '', email: '', phone: '' }
 const preparationScope = (track: Track, contestId?: string) => track === 'concursos' && contestId ? `concurso:${contestId}` : track
@@ -158,6 +161,27 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
   const [section, setSection] = useState<Section>('agenda')
   const [simulationTarget, setSimulationTarget] = useState<string>()
   const [mobileMenu, setMobileMenu] = useState(false)
+  const [compactNav, setCompactNav] = useState(false)
+  const drawer = useRef<HTMLDialogElement>(null)
+  const swipeStart = useRef<{x: number; y: number} | null>(null)
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 1100px), (pointer: coarse)')
+    function resize() {
+      setCompactNav(media.matches)
+      setMobileMenu(false)
+    }
+    resize()
+    media.addEventListener('change', resize)
+    return () => media.removeEventListener('change', resize)
+  }, [])
+  useEffect(() => {
+    const menu = drawer.current
+    if (mobileMenu && compactNav && menu) {
+      menu.showModal()
+      menu.scrollTop = 0
+    }
+    else menu?.close()
+  }, [mobileMenu, compactNav])
   const [preview,setPreview] = useState<string>()
   const [bookOpening, setBookOpening] = useState<string>()
   const [suggestedSubject, setSuggestedSubject] = useState<PerformanceTopic>()
@@ -285,6 +309,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
     topics: focus.topics, role:focus.subtitle.split(' · Prova')[0], source:'catalog' as const,
   } : undefined)
   const prefs = study.paperPrefs ?? { tone: 'white', zoom: 100 }
+  const essayPaper = study.essayPaper && Object.hasOwn(paperModels, study.essayPaper) ? study.essayPaper : 'lined'
   const bookPrefs = study.bookPaperPrefs ?? { tone: 'system', zoom: 100 }
   const bookTone = bookPrefs.tone === 'system' ? (colorTheme === 'dark' ? 'night' : 'white') : bookPrefs.tone
   function turn(value: Place) {
@@ -344,6 +369,8 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
 
   function selectTrack(next: Track) {
     setMobileMenu(false)
+    if (study.track === next && !simTarget) return
+    window.scrollTo({ top: 0 })
     if (study.track !== next) setSection(next === 'enem' ? 'calendario' : 'pesquisar')
     setStudy(previous => ({ ...previous, track: next }))
     resetStudyView()
@@ -700,47 +727,75 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
     requestAnimationFrame(() => document.getElementById(`test-${id}`)?.focus())
   }
 
+  const accountLinks = <div className={styles.accountNav}>
+    {account ? <form action={signOut}><button type="submit" className="study-secondary">{copy.signOut}</button></form>
+      : <Link href="/entrar">{copy.signIn}</Link>}
+    <Link href="/">{copy.home}</Link>
+  </div>
+  const navigation = <>
+    <fieldset className={styles.tracks} disabled={!ready}>
+      <legend>{copy.track}</legend>
+      {(Object.keys(tracks) as Track[]).map(item => (
+        <button key={item} onClick={() => selectTrack(item)} aria-pressed={track === item}>{tracks[item]}</button>
+      ))}
+    </fieldset>
+    <nav className={styles.nav} aria-label={copy.studyAreas}>
+      {nav.map(([id, label, Icon]) => <button key={id} disabled={!ready}
+        aria-current={track && (section === id || (section==='plano' && id==='agenda')) ? 'page' : undefined}
+        onClick={() => { if (id === 'notas' && section !== id) setSelectedNote(undefined); navigate(id) }}>
+        <Icon size={19} aria-hidden="true"/>{copy[label]}
+      </button>)}
+      {track === 'enem' && <button type="button" aria-current={section === 'calendario' ? 'page' : undefined}
+        onClick={() => navigate('calendario')}><CalendarDays size={19} aria-hidden="true"/>{copy.calendar}</button>}
+    </nav>
+    <nav className={styles.nav} aria-label={copy.searchMenu}>
+      <button disabled={!ready} aria-current={section === 'pesquisar' ? 'page' : undefined}
+        onClick={() => navigate('pesquisar')}><Search size={19} aria-hidden="true"/>{copy.contests}</button>
+    </nav>
+    {owner && <Link className={styles.owner} href="/super-admin" prefetch={false}>Super Admin ↗</Link>}
+  </>
   return <PersonalBookletSession key={accountStorage}>
   <div className={styles.portal} lang={language} data-tone={prefs.tone} data-collapsed={collapsed || undefined} style={{'--page-zoom': prefs.zoom/100} as React.CSSProperties} data-study-portal data-theme={colorTheme} data-writing={track && section === 'redacao' || undefined}>
     <header className={styles.header}>
-      <button type="button" className={styles.menuToggle} aria-label={copy.menu} aria-expanded={mobileMenu || (!collapsed && ready && window.matchMedia("(min-width:851px)").matches)}
-        aria-controls="portal-navigation" onClick={() => window.matchMedia("(min-width:851px)").matches ? setCollapsed(!collapsed) : setMobileMenu(!mobileMenu)}>
-        {mobileMenu ? <X size={22} /> : <Menu size={22} />}
+      <button type="button" className={styles.menuToggle} aria-label={copy.menu} aria-expanded={compactNav ? mobileMenu : !collapsed}
+        aria-controls="portal-navigation" aria-haspopup={compactNav ? 'dialog' : undefined}
+        onClick={() => compactNav ? setMobileMenu(true) : setCollapsed(!collapsed)}>
+        <Menu size={22} />
       </button>
-      <Link className={styles.brand} href="/"><img src="/marca-coruja.svg" alt="" width={34} height={34}/>Trilha da Prova</Link>
+      <Link className={styles.brand} href="/"><img src="/marca-coruja.svg" alt="" width={34} height={34}/><span>Trilha da Prova</span></Link>
       <div className={styles.headerTools}>
         <button type="button" className={styles.avatar} aria-label="Abrir meu perfil" title={personalProfile.name||copy.profile}
           disabled={!ready} onClick={()=>{navigate('configuracoes'); setInitialTab('profile')}}>
           {validPhoto(personalProfile.photo) ? <img src={personalProfile.photo} width={36} height={36} alt=""/> :
             personalProfile.name?.slice(0,1).toUpperCase() || <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>}
         </button>
-        <div className={styles.accountNav} data-open={mobileMenu}>
-          {account ? <form action={signOut}><button type="submit" className="study-secondary">{copy.signOut}</button></form>
-            : <Link href="/entrar">{copy.signIn}</Link>}
-          <Link href="/">{copy.home}</Link>
-        </div>
+        {!compactNav && accountLinks}
       </div>
     </header>
     <div className={styles.layout}>
-      <aside className={styles.sidebar} id="portal-navigation" data-open={mobileMenu} aria-label={copy.menu}>
-        <fieldset className={styles.tracks} disabled={!ready}>
-          <legend>{copy.track}</legend>
-          {(Object.keys(tracks) as Track[]).map(item => (
-            <button key={item} onClick={() => selectTrack(item)} aria-pressed={study.track === item}>{tracks[item]}</button>
-          ))}
-        </fieldset>
-        <nav className={styles.nav} aria-label={copy.studyAreas}>
-          {nav.map(([id, label]) => <button key={id} disabled={!ready}
-            aria-current={track && (section === id || (section==='plano' && id==='agenda')) ? 'page' : undefined} onClick={() => { if (id === "notas") setSelectedNote(undefined); navigate(id) }}>{copy[label]}</button>)}
-          {track === 'enem' && <button type="button" aria-current={section === 'calendario' ? 'page' : undefined}
-            onClick={() => navigate('calendario')}>{copy.calendar}</button>}
-        </nav>
-        <nav className={styles.nav} aria-label={copy.searchMenu}>
-          <button disabled={!ready} aria-current={section === 'pesquisar' ? 'page' : undefined}
-            onClick={() => navigate('pesquisar')}>{copy.contests}</button>
-        </nav>
-        {owner && <Link className={styles.owner} href="/super-admin" prefetch={false}>Super Admin ↗</Link>}
-      </aside>
+      {compactNav ? <dialog className={styles.drawer} id="portal-navigation" ref={drawer} aria-label={copy.menu}
+        onClose={() => setMobileMenu(false)}
+        onTouchStart={event => {
+          const touch = event.touches[0]
+          swipeStart.current = event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null
+        }}
+        onTouchCancel={() => { swipeStart.current = null }}
+        onTouchEnd={event => {
+          const start = swipeStart.current
+          swipeStart.current = null
+          const end = event.changedTouches[0]
+          if (start && end && start.x - end.clientX > 75 && Math.abs(end.clientY - start.y) < 40) setMobileMenu(false)
+        }}
+        onClick={event => {
+          if (event.target === event.currentTarget && event.clientX >= event.currentTarget.getBoundingClientRect().right) setMobileMenu(false)
+        }}>
+        <div className={styles.drawerHead}>
+          <div className={styles.brand}><img src="/marca-coruja.svg" alt="" width={32} height={32}/>Trilha da Prova</div>
+          <button type="button" aria-label={copy.closeMenu} onClick={() => setMobileMenu(false)}><X size={22}/></button>
+        </div>
+        {navigation}
+        {accountLinks}
+      </dialog> : <aside className={styles.sidebar} id="portal-navigation" aria-label={copy.menu}>{navigation}</aside>}
       <main className={styles.main} data-print-essay={printEssay ? '' : undefined}>
         <h1>{track && section === 'redacao' ? copy.essay : copy.title}{track && <span className={styles.focusTag}>{simTarget ? 'Nesta tela' : 'Em foco'} · {contest?.organization ?? tracks[track]}</span>}</h1>
         {simTarget && study.track && <button className="study-secondary" onClick={() => {
@@ -773,8 +828,9 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
             </button>}
           <button className="study-secondary" onClick={clearContestFocus}>Limpar foco</button>
         </div>}
-        <section key={restoreId} lang="pt-BR" className={section === 'progresso' ? styles.progressWorkspace : styles.workspace} aria-labelledby="study-heading">
+        <section key={restoreId} lang="pt-BR" data-section={section} className={section === 'progresso' ? styles.progressWorkspace : styles.workspace} aria-labelledby="study-heading">
           {section === 'redacao' && <PaperTools key={section} prefs={prefs}
+            model={essayPaper} changeModel={essayPaper => setStudy(prev => ({ ...prev, essayPaper }))}
             change={paperPrefs => setStudy(prev => ({ ...prev, paperPrefs }))}/>}
           {section === 'notas' && <Notes scope={scope} key={scope} notes={notebook.notes} selected={selectedNote} onSelect={setSelectedNote}
             account={account} syncStatus={notebook.status} cloudIds={notebook.cloudIds}
@@ -1218,7 +1274,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                 {selectedTopic?.source && (selectedTopic.source.includes('www.vunesp.com.br')
                   ? <a href={selectedTopic.source} target="_blank" rel="noreferrer">Acervo da Vunesp · 2025</a>
                   : <StudyPdf title={selectedTopic.label} source={selectedTopic.source}>{selectedTopic.source === seresWritingFile ? 'Ler padrão oficial de resposta' : 'Ler proposta original'}</StudyPdf>)}
-                {writingChoice.track === 'enem' ? <StudyPdf title={enemNotice.label} source={enemNotice.url}>{enemNotice.label}</StudyPdf>
+                {writingChoice.track === 'enem' ? <StudyPdf title={enemNotice.label} source={enemNotice.url}>Ler edital</StudyPdf>
                   : writingNotice ? <StudyPdf title="Edital da prova discursiva" source={writingNotice}>Ler edital</StudyPdf>
                     : writingChoice.contestId && <a href={contests.find(c => c.id === writingChoice.contestId)?.official} target="_blank" rel="noreferrer">Conferir edital da banca</a>}
               </div>
@@ -1231,7 +1287,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
               </details>}
             </div>
             {selectedTopic && <>
-            <Notebook key={draftKey} storageFailed={storageFailed} blocks={blocks} onPrintPage={page => printWriting({ theme, text: draft, blocks }, page)} onChange={next => {
+            <Notebook key={draftKey} template={essayPaper} storageFailed={storageFailed} blocks={blocks} onPrintPage={page => printWriting({ theme, text: draft, blocks }, page)} onChange={next => {
               setStudy(previous => ({ ...previous, drafts: { ...previous.drafts, [draftKey]: next } }))
               setCheckedText('')
               setFinishedEssay('')
@@ -1303,12 +1359,13 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
             </>}
             </>}
           </>}
-          {printEssay && <NotebookPrint theme={printEssay.theme} blocks={asBlocks(printEssay.blocks ?? printEssay.text)} page={printEssay.page} />}
+          {printEssay && <NotebookPrint theme={printEssay.theme} blocks={asBlocks(printEssay.blocks ?? printEssay.text)}
+            template={section === 'redacao' ? essayPaper : notebook.notes.find(n => n.id === selectedNote)?.template} page={printEssay.page} />}
         </section>
       </>}
       </main>
     </div>
-    {ready && !mobileMenu && <Helper key={scope} contest={contest} enem={track === 'enem'} plan={plan}
+    {ready && <Helper key={scope} contest={contest} enem={track === 'enem'} plan={plan}
       groups={cycleSubjects(track??'enem',planSyllabus,study.profiles[scope])}
       stats={personalProfile.studySupport ? performanceBySubject(scopedHistory) : []}
       enabled={providers.lumi && (!access || access.active)}

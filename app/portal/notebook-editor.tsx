@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { notebookLimit, notebookPages, notebookText, sheetDocument } from './notebook'
 import type { WritingBlock } from './notebook'
+import type { EssayPaper } from './essay-paper'
 import css from './notebook.module.css'
 
 type Menu = 'format' | 'more' | 'table' | 'blocks'
@@ -25,7 +26,7 @@ type EditorProps = {
   onChange: (next: WritingBlock[]) => void
   onPrintPage: (page: number) => void
   storageFailed: boolean
-  template?: 'lined' | 'grid' | 'blank'
+  template?: EssayPaper
   blockMenu?: boolean
   readOnly?: boolean
 }
@@ -260,7 +261,10 @@ export default function NotebookEditor({ blocks, onChange, onPrintPage, storageF
       {modified && <time dateTime={new Date(modified).toISOString()}>{dateTime.format(modified)}</time>}
     </div>
     {limitReached && <p role="alert">O limite é de {limit.toLocaleString('pt-BR')} caracteres. Reduza o trecho antes de inserir.</p>}
-    <div className={css.sheet} data-ruled={template ? template === 'lined' : ruled} data-template={template} data-empty={editor.isEmpty}>
+    <div className={css.sheet} data-ruled={template ? ['lined', 'exam', 'margin'].includes(template) : ruled} data-template={template} data-empty={editor.isEmpty}>
+      {template === 'exam' && <div className={css.numbers} aria-hidden="true">
+        {Array.from({ length: 30 }, (_, i) => <span key={i}>{i + 1}</span>)}
+      </div>}
       <EditorContent editor={editor} className={css.rich} />
     </div>
     <div className={css.status}>

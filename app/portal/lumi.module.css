@@ -15,5 +15,9 @@
 .window form{border-bottom:0;border-top:1px solid var(--line)}
 .help form input{min-width:0;flex:1;padding:10px;border-radius:12px;background:var(--paper);border:1px solid var(--line);font-size:16px;color:var(--ink)}
 .help form button,.head button{display:grid;place-items:center;width:40px;height:40px;padding:0;border-radius:12px}
-@media(max-width:720px){.launch span{display:none}.help .launch{padding:5px;right:12px}}
+@media(max-width:1100px), (pointer:coarse){
+  .launch span{display:none}
+  .help .launch{padding:5px;right:max(12px, env(safe-area-inset-right))}
+  :global([data-study-portal]:has([contenteditable=true]:focus, [data-writing-focus], [data-focus], [data-menu], #portal-navigation[open])) .help .launch{display:none}
+}
 @media print{.help{display:none}}

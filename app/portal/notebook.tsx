@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic'
 import { createElement } from 'react'
 import type { JSONContent } from '@tiptap/core'
+import type { EssayPaper } from './essay-paper'
 import styles from './portal.module.css'
 import paper from './notebook.module.css'
 
@@ -85,13 +86,15 @@ export function NotebookText({ blocks }: { blocks: WritingBlock[] }) {
   </div>
 }
 
-export function NotebookPrint({ blocks, theme, page }: { blocks: WritingBlock[]; theme: string; page?: number }) {
+export function NotebookPrint({ blocks, theme, page, template = 'lined' }: { blocks: WritingBlock[]; theme: string; page?: number; template?: EssayPaper }) {
   return <div className={styles.printEssay}>
     {notebookPages(blocks).map((sheet, index) => (page === undefined || page === index) &&
       <div key={sheet[0].id} className={styles.printSheet}>
         <div className={styles.printHeading}><strong>{theme}</strong><span>Folha {index + 1}</span></div>
-        <div className={styles.printRules}>
-          <div aria-hidden="true" className={styles.ruleLines}>{Array.from({ length: 30 }, (_, i) => <div key={i} />)}</div>
+        <div className={styles.printRules} data-template={template}>
+          {template !== 'blank' && <div aria-hidden="true" className={styles.ruleLines}>
+            {Array.from({ length: 30 }, (_, i) => <div key={i}>{template === 'exam' && i + 1}</div>)}
+          </div>}
           <NotebookText blocks={sheet} />
         </div>
       </div>)}

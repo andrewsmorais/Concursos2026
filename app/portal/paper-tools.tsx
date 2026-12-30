@@ -1,24 +1,42 @@
-import { useEffect, useState } from 'react'
-import { Minus, Plus, Maximize2, Minimize2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Minus, Plus, Maximize2, Minimize2, SlidersHorizontal } from 'lucide-react'
+import EssayPaperPicker, { type EssayPaper } from './essay-paper'
 import css from './book.module.css'
 
 export type PaperPrefs = { tone: 'system' | 'white' | 'cream' | 'night'; zoom: number }
 
-export default function PaperTools({ prefs, change, showFocus = true, followPortal = false }: {
+export default function PaperTools({ prefs, change, showFocus = true, followPortal = false, model, changeModel }: {
   prefs: PaperPrefs; change: (p: PaperPrefs) => void; showFocus?: boolean; followPortal?: boolean
+  model?: EssayPaper; changeModel?: (model: EssayPaper) => void
 }) {
   const [focus,setFocus] = useState(false)
+  const [adjusting, setAdjusting] = useState(false)
+  const tools = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (!focus) return
+    const bar = tools.current
+    const portal = bar?.closest<HTMLElement>('[data-study-portal]')
+    if (!focus || !bar || !portal) return
+    const observer = new ResizeObserver(() => portal.style.setProperty('--paper-tools-height', bar.offsetHeight + 'px'))
+    observer.observe(bar)
     function key(e: KeyboardEvent) {
-      if (e.key === 'Escape' && !document.querySelector('dialog[open]')) setFocus(false)
+      if (e.key === 'Escape' && !portal?.querySelector('dialog[open], [data-menu]')) setFocus(false)
     }
     document.addEventListener('keydown',key)
-    return () => document.removeEventListener('keydown',key)
+    return () => {
+      observer.disconnect()
+      portal.style.removeProperty('--paper-tools-height')
+      document.removeEventListener('keydown',key)
+    }
   },[focus])
-  return <div className={css.preferences} data-writing-focus={focus || undefined} aria-label="Opções de leitura" role="group">
-    {showFocus && <button className="study-secondary" aria-pressed={focus} onClick={() => setFocus(!focus)}>
+  return <div className={css.preferences} ref={tools} data-writing-focus={focus || undefined}
+    data-paper-controls={model && (adjusting ? 'open' : 'closed')} aria-label="Opções de leitura" role="group">
+    {model && changeModel && <EssayPaperPicker value={model} change={changeModel}/>}
+    {showFocus && <button className="study-secondary" aria-pressed={focus} onClick={() => { setFocus(!focus); setAdjusting(false) }}>
       {focus ? <Minimize2 size={16}/> : <Maximize2 size={16}/>} {focus ? 'Sair do foco' : 'Modo foco'}
+    </button>}
+    {model && <button type="button" className={`study-secondary ${css.adjust}`} aria-expanded={adjusting}
+      aria-label="Cor e zoom da folha" title="Cor e zoom da folha" onClick={() => setAdjusting(!adjusting)}>
+      <SlidersHorizontal size={18} aria-hidden="true"/>
     </button>}
     {followPortal ? <label className={css.paperTheme}>Tema da apostila
       <select value={prefs.tone} onChange={event => change({...prefs,tone:event.target.value as PaperPrefs['tone']})}>
