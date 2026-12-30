@@ -31,6 +31,14 @@ const icons = {
   porcentagem: [Percent, Calculator, Coins, Plus, Minus, ChartLine, Percent],
   conectivos: [NotebookPen, Pencil, MessageCircle, Clock, BookOpen, PenLine, BookText],
 }
+// Long statutory names need more than the space between the icon and the leaf labels.
+function branchLines(title:string) {
+  return title.split(' ').reduce<string[]>((lines,word)=>{
+    if (lines.length && lines.at(-1)!.length+word.length<19) lines[lines.length-1]+=' '+word
+    else lines.push(word)
+    return lines
+  },[])
+}
 const defaultIcons = [BookOpen, Search, PenLine, Landmark, Clock, Lightbulb, Target]
 
 export default function MindMap({ id, lesson, svgRef, initialPart }: {
@@ -62,6 +70,7 @@ export default function MindMap({ id, lesson, svgRef, initialPart }: {
           const mid = y === 212
           const x = mid ? 216 : 196
           const delta = 212 - y
+          const lines = branchLines(title)
           const position = (value: number) => 540 + sign * value
           return <g key={title} role="button" tabIndex={0} aria-pressed={selected === index}
             aria-label={title + '. ' + words.join(', ')} className={styles.branch}
@@ -75,9 +84,11 @@ export default function MindMap({ id, lesson, svgRef, initialPart }: {
               <circle cx="316" cy="6" r="7.5" fill={color} stroke="#fff" strokeWidth="2"/>
             </g>
             <Picture x={position(142) - 17} y={y - 36} width="34" height="34" fill={color} stroke="#101934" strokeWidth={1.6}/>
-            <text x={position(235)} y={y - 10} fontSize={title.length > 15 ? 15.5 : 18} fontWeight="bold" textAnchor="middle">{title}</text>
+            <text x={position(235)} y={y - 7 - (lines.length-1)*14} fontSize={lines.length>1 ? 13 : title.length > 15 ? 14 : 17} fontWeight="bold" textAnchor="middle">
+              {lines.map((line,i)=><tspan key={i} x={position(235)} dy={i?14:0}>{line}</tspan>)}
+            </text>
             {words.map((word, n) => <text key={word} x={position(364)} y={y + (n-1)*39 + 5}
-              textAnchor={right ? 'start' : 'end'} fontWeight="bold" fontSize={word.length > 21 ? 12.7 : 14.5}>{word}</text>)}
+              textAnchor={right ? 'start' : 'end'} fontWeight="bold" fontSize={word.length > 18 ? 12 : 14}>{word}</text>)}
           </g>
         })}
         <g transform="translate(540 212)" textAnchor="middle" pointerEvents="none">

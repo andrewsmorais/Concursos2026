@@ -2,20 +2,29 @@ import { createContext, useContext, useEffect, useId, useRef, useState, type Rea
 import styles from './portal.module.css'
 
 // The archive and the answer card use the same local copy, never synced with study data.
-const LocalCopy = createContext<{source:string; setSource:(source:string)=>void} | null>(null)
+const LocalCopy = createContext<{sources:Record<string,string>; setFile:(edition:string,source:string)=>void} | null>(null)
 
 export function PersonalBookletSession({ children }: { children: ReactNode }) {
-  const [source, setSource] = useState('')
-  useEffect(() => () => { if (source) URL.revokeObjectURL(source) }, [source])
-  return <LocalCopy.Provider value={{source, setSource}}>{children}</LocalCopy.Provider>
+  const files = useRef<Record<string,string>>({})
+  const [sources,setSources] = useState(files.current)
+  function setFile(edition:string, source:string) {
+    const old = files.current[edition]
+    if (old) URL.revokeObjectURL(old)
+    files.current = {...files.current,[edition]:source}
+    setSources(files.current)
+  }
+  useEffect(() => () => { Object.values(files.current).filter(Boolean).forEach(url => URL.revokeObjectURL(url)) }, [])
+  return <LocalCopy.Provider value={{sources, setFile}}>{children}</LocalCopy.Provider>
 }
 
-export function PersonalBooklet({ title }: { title: string }) {
+export function PersonalBooklet({ title, edition = 'sjp-545' }: { title: string; edition?:string }) {
   const input = useRef<HTMLInputElement>(null)
-  const {source, setSource} = useContext(LocalCopy)!
+  const {sources, setFile} = useContext(LocalCopy)!
+  const source = sources[edition]
+  const setSource = (url:string) => setFile(edition,url)
   const [error, setError] = useState(false)
   return <div>
-    <p className="study-note">Use o caderno impresso ou abra seu PDF de 2017. Ele fica apenas nesta aba até você removê-lo ou recarregar a página.</p>
+    <p className="study-note">Use o caderno impresso ou abra seu PDF de {edition === 'trt23-08' ? '2022' : '2017'}. Ele fica apenas nesta aba até você removê-lo ou recarregar a página.</p>
     <input type="file" ref={input} aria-label="PDF do caderno pessoal" style={{ display: 'none' }}
       accept=".pdf,application/pdf" onChange={async event => {
       const file = event.currentTarget.files?.[0]

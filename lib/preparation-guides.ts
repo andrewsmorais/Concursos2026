@@ -4,6 +4,45 @@ export const preparationGuides: Record<string, {
   questions: [string, string][]
   history?: { label: string; url: string; context: string }
 }> = {
+  'ses-df-01': {
+    title:'Como estudar para Administrador da SES-DF',
+    paragraphs:[
+      'Ao resolver itens de certo e errado, destaque a palavra que decide o julgamento. Uma frase pode descrever corretamente o serviço e atribuir a decisão ao gestor errado. Reescreva a parte problemática antes de consultar a explicação.',
+      'Em orçamento, refaça o percurso de uma compra de material. O empenho reserva a dotação, a liquidação verifica o direito do fornecedor e o pagamento quita a obrigação. Relacione cada etapa ao documento usado para conferi-la.',
+      'Depois do primeiro simulado, registre pontos líquidos por bloco. Se o saldo em conhecimentos gerais ficar abaixo do mínimo, priorize esse bloco mesmo que a soma das duas provas tenha superado o mínimo global.',
+    ],
+    questions:[
+      ['O que acontece se eu deixar um item em branco?', 'Ele vale zero. No simulado completo, a opção Em branco registra essa decisão e evita a perda de um ponto por resposta errada.'],
+      ['Como treinar a redação de atualidades?', 'Separe os aspectos exigidos pelo comando, desenvolva um argumento para cada um e reserve alguns minutos para revisar a linguagem. Registre erros e linhas para estimar o desconto.'],
+    ],
+    history:{label:'Abrir prova de Administrador de 2018',url:'/editais/ses-df-2018.pdf',context:'O caderno do Iades usa alternativas. Aproveite os temas que continuam no programa e pratique o formato atual nos simulados.'},
+  },
+  'trt23-08': {
+    title:'Como organizar a revisão para o TRT-23 em Mato Grosso',
+    paragraphs:[
+      'Use a distribuição dos pontos para escolher prioridades. Com 14 acertos em 20 básicos e 24 em 40 específicos, as notas dos blocos são 7 e 6. A média ponderada é 6,25, porque o segundo bloco tem peso três.',
+      'Ao estudar Direito do Trabalho, descreva um vínculo e teste como a mudança de um fato afeta a conclusão. Em Processo do Trabalho, siga a mesma situação da ajuização à audiência e identifique o recurso cabível em cada decisão.',
+      'Treine a redação junto com a prova objetiva. Antes de escrever, formule o ponto de vista em uma frase e procure uma objeção plausível. A resposta à objeção pode formar o segundo parágrafo de desenvolvimento.',
+    ],
+    questions:[
+      ['A prova do cargo 08 inclui estudo de caso?', 'A produção escrita para Técnico Judiciário da Área Administrativa é uma redação dissertativo-argumentativa. Confira o capítulo 13 do edital.'],
+      ['Como revisar o simulado da FCC?', 'Compare separadamente as notas de básicos e específicos. Para cada erro, explique qual palavra ou regra torna inadequada a alternativa escolhida.'],
+    ],
+    history:{label:'Consultar o gabarito de 2022',url:'/editais/trt23-2022-gab.pdf',context:'Na área de provas do portal, use sua cópia do caderno T17, tipo 001, para responder e conferir o gabarito.'},
+  },
+  'seedf-73': {
+    title:'Como estudar para Apoio Administrativo da SEEDF',
+    paragraphs:[
+      'Organize o ciclo em conhecimentos básicos, complementares e específicos. Ao estudar um processo de compra da escola, associe a justificativa da necessidade às regras de controle e ao registro da execução.',
+      'Reveja o saldo de cada bloco após o simulado. Por exemplo, acertar 18 itens e errar 11 nos básicos resulta em 7 pontos. Ainda que os outros blocos estejam fortes, esse saldo fica abaixo dos 8 exigidos em básicos.',
+      'Na discursiva, transforme os verbos do enunciado em uma lista de verificação. Se a proposta pedir que você identifique, explique e recomende, apresentar apenas as causas deixa duas partes sem resposta.',
+    ],
+    questions:[
+      ['Qual data devo consultar no edital?', 'Use a linha da carreira de Analista em Políticas Públicas e Gestão Educacional. O cargo 73 tem cronograma próprio em relação às provas do magistério.'],
+      ['Como avaliar meu texto?', 'Atribua até três pontos para cada um dos três critérios. O formulário dá peso maior ao conteúdo e ao atendimento ao comando e converte o resultado para a escala de 40 pontos.'],
+    ],
+    history:{label:'Ler os dois blocos da prova de 2017',url:'/editais/seedf-2017.pdf',context:'A edição anterior de Técnico em Apoio Administrativo serve para revisar temas comuns. Confira o programa de Analista antes de escolher o que estudar.'},
+  },
   pmes2603: {
     title: 'Como estudar para Aluno-Soldado da PM-SP',
     paragraphs: [

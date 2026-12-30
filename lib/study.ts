@@ -1,3 +1,4 @@
+import { trt, see, ses } from './courses/editions'
 import { chapterQuestions } from './chapter-quiz'
 import { pmesArchivedQuestions, pmesObjective } from './pmes-simulation'
 import { tjspObjective } from './tjsp-simulation'
@@ -36,10 +37,11 @@ export const localContestExams = {
 export const localContestExam = (id?: string) => id && Object.hasOwn(localContestExams,id)
   ? localContestExams[id as keyof typeof localContestExams] : undefined
 
-type LocalExam = NonNullable<ReturnType<typeof localContestExam>>
+type LocalExam = NonNullable<ReturnType<typeof localContestExam>> & {cutoffs?:number[]; weighted?:boolean}
 const pmSections: [string, number][] = [['Português',20],['Matemática',15],['Conhecimentos gerais',15],['Informática',5],['Administração pública',5]]
 const tjSections: [string, number][] = [['Português',16],['Direito',30],['Atualidades',4],['Matemática',4],['Informática',9],['Raciocínio lógico',7]]
 const objectiveByContest: Record<string, [LocalExam, ...LocalExam[]]> = {
+  'trt23-08':trt.exams,'ses-df-01':ses.exams,'seedf-73':see.exams,
   pmes2603: [
     {title:'PM-SP · Aluno-Soldado',prefix:'pmes2603-',questions:pmesObjective,sections:pmSections,points:1,minimum:30,noZero:false},
     {title:'PM-SP · Aluno-Soldado',prefix:'pmes2603-b-',questions:pmesSecond,sections:pmSections,points:1,minimum:30,noZero:false},
@@ -79,6 +81,8 @@ export function contestPracticeBank(contestId: string) {
     for (const [section, size] of exam.sections) {
       for (const question of exam.questions.slice(offset, offset + size)) {
         let discipline = section
+        if (exam.weighted || exam.cutoffs)
+          discipline = program.find(([, , chapters])=>chapters.includes(question.chapter!))?.[0] ?? section
         if (contestId === 'pmes2603' && section === 'Conhecimentos gerais') {
           discipline = pmSubjects[question.subject as keyof typeof pmSubjects] ?? section
         }
@@ -115,11 +119,15 @@ export function localExamResult(exam: NonNullable<ReturnType<typeof localExamFor
     const questions = exam.questions.slice(from, from + total)
     from += total
     const correct = questions.filter(question => matchesAnswer(answers[question.id]?.result ?? '',question.result)).length
-    return { label, total, correct }
+    const blank = questions.filter(q=>!answers[q.id]?.result || answers[q.id].result === 'Em branco').length
+    const wrong = total - correct - blank
+    const points = exam.cutoffs ? correct - wrong : exam.weighted ? 10*correct/total : correct*exam.points
+    return { label, total, correct, blank, wrong, points }
   })
-  const score = sections.reduce((sum,section) => sum + section.correct * exam.points,0)
+  const score = exam.weighted ? (sections[0].points + 3*sections[1].points)/4 : sections.reduce((sum,section) => sum + section.points,0)
   const isTjsp = exam.prefix.startsWith('tjsp2607-')
   return { sections, score, meetsMinimum:score >= exam.minimum &&
+    (!exam.cutoffs || exam.cutoffs.every((min,i)=>sections[i].points >= min)) &&
     (!exam.noZero || sections.every(section => section.correct > 0)) &&
     (!isTjsp || sections[0].correct >= 8 && sections[1].correct >= 15) }
 }
@@ -207,7 +215,7 @@ export function draw(track: Track, topic: Topic, count: number) {
 // Each new attempt keeps its own order across reloads and history. Seed per ID
 // so that a review containing only a subset retains the same answer positions.
 function orderedOptions(question: Question, seed: number): Question {
-  if (question.exam || !localExamForQuestion(question.id) ||
+  if (question.exam || question.options.includes('Em branco') || !localExamForQuestion(question.id) ||
     /(?:todas|nenhuma) (?:as |das )?(?:alternativas |opções )?(?:anteriores|acima)|(?:alternativa|opção) [A-E]\b/i
       .test([question.prompt, ...question.options, question.explanation].join(' '))) return question
   let state = seed

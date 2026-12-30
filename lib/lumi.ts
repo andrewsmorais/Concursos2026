@@ -27,6 +27,7 @@ const guide:[RegExp,Destination,string,string][]=[
   [/pesquisar concurso|buscar concurso|por cidade|escolher concurso/,'pesquisar','Pesquisar concursos','Use os filtros de Pesquisar concursos e confira os detalhes. Selecionar uma prova como objetivo direciona a rotina e a apostila.'],
 ]
 const aliases:Record<string,string[]> = {
+  'seedf-73':['seedf','sedf','educacao do distrito federal'], 'trt23-08':['trt23','trt 23','trt mt','trt de mato grosso'], 'ses-df-01':['ses df','sesdf','saude do distrito federal'],
   pmes2603: ['pmesp','pmsp','policia militar de sao paulo'],
   'seap-pe-26': ['seap pe','policia penal pe','policia penal de pernambuco','policial penal pe'],
   tjsp2607:['tj sp','escrevente'], 'spaguas26':['sp aguas','recursos hidricos'], 'iffar-406':['iffar','farroupilha'],

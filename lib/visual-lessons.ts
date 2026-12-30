@@ -1,3 +1,4 @@
+import { courseLessons } from './courses/editions'
 import { humanities } from './enem-chapters'
 import type { Topic } from './study'
 import { extraChapters } from './book-chapters'
@@ -17,6 +18,7 @@ export type Lesson = {
 }
 
 export const lessons: Record<string, Lesson> = {
+  ...courseLessons,
   ...humanities,
   ...extraChapters,
   ...tjspLessons,

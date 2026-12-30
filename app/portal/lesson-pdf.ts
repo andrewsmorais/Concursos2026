@@ -42,7 +42,8 @@ async function chapter(pdf: jsPDF, lesson: Lesson, layout: Layout, svg: SVGSVGEl
   }
   function start(title: string) {
     write('TRILHA DA PROVA   /   ' + lesson.subject.toUpperCase(), 17, 15, 176, 10, true, '#3949bf')
-    write(title, 17, 29, 176, 23, true)
+    const font = title.length>49 ? 15 : title.length>35 ? 18 : 23
+    write(title, 17, title.length>35 ? 24 : 29, 176, font, true)
     pdf.setDrawColor('#cdd6ed').line(17, 35, 193, 35)
     if (lesson.source) {
       write(lesson.source[0], 17, 288, 166, 9, false, '#3949bf')
@@ -68,7 +69,7 @@ async function chapter(pdf: jsPDF, lesson: Lesson, layout: Layout, svg: SVGSVGEl
       pdf.setDrawColor('#9ca7bd').setLineDashPattern([1.4, 1], 0).rect(x - 3, y - 3, 93, 135)
       pdf.setDrawColor(color).setLineDashPattern([], 0).roundedRect(x, y, 87, 129, 3, 3)
       write(lesson.title + '   /   ' + (i+1) + ' de 8', x+5, y+10, 78, 10, true, color)
-      const cursor = write(title, x+5, y+23, 78, 17, true)
+      const cursor = write(title, x+5, y+25, 78, title.length>25 ? 13 : 16, true)
       const next = write(words.join('  /  '), x+5, cursor+2, 77, 10, true, color)
       write(body, x+5, next+6, 76, 11)
       write('TRILHA DA PROVA', x+5, y+122, 75, 8, true, color)
@@ -139,8 +140,9 @@ export async function downloadBook(edition: Edition, ids: string[], layout: Layo
     const svgRef = createRef<SVGSVGElement>()
     try {
       flushSync(() => root.render(createElement(MindMap,{id,lesson:lessons[id],svgRef})))
-      const [ref] = chapterReferences(edition,id)
       const lesson = lessons[id]
+      const references = chapterReferences(edition,id)
+      const ref = references.find(item=>item.url===lesson.source?.[1]) ?? references[0]
       await chapter(pdf,ref ? { ...lesson,source:[ref.label,referenceLink(ref.url) ?? ''] } : lesson,layout,svgRef.current!)
     } finally { root.unmount() }
   }

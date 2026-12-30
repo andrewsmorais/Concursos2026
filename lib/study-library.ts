@@ -9,6 +9,8 @@ import { pmesLessons, pmesNoticeUrl } from './pmes-lessons'
 import { contestProgramRows, mappedProgram, officialTopicChapters } from './contest-programs'
 import { seapLessons, seapNotice } from './seap-lessons'
 import { sjpLessons } from './sjp-lessons'
+import { courseLessons } from './courses/editions'
+import { seeFile, sesFile, trtFile } from './contest-documents'
 import { seducLessons } from './seduc-study'
 import { enemNoticeFile, internalContestNotice, pmNoticeFile, pmAmendment, seapNoticeFile, seducNoticeFile, seresWritingFile, sjpNoticeFile, tjNoticeFile, tjAmendment, tjPreviousNotice } from './contest-documents'
 
@@ -63,7 +65,7 @@ const rules: Record<string, RegExp> = {
 }
 export const enemChapters = ['fotossintese','inferencia','conectivos','tese','porcentagem','proporcao','escala','fontes','energia','solucoes','persuadir','mobilidade','retrato','esporte','ingles','espanhol',...enemExtraChapters]
 export const contestChapters = ['artigo37','oficio','estoque','inferencia','conectivos','porcentagem','proporcao','tese','escala','fontes','fotossintese','energia','solucoes','logica','planilhas','evidencias','processoCivil','processoPenal','execucaoPenal','acessoInformacao','inclusao',
-  ...Object.keys(tjspLessons),...Object.keys(pmesLessons),...Object.keys(seapLessons),...Object.keys(sjpLessons),...Object.keys(seducLessons)]
+  ...Object.keys(tjspLessons),...Object.keys(pmesLessons),...Object.keys(seapLessons),...Object.keys(sjpLessons),...Object.keys(seducLessons),...Object.keys(courseLessons)]
 
 export type Edition = {
   scope: string; title: string; subtitle: string; preset: string[]
@@ -93,6 +95,9 @@ const tjsp: Edition = {
   ].join('\n'),
 }
 export const programs: Record<string, Pick<Edition,'subtitle'|'preset'|'topics'|'programRows'>> = {
+  'trt23-08':mappedProgram('Técnico Judiciário · Área Administrativa · FCC',contestProgramRows['trt23-08']),
+  'seedf-73':mappedProgram('Analista · Apoio Administrativo · Quadrix',contestProgramRows['seedf-73']),
+  'ses-df-01':mappedProgram('Especialista · Administrador · Cebraspe',contestProgramRows['ses-df-01']),
   'ipa-sp-2026': {
     subtitle: 'Pesquisador Científico I A · Núcleo comum',
     preset: ['inferencia','conectivos','artigo37','planilhas','acessoInformacao'],
@@ -124,6 +129,9 @@ export const programs: Record<string, Pick<Edition,'subtitle'|'preset'|'topics'|
   'seduc-sp-01-2026': mappedProgram('Professor · Língua Portuguesa · FGV',contestProgramRows['seduc-sp-01-2026']),
 }
 export const notices: Record<string,Reference> = {
+  'trt23-08':{label:'TRT-23 · Programa do cargo 08',url:trtFile+'#page=14'},
+  'seedf-73':{label:'SEEDF · Programa do cargo 73',url:seeFile+'#page=69'},
+  'ses-df-01':{label:'SES-DF · Programa do cargo 1',url:sesFile+'#page=49'},
   'ipa-sp-2026': {
     label: 'IPA-SP · Edital da Vunesp · Anexo II',
     url: 'https://documento.vunesp.com.br/documento/stream/ODA2MTMyNw%3d%3d#page=68',
@@ -179,7 +187,7 @@ export function chapterReferences(edition: Edition, chapter: string): Reference[
   const sources = [edition.source]
   const lesson = edition.contest?.id === 'seap-pe-26' ? seapLessons[chapter]
     : edition.contest?.id === 'sjp-545' ? sjpLessons[chapter]
-    : edition.contest?.id === 'seduc-sp-01-2026' ? seducLessons[chapter] : undefined
+    : edition.contest?.id === 'seduc-sp-01-2026' ? seducLessons[chapter] : courseLessons[chapter]
   if (lesson?.source) {
     const [label,url] = lesson.source
     if (url !== edition.source.url && !url.startsWith(seapNotice)) {
@@ -256,6 +264,24 @@ const fgv = 'https://conhecimento.fgv.br/sites/default/files/concursos/'
 const cpnuKey = { label: 'Gabarito definitivo', url: fgv + 'cpnu_gabarito_oficial_definitivo_retificado_21.11.2025.pdf', external: true }
 
 export const papers: Paper[] = [
+  {
+    title:'SES-DF · Administrador · 101', year:2018, state:'DF', board:'Iades', contest:'ses-df-01',
+    archive:'https://arquivos.qconcursos.com/prova/arquivo_prova/58149/iades-2018-ses-df-administrador-prova.pdf',
+    note:'Tipo A. Pratique os conteúdos da especialidade. A banca e o formato mudaram para o edital atual.',
+    files:[{label:'Prova · Tipo A',url:'/editais/ses-df-2018.pdf'},{label:'Gabarito · 101 · Tipo A',url:'/editais/ses-df-2018-gab.pdf'}],
+  },
+  {
+    title:'SEEDF · Técnico de Gestão Educacional · Apoio Administrativo', year:2017, state:'DF', board:'Cebraspe', contest:'seedf-73',
+    archive:'https://www.cebraspe.org.br/concursos/SEE_16_DF',
+    note:'Cargo 36 de nível médio. Os dois blocos servem para praticar assuntos em comum com o cargo atual de Analista.',
+    files:[{label:'Prova · Básicos e específicos',url:'/editais/seedf-2017.pdf'},{label:'Gabarito definitivo · Dois blocos',url:'/editais/seedf-2017-gab.pdf'}],
+  },
+  {
+    title:'TRT-23 · Técnico Judiciário · Área Administrativa',year:2022,state:'MT',board:'FCC',contest:'trt23-08',
+    archive:'https://arquivos.qconcursos.com/prova/arquivo_gabarito/89071/fcc-2022-trt-23-regiao-mt-tecnico-judiciario-area-administrativa-gabarito.pdf', withoutBooklet:true,
+    note:'O caderno T17, tipo 001, não está disponível para redistribuição. Abra sua cópia pessoal aqui para corrigir as 60 questões.',
+    files:[{label:'Gabarito · T17 · Tipo 001',url:'/editais/trt23-2022-gab.pdf'}],
+  },
   {
     title: 'PM-SP · Aluno-Soldado · PMES2601', year: 2026, state: 'SP', board: 'Vunesp',
     contest: 'pmes2603', archive: pmesp2026.archive,

@@ -1,6 +1,24 @@
 import { publishedContests } from './exam-catalog'
 
 const preparationCopy = {
+  'ses-df-01': {
+    slug:'ses-df-administrador', label:'SES-DF', title:'Especialista em Saúde · Administrador',
+    summary:'Estude gestão pública, orçamento e SUS para o cargo 1. Treine o julgamento de itens do Cebraspe e a redação de atualidades.',
+    study:'Separe os conhecimentos gerais dos específicos. Em uma contratação hospitalar, por exemplo, identifique a necessidade assistencial, a previsão de recursos, a escolha do fornecedor e os controles sobre a entrega.',
+    practice:'Faça dois cadernos de 120 itens. Compare os pontos líquidos de cada bloco, retome as justificativas e pratique a discursiva de até 30 linhas.',
+  },
+  'trt23-08': {
+    slug:'trt-23-mt-tecnico-judiciario-administrativo',label:'TRT-23',title:'Técnico Judiciário · Área Administrativa',
+    summary:'Prepare-se para o cargo 08 do TRT de Mato Grosso com Direito do Trabalho, Processo do Trabalho, Administração e redação da FCC.',
+    study:'Comece pelo caminho de uma reclamação trabalhista. Para cada etapa, anote quem age, o que precisa demonstrar e qual decisão pode ser tomada. Reserve também blocos para os conhecimentos básicos.',
+    practice:'Resolva os dois simulados de 60 questões. Use o resultado ponderado para orientar a revisão e escreva uma dissertação com base nos textos de apoio.',
+  },
+  'seedf-73': {
+    slug:'seedf-analista-apoio-administrativo',label:'SEEDF',title:'Analista · Apoio Administrativo',
+    summary:'Estude para o cargo 73 da Secretaria de Educação do Distrito Federal com questões de certo e errado e temas de gestão escolar.',
+    study:'Use o atendimento na secretaria de uma escola para ligar os conteúdos. A matrícula envolve identificação do responsável, registro do pedido, proteção dos dados e guarda dos documentos.',
+    practice:'Treine os três blocos de 120 itens no total. Na discursiva, use os critérios do Quadrix para revisar o conteúdo, a organização e o domínio da língua.',
+  },
   pmes2603: {
     slug: 'pm-sp-aluno-soldado', label: 'PM-SP', title: 'Aluno-Soldado da PM-SP',
     summary: 'Prepare-se para a prova objetiva e a redação dissertativo-argumentativa da Vunesp.',

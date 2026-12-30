@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf'
 import { chapterPractice } from '../../lib/study-map'
 import { chapterReferences, type Edition } from '../../lib/study-library'
+import { courseExamples } from '../../lib/courses/examples'
 import { lessons } from '../../lib/visual-lessons'
 import type { Question } from '../../lib/study'
 import type { sjpHistoricalResult } from '../../lib/contest-booklets'
@@ -23,7 +24,8 @@ export function makeStudySheets(edition:Edition, ids:string[]) {
   ids.forEach((id,index) => {
     if (index) pdf.addPage()
     const lesson = lessons[id]
-    const ref = chapterReferences(edition,id)[0] ?? edition.source
+    const references = chapterReferences(edition,id)
+    const ref = references.find(item=>item.url===lesson.source?.[1]) ?? references[0] ?? edition.source
     const title = wrap(pdf,lesson.title,174,21,true)
     const titleBottom = 34 + title.length * 8
     pdf.setFillColor('#fdf9ed').rect(0,0,210,297,'F')
@@ -42,7 +44,7 @@ export function makeStudySheets(edition:Edition, ids:string[]) {
       return lesson.branches.map(([heading,words,body]) => {
         const title = paragraph(heading,50,true)
         const text = paragraph(body,50)
-        const keywords = paragraph(words.join(' · '),50)
+        const keywords = example ? [] : paragraph(words.join(' · '),50)
         return {title,text,keywords,height:height(title)+height(text)+height(keywords)+11}
       })
     }
@@ -53,11 +55,15 @@ export function makeStudySheets(edition:Edition, ids:string[]) {
         paragraph('Explicação. '+lesson.exercise[1],173),
       ]
     }
+    const example = courseExamples[id]
+    const lines = example ? [example.prompt,...example.steps.map((step,i)=>(i+1)+'. '+step),example.takeaway]
+      .map((text,i)=>wrap(pdf,text,174,10,i===0)) : []
+    const space = example ? lines.reduce((sum,line)=>sum+line.length*4.4+2,15) : 0
     let tiles = panels()
     let footer = footerEntries()
     const bodyHeight = () => Math.max(...tiles.slice(0,3).map(t=>t.height)) + Math.max(...tiles.slice(3).map(t=>t.height))
       + footer.reduce((sum,lines)=>sum+height(lines)+6,0)+8
-    while (y + bodyHeight()>279 && size>8) {size-=.5;tiles=panels();footer=footerEntries()}
+    while (y + bodyHeight()+space>279 && size>8) {size-=.5;tiles=panels();footer=footerEntries()}
     for(let i=0;i<6;i+=3) {
       const rowHeight = Math.max(...tiles.slice(i,i+3).map(t=>t.height))
       tiles.slice(i,i+3).forEach((tile,column) => {
@@ -74,7 +80,17 @@ export function makeStudySheets(edition:Edition, ids:string[]) {
       pdf.setFont('helvetica','normal').setFontSize(size).setTextColor(ink).text(lines,16,y+4,{lineHeightFactor:1.15})
       y += height(lines)+6
     }
-    const label = pdfText(ref.label).slice(0,105)
+    if (example) {
+      if(y+space>282){pdf.addPage();y=14}
+      pdf.setFillColor('#e8f0ff').roundedRect(12,y,186,space,2,2,'F')
+      pdf.setFont('helvetica','bold').setFontSize(11).setTextColor(ink).text('Exemplo resolvido',17,y+6)
+      y+=12
+      lines.forEach((line,i)=>{
+        pdf.setFont('helvetica',i===0?'bold':'normal').setFontSize(10).text(line,17,y,{lineHeightFactor:1.15})
+        y+=line.length*4.4+2
+      })
+    }
+    const label = pdfText(example ? ref.label+'    /    '+(index+1)+' de '+ids.length : ref.label).slice(0,105)
     pdf.setFontSize(8).setTextColor('#244d9b')
     if (ref.url.startsWith('/editais/')) pdf.text(label,14,288)
     else pdf.textWithLink(label,14,288,{url:ref.url})
@@ -87,11 +103,19 @@ export function makePracticePaper(edition:Edition,ids:string[]) {
 }
 
 export function makeAnswerCard(title:string, questions:Question[], note?:string, pdf=new jsPDF({unit:'mm',format:'a4',compress:true})) {
+  if(questions.length>52){
+    for(let i=0;i<questions.length;i+=52) {
+      if(i) pdf.addPage()
+      makeAnswerCard(title,questions.slice(i,i+52).map((q,n)=>({...q,number:q.number??i+n+1})),note,pdf)
+    }
+    return pdf
+  }
+  const binary = questions[0]?.options.includes('Em branco')
   pdf.setFillColor(ink).rect(0,0,210,33,'F')
   pdf.setTextColor('#ffffff').setFont('helvetica','bold').setFontSize(17).text('Trilha da Prova   /   Cartão de respostas',15,15)
   pdf.setFont('helvetica','normal').setFontSize(11).text(title,15,25)
   pdf.setTextColor(ink).text('Nome _______________________________________     Data _____ / _____ / ______',15,47)
-  pdf.setFontSize(10).text(note ?? 'Preencha um círculo por questão. Depois, passe suas respostas para o simulado no portal.',15,59,{maxWidth:180})
+  pdf.setFontSize(10).text(binary ? 'C = certo     E = errado     B = em branco. Passe suas respostas para o portal.' : note ?? 'Preencha um círculo por questão. Depois, passe suas respostas para o simulado no portal.',15,59,{maxWidth:180})
   const rows = Math.ceil(questions.length / 2)
   questions.forEach((question,index) => {
     const x = index < rows ? 15 : 109
@@ -101,7 +125,7 @@ export function makeAnswerCard(title:string, questions:Question[], note?:string,
     question.options.forEach((_,i)=>{
       const center = x+19+i*14
       pdf.setDrawColor('#5b6887').circle(center,y-1.3,2.8)
-      pdf.setFont('helvetica','normal').setFontSize(8).text(letters[i],center,y-0.35,{align:'center'})
+      pdf.setFont('helvetica','normal').setFontSize(8).text(binary ? 'CEB'[i] : letters[i],center,y-0.35,{align:'center'})
     })
   })
   pdf.setFontSize(10).setTextColor(ink).text('trilhadaprova.com.br    /    Simulado',15,283)
@@ -160,7 +184,8 @@ export function makeQuestionPaper(title:string, questions:Question[], sections?:
     y += lines.length*5+3
   }
   heading(sections ? 'Simulado objetivo' : 'Apostila · Versão prova')
-  block(wrap(pdf,'Questões autorais. Marque uma alternativa por questão. ' + (includeKey
+  const codes = questions[0]?.options.includes('Em branco') ? 'CEB' : letters
+  block(wrap(pdf,codes==='CEB' ? 'Itens autorais. Certo ou errado. Cada erro desconta um acerto. Em branco vale zero.' : 'Questões autorais. Marque uma alternativa por questão. ' + (includeKey
     ? 'Consulte o gabarito comentado no final.' : 'Registre suas respostas na mesma tentativa do portal. A ordem das alternativas muda a cada tentativa.'),180,11))
   let start = 0
   const labels = new Map(sections?.map(([label,count]) => {
@@ -170,7 +195,7 @@ export function makeQuestionPaper(title:string, questions:Question[], sections?:
   }))
   questions.forEach((question,index) => {
     const prompt=wrap(pdf,`${index+1}. ${question.prompt}`,180,11,true)
-    const options=question.options.map((option,i)=>wrap(pdf,`${letters[i]}) ${option}`,174,11))
+    const options=question.options.map((option,i)=>wrap(pdf,`${codes[i]}) ${option}`,174,11))
     const label = labels.get(index)
     if(y+prompt.length*5+3+options.reduce((sum,lines)=>sum+lines.length*5+3,0)+(label?13:0)>282) {pdf.addPage();heading('Versão prova')}
     if (label) block(wrap(pdf,label,180,12,true),12,true)
@@ -182,6 +207,6 @@ export function makeQuestionPaper(title:string, questions:Question[], sections?:
   if (!includeKey) return pdf
   pdf.addPage()
   heading('Gabarito comentado')
-  questions.forEach((question,index)=>block(wrap(pdf,`${index+1}. ${letters[question.options.indexOf(question.result)]} · ${question.explanation}`,180,11)))
+  questions.forEach((question,index)=>block(wrap(pdf,`${index+1}. ${codes[question.options.indexOf(question.result)]} · ${question.explanation}`,180,11)))
   return pdf
 }

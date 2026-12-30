@@ -7,12 +7,18 @@ const sourceLabels = {self:'Autoavaliação',reviewer:'Correção recebida'}
 const number = new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2})
 const variation = new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2,signDisplay:'exceptZero'})
 
-export function ContestAssessmentForm({assessment,onSave,scale=40,manualScore=false}:{assessment?:ContestAssessment;onSave:(value:ContestAssessment)=>void;scale?:number;manualScore?:boolean}) {
+export function ContestAssessmentForm({assessment,onSave,scale=40,manualScore=false,rubric}:{assessment?:ContestAssessment;onSave:(value:ContestAssessment)=>void;scale?:number;manualScore?:boolean;rubric?:'quadrix'|'fcc'}) {
   const id = useId()
   const [message,setMessage] = useState('')
   const [source,setSource] = useState(assessment?.source ?? 'self')
-  const breakdown = !manualScore && source === 'self' && scale === 10 ? [
-    ['content','Nota de conteúdo',0,10,0.01], ['errors','Erros de língua portuguesa',0,9999,1], ['lines','Linhas efetivamente escritas',1,30,1],
+  const breakdown = rubric === 'fcc' && source === 'self' ? [
+    ['scope','Recorte temático',0,2,0.01], ['analysis','Interpretação crítica',0,2,0.01],
+    ['flow','Progressão textual',0,3,0.01], ['language','Norma-padrão',0,3,0.01],
+  ] as const : rubric === 'quadrix' && source === 'self' ? [
+    ['cac','Conteúdo e atendimento ao comando',0,3,0.01], ['ot','Organização textual',0,3,0.01],
+    ['dlp','Domínio da língua',0,3,0.01], ['lines','Linhas efetivamente escritas',1,30,1],
+  ] as const : !manualScore && source === 'self' && (scale === 10 || scale === 30) ? [
+    ['content','Nota de conteúdo',0,scale,0.01], ['errors','Erros de língua portuguesa',0,9999,1], ['lines','Linhas efetivamente escritas',1,30,1],
   ] as const : !manualScore && source === 'self' && scale === 20 ? [
     ['topic','Tema e argumentação',0,5,0.01], ['language','Norma-padrão',0,5,0.01],
     ['cohesion','Coerência e coesão',0,5,0.01], ['form','Tipo textual',0,5,0.01],
@@ -22,7 +28,7 @@ export function ContestAssessmentForm({assessment,onSave,scale=40,manualScore=fa
     <p>Registre uma nota de treino ou uma correção recebida e anote o que vai mudar na próxima versão.</p>
     <form className={styles.plannerForm} onSubmit={event => {
       event.preventDefault()
-      const result = parseContestAssessment(new FormData(event.currentTarget),scale,manualScore)
+      const result = parseContestAssessment(new FormData(event.currentTarget),scale,manualScore,rubric)
       if (!result) { setMessage('Confira os valores e os limites indicados no formulário.'); return }
       onSave(result)
       setMessage('Avaliação salva nesta versão.')
@@ -32,7 +38,7 @@ export function ContestAssessmentForm({assessment,onSave,scale=40,manualScore=fa
         {Object.entries(sourceLabels).map(([key,label]) => <option key={key} value={key}>{label}</option>)}
       </select>
       {breakdown.length ? <>
-        <p>{scale === 10 ? 'A fórmula da banca usa conteúdo, erros e linhas. Em caso de fuga ao tema, a nota oficial é zero.' : 'Some quatro critérios de 0 a 5. Confira separadamente se o texto tem de 15 a 25 linhas.'}</p>
+        <p>{rubric === 'fcc' ? 'Avalie os quatro critérios. Confira separadamente o limite de 20 a 30 linhas e as hipóteses de nota zero do edital.' : rubric === 'quadrix' ? 'Atribua até 3 pontos a cada critério. Abaixo de 20 linhas, a nota é zero. Considere apenas as primeiras 30 linhas.' : scale === 10 || scale === 30 ? 'A fórmula da banca usa conteúdo, erros e linhas. Em caso de fuga ao tema, a nota oficial é zero.' : 'Some quatro critérios de 0 a 5. Confira separadamente se o texto tem de 15 a 25 linhas.'}</p>
         {breakdown.map(([name,label,min,max,step],i) => <div key={name}>
           <label htmlFor={id+name}>{label} ({min} a {max})</label>
           <input id={id+name} name={name} type="number" required min={min} max={max} step={step} defaultValue={assessment?.breakdown?.[i]} />

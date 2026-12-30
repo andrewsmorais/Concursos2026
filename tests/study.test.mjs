@@ -6,7 +6,7 @@ import { Rating } from 'ts-fsrs'
 // Run the portal's pure TypeScript modules on Node 22.15+ with native type stripping.
 registerHooks({
   resolve(specifier, context, nextResolve) {
-    if (specifier.startsWith('./') && !specifier.includes('.ts') && context.parentURL?.includes('/lib/') && context.parentURL.endsWith('.ts')) {
+    if (specifier.startsWith('.') && !specifier.includes('.ts') && context.parentURL?.includes('/lib/') && context.parentURL.endsWith('.ts')) {
       return nextResolve(specifier + '.ts', context)
     }
     return nextResolve(specifier, context)
@@ -100,7 +100,7 @@ test('catálogo e apostilas mostram somente as preparações publicadas', async 
   const { contests, publishedContests } = await import('../lib/exam-catalog.ts')
   const { publishedPapers } = await import('../lib/study-library.ts')
   assert.deepEqual(publishedContests.map(contest => contest.id).sort(),
-    ['pmes2603', 'seduc-sp-01-2026', 'seap-pe-26', 'sjp-545', 'tjsp2607'].sort())
+    ['pmes2603', 'seduc-sp-01-2026', 'seap-pe-26', 'sjp-545', 'tjsp2607','ses-df-01','seedf-73','trt23-08'].sort())
   assert.deepEqual(publishedContests.find(contest => contest.id === 'seduc-sp-01-2026').roles, ['Professor de Língua Portuguesa'])
   const archived = contests.find(contest => contest.id === 'spaguas26')
   assert.ok(archived)
@@ -506,7 +506,8 @@ test('alternativas autorais variam entre tentativas, preservando resposta, retom
     assert.deepEqual(attemptItems(old),exam.questions)
     assert.deepEqual(attemptItems(JSON.parse(JSON.stringify(attempt))),items)
     assert.deepEqual(attemptItems({...attempt,ids:ids.slice(-3)}),items.slice(-3))
-    assert.notDeepEqual(attemptItems({...attempt,optionSeed:12346}),items)
+    if (exam.cutoffs) assert.deepEqual(attemptItems({...attempt,optionSeed:12346}),items)
+    else assert.notDeepEqual(attemptItems({...attempt,optionSeed:12346}),items)
     const answers = {}
     items.forEach((q,i) => {
       assert.deepEqual([...q.options].sort(),[...exam.questions[i].options].sort())
@@ -515,7 +516,10 @@ test('alternativas autorais variam entre tentativas, preservando resposta, retom
     })
     assert.equal(localExamResult(exam,answers).score,items.length*exam.points)
     const positions = items.map(q => q.options.indexOf(q.result))
-    assert.ok(positions.filter((p,i) => i>=5 && p===positions[i-5]).length < (positions.length-5)/2)
+    if (exam.cutoffs) {
+      assert.deepEqual([...new Set(positions)].sort(), [0,1])
+      assert.ok(items.every(q=>q.options.join('|')==='Certo|Errado|Em branco'))
+    } else assert.ok(positions.filter((p,i) => i>=5 && p===positions[i-5]).length < (positions.length-5)/2)
   }
 })
 
@@ -534,7 +538,8 @@ test('o acervo diferencia versões, reaplicações e documentos de outros órgã
   const {publishedContests} = await import('../lib/exam-catalog.ts')
   for (const contest of publishedContests) {
     const papers = papersForContest(contest.id)
-    assert.ok(papers.length && !papers[0].withoutBooklet,contest.id)
+    assert.ok(papers.length,contest.id)
+    assert.equal(Boolean(papers[0].withoutBooklet),contest.id === 'trt23-08',contest.id)
     const refs = bookReferences(true,contest)
     assert.equal(new Set(refs.map(ref=>ref.label)).size,refs.length)
     for (const paper of papers) {
@@ -734,4 +739,106 @@ test('Seduc-SP usa 10 questões de gestão, 20 do componente e rubrica própria 
   form.set('score','8,5')
   form.set('next-draft','Explicitar o objetivo da atividade.')
   assert.equal(parseContestAssessment(form,10,rubric.manualScore).score,8.5)
+})
+
+test('três editais de maio e junho ligam preparação, programa, capítulos, agenda, redação e simulados', async () => {
+  const { publicPreparations } = await import('../lib/public-preparations.ts')
+  const { preparationGuides } = await import('../lib/preparation-guides.ts')
+  const { objectiveExams } = await import('../lib/study.ts')
+  const { contestWritingRubric,writingTopics } = await import('../lib/writing-topics.ts')
+  const { readFileSync } = await import('node:fs')
+  for (const [id,date,count,sections,scale] of [
+    ['ses-df-01','2027-05-02',24,[50,70],30],
+    ['trt23-08','2027-05-16',15,[20,40],10],
+    ['seedf-73','2027-06-06',24,[30,40,50],40],
+  ]) {
+    const book = availableBooks('2026-12-30').find(b=>b.contest?.id===id)
+    assert.equal(book.contest.exam,date)
+    assert.ok(publicPreparations.some(p=>p.contest.id===id) && preparationGuides[id].history)
+    assert.equal(readFileSync('public'+book.source.url.split('#')[0]).toString('ascii',0,5),'%PDF-')
+    assert.equal(book.preset.length,count)
+    for (const key of book.preset) {
+      assert.equal(lessons[key].branches.length,6)
+      assert.ok(lessons[key].branches.every(([,words])=>words.length>=2 && words.length<=3))
+    }
+    const { workedExamples } = await import('../lib/worked-examples.ts')
+    for (const key of book.preset) assert.ok(workedExamples[key]?.steps.length>=2,key)
+    const coverage=chapterPlan(true,{source:'catalog',topics:book.topics},undefined,book.preset).coverage
+    assert.equal(coverage.length,count)
+    assert.ok(coverage.every(line=>line.matches.length))
+    assert.equal(contestWritingRubric(id).scale,scale)
+    assert.equal(writingTopics('concursos',id,[]).filter(t=>t.model?.length>=4 && t.guide?.length>=3).length,2)
+    const exams=objectiveExams(id)
+    assert.equal(exams.length,2)
+    const all=exams.flatMap(e=>e.questions)
+    assert.equal(new Set(all.map(q=>q.prompt)).size,all.length)
+    assert.equal(new Set(all.map(q=>q.id)).size,all.length)
+    assert.equal(contestPracticeBank(id).length,all.length)
+    for (const exam of exams) {
+      assert.deepEqual(exam.sections.map(s=>s[1]),sections)
+      assert.deepEqual(new Set(exam.questions.map(q=>q.chapter)),new Set(book.preset))
+      for (const [i,q] of exam.questions.entries()) {
+        assert.equal(q.number,i+1)
+        assert.ok(q.explanation.length>15 && q.options.includes(q.result),q.id)
+        assert.equal(new Set(q.options).size,q.options.length)
+      }
+    }
+  }
+})
+
+test('notas por bloco consideram brancos, erros, cortes independentes e pesos da FCC', async () => {
+  const { objectiveExams,localExamResult } = await import('../lib/study.ts')
+  for(const [id,limit] of [['seedf-73',[8,12,18]],['ses-df-01',[10,26]]]) {
+    for (const exam of objectiveExams(id)) {
+      let first=0
+      const answers={}
+      exam.sections.forEach(([,n],index)=>{
+        exam.questions.slice(first,first+n).forEach((q,i)=>{answers[q.id]={result:i<limit[index]?q.result:'Em branco'}})
+        first+=n
+      })
+      assert.equal(localExamResult(exam,answers).meetsMinimum,true)
+      const last=exam.questions.at(-1)
+      answers[last.id]={result:last.result==='Certo'?'Errado':'Certo'}
+      assert.equal(localExamResult(exam,answers).score,exam.minimum-1)
+      assert.equal(localExamResult(exam,answers).meetsMinimum,false)
+      const drop=exam.questions[0]
+      for(const q of exam.questions) answers[q.id]={result:q.number<=exam.sections[0][1]?'Em branco':q.result}
+      answers[drop.id]={result:drop.result==='Certo'?'Errado':'Certo'}
+      const result=localExamResult(exam,answers)
+      assert.equal(result.sections[0].points,-1)
+      assert.ok(result.score>exam.minimum && !result.meetsMinimum)
+    }
+  }
+  const fcc=objectiveExams('trt23-08')[0]
+  const hits=[...fcc.questions.slice(0,14),...fcc.questions.slice(20,44)]
+  assert.equal(localExamResult(fcc,Object.fromEntries(hits.map(q=>[q.id,{result:q.result}]))).score,6.25)
+})
+
+test('as três rubricas aplicam critérios distintos e preservam nota recebida', async () => {
+  const {parseContestAssessment}=await import('../lib/contest-writing.ts')
+  function grade(scale,rubric,data){
+    const form=new FormData()
+    for(const [name,value] of Object.entries({source:'self','next-draft':'Revisar',...data}))form.set(name,String(value))
+    return parseContestAssessment(form,scale,false,rubric)?.score
+  }
+  assert.equal(grade(30,undefined,{content:28,errors:5,lines:20}),26.5)
+  assert.equal(grade(30,undefined,{content:31,errors:0,lines:20}),undefined)
+  assert.equal(grade(10,'fcc',{scope:2,analysis:1,flow:3,language:2}),8)
+  assert.equal(grade(10,'fcc',{scope:3,analysis:1,flow:3,language:2}),undefined)
+  assert.equal(grade(40,'quadrix',{cac:3,ot:3,dlp:3,lines:20}),40)
+  assert.equal(grade(40,'quadrix',{cac:3,ot:3,dlp:3,lines:19}),0)
+  assert.equal(grade(40,'quadrix',{source:'reviewer',score:'21,5'}),21.5)
+})
+
+test('cartões de acervo preservam numeração original e pulam as anulações das bancas', async () => {
+  const {contestBooklets,questionsForBooklet}=await import('../lib/contest-booklets.ts')
+  const {readFileSync}=await import('node:fs')
+  for (const [id,n,excluded] of [['seedf-73',120,[86,99]],['trt23-08',60,[]],['ses-df-01',50,[21,23,35,38]]]) {
+    const b=contestBooklets.find(row=>row.contestId===id)
+    for(const pdf of [b.paper,b.key].filter(Boolean))assert.equal(readFileSync('public'+pdf).toString('ascii',0,5),'%PDF-')
+    const items=questionsForBooklet(b)
+    assert.deepEqual(items.map(q=>q.number),Array.from({length:n},(_,i)=>i+1).filter(i=>!excluded.includes(i)))
+    assert.ok(items.every(q=>q.options.includes(q.result) && q.options.length===(id==='seedf-73'?2:5)))
+    assert.deepEqual(attemptItems({track:'concursos',topic:'misto',count:n,ids:items.map(q=>q.id),optionSeed:83}),items)
+  }
 })

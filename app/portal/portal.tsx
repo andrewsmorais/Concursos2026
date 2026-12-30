@@ -516,9 +516,9 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
   const localExam = localExamForQuestion(active?.ids?.[0])
   const fullLocalExam = !active?.customLabel && localExam && active?.ids?.length === localExam.questions.length &&
     active.ids.every((id,i) => id === localExam.questions[i].id) ? localExam : undefined
-  const sjpPaper = active?.contestId === 'sjp-545' ? fullLocalExam : undefined
-  const download = active && (sjpPaper || activeContestBooklet?.contestId === 'sjp-545') &&
-    <SjpDownload title={attemptLabel(active)} questions={questions} sections={sjpPaper?.sections}
+  const printable = active?.contestId === 'sjp-545' || fullLocalExam?.cutoffs || fullLocalExam?.weighted ? fullLocalExam : undefined
+  const download = active && (printable || activeContestBooklet?.contestId === 'sjp-545') &&
+    <SjpDownload title={attemptLabel(active)} questions={questions} sections={printable?.sections}
       finished={Boolean(active.finished)} note={activeContestBooklet?.note}
       review={historicalScore && {score:historicalScore,answers:active.answers}}/>
   const isTjspSimulation = !active?.customLabel && localExam?.prefix.startsWith('tjsp2607-')
@@ -614,7 +614,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
   }
 
   function assessContestEssay(version: EssayVersion) {
-    return <ContestAssessmentForm key={version.id} scale={writingRubric?.scale} manualScore={Boolean(writingRubric && 'manualScore' in writingRubric)} assessment={version.contestAssessment} onSave={contestAssessment => {
+    return <ContestAssessmentForm key={version.id} scale={writingRubric?.scale} rubric={writingRubric && 'quadrix' in writingRubric ? 'quadrix' : writingRubric && 'fcc' in writingRubric ? 'fcc' : undefined} manualScore={Boolean(writingRubric && 'manualScore' in writingRubric)} assessment={version.contestAssessment} onSave={contestAssessment => {
       setStudy(previous => ({ ...previous, essays: previous.essays.map(item =>
         item.id === version.id ? { ...item, contestAssessment } : item) }))
     }}/>
@@ -972,10 +972,12 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
               <div>
                 <p><strong>{attemptLabel(active)}</strong> · {completed} de {active.count} completas</p>
                 {activeContestBooklet?.note && <p className="study-note">{activeContestBooklet.note}</p>}
+                {fullLocalExam?.cutoffs && <p className="study-note">Cada acerto soma 1 ponto e cada erro desconta 1. Marque “Em branco” para registrar zero.</p>}
+                {fullLocalExam?.weighted && <p className="study-note">A nota de básicos tem peso 1 e a de específicos tem peso 3.</p>}
                 <div className={styles.actions}>
                   {activeBooklet && (activeBooklet.url
                     ? <StudyPdf title={attemptLabel(active)} source={activeBooklet.url}>Abrir caderno da prova</StudyPdf>
-                    : <PersonalBooklet title={attemptLabel(active)}/>)}
+                    : <PersonalBooklet edition={activeContestBooklet?.contestId} title={attemptLabel(active)}/>)}
                   {download}
                   <button className="study-secondary" onClick={()=>updateAttempt({...active,examView:singleQuestion?'list':'single'})}>
                     {singleQuestion ? 'Versão prova' : 'Uma questão por vez'}
@@ -1027,7 +1029,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                       <legend>Selecione uma alternativa</legend>
                       {item.options.map((option, optionIndex) => <label key={option}><input type="radio" name={item.id}
                         checked={answer.result === String(option)} onChange={() => changeAnswer(item.id, 'result', String(option))} />
-                        {(!singleQuestion || sjpPaper) && !activeBooklet && !item.exam && <span className={styles.optionLetter}>{String.fromCharCode(65 + optionIndex)}</span>}
+                        {(!singleQuestion || printable) && !activeBooklet && !item.exam && !item.options.includes('Em branco') && <span className={styles.optionLetter}>{String.fromCharCode(65 + optionIndex)}</span>}
                         {formatNumber(option)}</label>)}
                     </fieldset>}
                   </section>
@@ -1082,9 +1084,14 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
               {localResult && localExam && !isTjspSimulation && <div className={styles.sourceBox}>
                 {download}
                 <h3>Resultado por bloco</h3>
-                <ul>{localResult.sections.map(({label,correct,total}) => <li key={label}>{label} · {correct} de {total} acertos</li>)}</ul>
-                <p><strong>{localResult.score} de {localExam.questions.length * localExam.points} pontos.</strong> {localResult.meetsMinimum
+                <ul>{localResult.sections.map(({label,correct,total,wrong,blank,points},i) => <li key={label}>{label} · {correct} de {total} acertos
+                  {localExam.cutoffs && <> · {wrong} erros · {blank} em branco · {points} pontos (mínimo {localExam.cutoffs[i]})</>}
+                  {localExam.weighted && <> · nota {formatNumber(points)} · peso {i===0?1:3}</>}</li>)}</ul>
+                <p><strong>{formatNumber(localResult.score)} de {localExam.questions.length * localExam.points} pontos.</strong> {localExam.weighted
+                  ? 'Média ponderada. Mínimo de 6 na ampla concorrência ou 4,8 nas condições do item 11.4 do edital.'
+                  : localResult.meetsMinimum
                   ? 'Atingiu os mínimos da objetiva neste treino.' : 'Ficou abaixo dos mínimos da objetiva neste treino.'}
+                  {localExam.cutoffs && <> Mínimo total de {localExam.minimum} pontos, além dos cortes por bloco. A classificação também afeta a correção da discursiva.</>}
                   {localExam.noZero && ' A referência exige pelo menos 60 pontos e acertos em todas as disciplinas.'}</p>
               </div>}
               {activeBooklet && <div className={styles.sourceBox}>
@@ -1099,7 +1106,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                 <div className={styles.actions}>
                   {activeBooklet.url
                     ? <StudyPdf title={attemptLabel(active)} source={activeBooklet.url}>Reabrir caderno da prova</StudyPdf>
-                    : <PersonalBooklet title={attemptLabel(active)}/>}
+                    : <PersonalBooklet edition={activeContestBooklet?.contestId} title={attemptLabel(active)}/>}
                   {activeBooklet.key.startsWith('/editais/') && <StudyPdf title={attemptLabel(active)} source={activeBooklet.key}>Ver gabarito publicado</StudyPdf>}
                   {download}
                 </div>
@@ -1144,7 +1151,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                   const entry = active.answers[item.id] ?? emptyAnswer
                   const isCorrect = matchesAnswer(entry.result, item.result)
                   if (isCorrect && mistakesOnly) return null
-                  const state = guidedReview ? 'Revisão guiada' : isCorrect ? 'Resultado correto' : entry.result.trim() ? 'Resultado divergente' : entry.reasoning.trim() ? 'Só justificativa' : 'Em branco'
+                  const state = guidedReview ? 'Revisão guiada' : isCorrect ? 'Resultado correto' : entry.result === 'Em branco' ? 'Em branco' : entry.result.trim() ? 'Resultado divergente' : entry.reasoning.trim() ? 'Só justificativa' : 'Em branco'
                   return <details key={item.id}>
                     <summary>Questão {questionNumber(item, index)} <span className={isCorrect ? styles.correctMark : styles.reviewMark}>{state}</span></summary>
                     <h3>{item.prompt}</h3>
@@ -1155,7 +1162,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                     {guidedReview ? <p><strong>Resposta de referência</strong> {formatNumber(item.result)}</p> :
                       <p>Seu resultado: {entry.result || 'em branco'}. {active.mode === 'objective' ? 'Alternativa correta' : 'Resultado esperado'}: {formatNumber(item.result)}.</p>}
                     {entry.reasoning && <p className="feedback-text"><strong>{guidedReview ? 'Sua resposta' : 'Sua justificativa'}</strong><br />{entry.reasoning}</p>}
-                    <p><strong>{activeBooklet ? 'Conferência' : guidedReview || isCorrect ? 'Resolução' : 'Por que o resultado não confere'}</strong> {item.explanation}</p>
+                    <p><strong>{activeBooklet ? 'Conferência' : guidedReview || isCorrect || entry.result === 'Em branco' ? 'Resolução' : 'Por que o resultado não confere'}</strong> {item.explanation}</p>
                     {historicalScore && <QuestionSource question={item}/>}
                     {!isCorrect && <p><strong>O que melhorar</strong> {item.tip}</p>}
                     {!guidedReview && providers.nvidia && entry.reasoning.trim() && <Feedback label="NVIDIA" payload={{ kind: 'question', track, topic: active.topic, id: item.id, result: entry.result, answer: entry.reasoning }} />}

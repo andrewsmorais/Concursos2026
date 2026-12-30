@@ -1,3 +1,4 @@
+import { courseQuizzes } from './courses/editions'
 import type { ExamSubject } from './exam-history'
 import type { Question } from './study'
 import { lessons } from './visual-lessons'
@@ -19,6 +20,7 @@ function quiz(chapter: string, subject: ExamSubject, options: string[], answer: 
 }
 
 export const chapterQuestions = [
+  ...courseQuizzes,
   ...enemExtraQuestions,
   ...linkedChapterQuestions(seapObjective,seapLessons),
   ...linkedChapterQuestions(sjpObjective,sjpLessons),

@@ -1,8 +1,11 @@
+import { trt, see, ses } from './courses/editions'
+
 // Editorial summaries from the published programs for the covered roles.
 // Keep the heading aligned with the subject used in the student's study cycle.
 type ProgramRow = [subject: string, topic: string, chapters: string[]]
 
 export const contestProgramRows = {
+  'trt23-08':trt.rows, 'seedf-73':see.rows, 'ses-df-01':ses.rows,
   'seduc-sp-01-2026': [
     ['Gestão de sala de aula','Planejamento, tempos, espaços e organização do trabalho pedagógico',['seducPlanejamento']],
     ['Gestão de sala de aula','Condução do ensino, metodologias ativas, engajamento, colaboração, inclusão e convivência',['seducParticipacao']],

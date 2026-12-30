@@ -15,7 +15,7 @@ export function enemPdf(year: number, day: 1 | 2, kind: 'PV' | 'GB') {
   return (local ? '/editais/' : 'https://download.inep.gov.br/enem/provas_e_gabaritos/') + file
 }
 
-export const catalogChecked = '15/12/2026'
+export const catalogChecked = '30/12/2026'
 export type Contest = {
   id: string
   organization: string
@@ -40,6 +40,21 @@ export type Contest = {
 }
 
 export const examFormats: Record<string, { objective: string; writing: string; source: string }> = {
+  'trt23-08': {
+    objective:'60 questões. Básicos têm 20 questões e peso 1. Específicos têm 40 e peso 3. Cada bloco vale até 10 antes da média ponderada. Mínimo de 6 na ampla e 4,8 nas hipóteses do item 11.4.',
+    writing:'Redação dissertativo-argumentativa de 20 a 30 linhas. Objetiva e redação em 4h30. A correção depende da classificação.',
+    source:'/editais/trt23-01-2026.pdf#page=7',
+  },
+  'seedf-73': {
+    objective:'120 itens de certo ou errado. Acerto vale 1, erro desconta 1 e branco vale zero. Mínimos de 8 em básicos (30), 12 em complementares (40), 16 em específicos (50) e 38 no total.',
+    writing:'Redação de 20 a 30 linhas, até 40 pontos e mínimo de 20. Quatro horas para as duas provas. Há limite de classificação para correção.',
+    source:'/editais/seedf-50-2026.pdf#page=39',
+  },
+  'ses-df-01': {
+    objective:'120 itens de certo ou errado. Acerto vale 1, erro desconta 1 e branco vale zero. Mínimos de 10 em gerais (50), 21 em específicos (70) e 36 no total.',
+    writing:'Texto dissertativo de atualidades com até 30 linhas. Mínimo de 15 em 30 pontos. Há limite de classificação para correção. Duração conjunta de 4h30.',
+    source:'/editais/ses-df-1-2026.pdf#page=33',
+  },
   'seduc-sp-01-2026': {
     objective:'30 questões de cinco alternativas. Gestão de sala de aula (10) e conhecimentos específicos do componente (20). O simulado do portal usa Língua Portuguesa. Mínimo de 15 pontos.',
     writing:'Duas respostas de até 20 linhas, com 10 pontos por questão. O mínimo total é 10 pontos e cada questão deve ter nota acima de zero. O tempo conjunto da objetiva e da discursiva é de quatro horas.',
@@ -73,6 +88,34 @@ export const examFormats: Record<string, { objective: string; writing: string; s
 }
 
 export const contests: Contest[] = [
+  {
+    id:'ses-df-01', logo:'/instituicoes/gdf.png', organization:'SES-DF', title:'Especialista em Saúde · Administrador · Cargo 1',
+    state:'DF', city:'Brasília', board:'Cebraspe', notice:'1/2026', roles:['Administrador','Secretaria de Estado de Saúde do Distrito Federal'],
+    registration:['2027-02-17','2027-03-09'], exam:'2027-05-02', fee:'R$ 108,00',
+    positions:'10 vagas e 120 em cadastro de reserva. Graduação em Administração Pública ou de Empresas e registro no conselho de classe.',
+    pay:'R$ 4.191,37 para 20 horas semanais.', vacancySummary:'10 + 120 em cadastro', paySummary:'R$ 4.191,37',
+    details:'Especialidade de Administrador. Provas à tarde em Brasília. O edital reúne outras especialidades, com programas próprios.',
+    official:'https://www.cebraspe.org.br/concursos/SES_DF_26_ESPECIALISTA',
+  },
+  {
+    id:'trt23-08', organization:'TRT-23 · MT', title:'Técnico Judiciário · Área Administrativa · 08',
+    state:'MT', city:'Cuiabá', board:'FCC', notice:'01/2026', roles:['Técnico Judiciário','TRT MT','Tribunal Regional do Trabalho da 23ª Região','Fundação Carlos Chagas'],
+    registration:['2027-01-11','2027-02-12'], exam:'2027-05-16', fee:'R$ 100,00',
+    positions:'Cadastro de reserva. Curso superior completo em qualquer área de formação.',
+    pay:'R$ 9.776,71 de vencimento básico e GAJ, além dos benefícios previstos no edital.', vacancySummary:'Cadastro de reserva', paySummary:'R$ 9.776,71',
+    details:'Provas de Técnico pela manhã, no horário local de Cuiabá. A nomeação pode ocorrer em qualquer unidade do tribunal.',
+    official:'https://www.concursosfcc.com.br/',
+  },
+  {
+    id:'seedf-73', logo:'/instituicoes/gdf.png', organization:'SEEDF', title:'Analista · Apoio Administrativo · Cargo 73',
+    state:'DF', city:'Brasília', board:'Quadrix', notice:'50/2026', roles:['Analista em Políticas Públicas e Gestão Educacional','Secretaria de Estado de Educação do Distrito Federal','SEDF'],
+    registration:['2027-01-26','2027-03-08'], exam:'2027-06-06', fee:'R$ 100,00',
+    positions:'300 vagas imediatas e 900 em cadastro de reserva para Apoio Administrativo. Curso superior em qualquer área.',
+    pay:'Vencimento básico de R$ 3.166,42 e gratificação de incentivo de R$ 2.216,49 para 40 h semanais. Alimentação à parte.',
+    vacancySummary:'300 + 900 em cadastro', paySummary:'R$ 5.382,91 com incentivo',
+    details:'Provas à tarde. Consulte o cronograma de Analista, que é diferente do magistério.',
+    official:'https://quadrix.org.br/informacoes/3081',
+  },
   {
     id: 'ipa-sp-2026', organization: 'IPA-SP', title: 'Pesquisador Científico I A',
     logo: '/instituicoes/seduc-sp-01-2026.png', notice: 'CPRTI/CECP 01/2026 e retificações',
@@ -240,7 +283,7 @@ export const contests: Contest[] = [
   },
 ]
 
-const publishedContestIds = new Set(['pmes2603', 'tjsp2607', 'seap-pe-26', 'sjp-545', 'seduc-sp-01-2026'])
+const publishedContestIds = new Set(['pmes2603', 'tjsp2607', 'seap-pe-26', 'sjp-545', 'seduc-sp-01-2026','trt23-08','seedf-73','ses-df-01'])
 
 export const publishedContests = contests.filter(contest => publishedContestIds.has(contest.id))
 

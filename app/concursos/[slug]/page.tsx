@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { examFormats } from '../../../lib/exam-catalog'
+import { internalContestNotice } from '../../../lib/contest-documents'
 import { publicPreparations } from '../../../lib/public-preparations'
 import { preparationGuides } from '../../../lib/preparation-guides'
 import { brand, publicUrl } from '../../../lib/public-site'
@@ -69,7 +70,7 @@ export default async function PreparationPage({ params }: Props) {
             <dt>Vagas</dt><dd>{contest.positions}</dd>
             <dt>Remuneração inicial</dt><dd>{contest.pay}</dd>
           </dl>
-          <p>Confira retificações na fonte oficial. <a href={contest.official}>Consultar edital e cronograma</a></p>
+          <p><a href={internalContestNotice(contest.id)}>Consultar edital e cronograma em PDF</a>. As datas podem mudar por retificação.</p>
         </section>
         {format && <section>
           <h2>Como é a etapa escrita?</h2>

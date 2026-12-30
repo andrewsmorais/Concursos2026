@@ -11,6 +11,7 @@ type Booklet = {
   key: string
   answers: string
   optionCount?: 4 | 5
+  binary?: boolean
   note?: string
   sections: readonly [ExamSubject, number][]
 }
@@ -49,6 +50,27 @@ export const contestBooklets: Booklet[] = [
     sections:[['gerais',7],['matematica',17],['portugues',25],['especificos',40]],
     note:'A questão 15 foi anulada. O cartão passa da 14 para a 16 e a correção acrescenta 1,6 ponto à nota.',
   },
+  {
+    contestId:'trt23-08', prefix:'trt23-fcc-2022-', label:'TRT-23 · FCC 2022 · T17 · Tipo 001 · Com sua cópia',
+    paper:'', key:'/editais/trt23-2022-gab.pdf',
+    answers:'AADBEECDBAACCEBADEBDBADCEBBDACEEBADACECDAEBCDABEDEBCCADBDCAE',
+    sections:[['gerais',20],['especificos',60]],
+    note:'Use o caderno T17, tipo 001, de 2022. A correção mostra acertos pelo gabarito dessa edição.',
+  },
+  {
+    contestId:'ses-df-01', prefix:'ses-iades-2018-', label:'SES-DF · Iades 2018 · Administrador · Tipo A · 46 válidas',
+    paper:'/editais/ses-df-2018.pdf', key:'/editais/ses-df-2018-gab.pdf',
+    answers:'AECBDBDAEBDCBAECADBCXCXEDDCDEBDECAXBEXDCABBACEBCAD',
+    sections:[['gerais',20],['especificos',50]],
+    note:'Cargo 101, tipo A. As questões 21, 23, 35 e 38 foram anuladas e ficam fora do treino. Nesta edição a prova era de múltipla escolha.',
+  },
+  {
+    contestId:'seedf-73', prefix:'seedf-cespe-2017-', label:'SEEDF · Cebraspe 2017 · Apoio Administrativo · 118 válidas',
+    paper:'/editais/seedf-2017.pdf', key:'/editais/seedf-2017-gab.pdf', binary:true,
+    answers:'ECCEECECCEECCECECCCEEECCCECECEECCCEECECECECCEECEECCECEECECCECCEEECCECCEECCEEECCECECEEXCCECCCCCEEECXCEECECEECCCCECCEECEEC',
+    sections:[['gerais',50],['especificos',120]],
+    note:'Treino histórico de Técnico, cargo 36. Marque C para certo e E para errado. Os itens anulados 86 e 99 ficam fora da contagem de acertos.',
+  },
 ]
 
 const prefix = (booklet: Booklet) => booklet.prefix ?? `vunesp-caderno-${booklet.contestId}-`
@@ -67,7 +89,7 @@ export const contestBookletQuestions = contestBooklets.flatMap(booklet =>
       id: prefix(booklet) + number,
       number, subject: booklet.sections.find(([,last]) => number <= last)![0],
       prompt: `Marque sua resposta à questão ${number} do caderno.`,
-      options: ['A','B','C','D','E'].slice(0,booklet.optionCount), result: answer,
+      options: booklet.binary ? ['C','E'] : ['A','B','C','D','E'].slice(0,booklet.optionCount), result: answer,
       explanation: comment ?? `Gabarito publicado para a questão ${number}: alternativa ${answer}.`,
       tip: 'Releia o enunciado e anote por que a alternativa do gabarito responde à pergunta.',
       exam: { label: booklet.label, url: booklet.paper, key: booklet.key },

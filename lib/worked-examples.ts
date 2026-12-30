@@ -1,6 +1,9 @@
+import { courseExamples } from './courses/examples'
+
 type WorkedExample = { prompt: string; steps: string[]; takeaway: string }
 
 export const workedExamples: Partial<Record<string, WorkedExample>> = {
+  ...courseExamples,
   pmesPortugues: {
     prompt:'Compare “Informei a equipe da alteração” com “Informei à equipe a alteração”. O que muda?',
     steps:['O verbo informar admite a estrutura informar alguém de algo ou informar algo a alguém.',

@@ -35,7 +35,7 @@ export function EnemFiles({ year }: { year: number }) {
 function PaperFiles({ paper }: { paper: (typeof papers)[number] }) {
   return <div className={styles.actions}>
     {paper.note && <p className="study-note">{paper.note}</p>}
-    {paper.withoutBooklet && <PersonalBooklet title={paper.year + ' · ' + paper.title}/>}
+    {paper.withoutBooklet && <PersonalBooklet edition={paper.contest} title={paper.year + ' · ' + paper.title}/>}
     {!paper.files.length && <p className="study-note">Prova e gabarito desta edição ainda indisponíveis no portal.</p>}
     {paper.files.map(file => <DocumentLink key={file.url} title={paper.year + ' · ' + paper.title} file={file}/>)}
   </div>

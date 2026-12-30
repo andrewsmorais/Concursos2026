@@ -64,6 +64,34 @@ export function vunespWriting(contestId: string | undefined) {
 }
 
 export function contestWritingRubric(contestId: string | undefined) {
+  if (contestId === 'ses-df-01') return {
+    name:'Administrador da SES-DF',scale:30,
+    format:'Cebraspe · texto dissertativo sobre atualidades em até 30 linhas. Mínimo de 15 pontos. Da nota de conteúdo, desconte seis vezes o número de erros dividido pelas linhas escritas.',
+    criteria:[
+      ['Conteúdo','Respondi a cada aspecto pedido com uma ideia e uma evidência concreta?'],
+      ['Estrutura','Cada parágrafo desenvolve uma etapa do raciocínio e se conecta à tese?'],
+      ['Linguagem','Revisei a grafia, as escolhas de palavras e a construção dos períodos?'],
+    ] as const,
+  }
+  if (contestId === 'trt23-08') return {
+    name:'Técnico Judiciário do TRT-23',scale:10,fcc:true,
+    format:'FCC · dissertação argumentativa de 20 a 30 linhas. Mínimo de 6 pontos ou 4,80 nas hipóteses do item 13.12.2.1 do edital.',
+    criteria:[
+      ['Recorte temático · até 2','Defendi uma posição precisa dentro do recorte da proposta?'],
+      ['Interpretação crítica · até 2','Analisei o texto de apoio, em vez de copiar suas frases?'],
+      ['Progressão textual · até 3','Os exemplos fazem o argumento avançar até a conclusão?'],
+      ['Norma-padrão · até 3','Conferi concordância, regência e pontuação na versão final?'],
+    ] as const,
+  }
+  if (contestId === 'seedf-73') return {
+    name:'Analista de Apoio Administrativo da SEEDF',scale:40,quadrix:true,
+    format:'Quadrix · texto dissertativo de 20 a 30 linhas sobre o conteúdo programático. Mínimo de 20 pontos. Dê de 0 a 3 em cada critério. A soma ponderada é dividida por 0,75.',
+    criteria:[
+      ['Conteúdo e atendimento ao comando · peso 7,5','Respondi a todos os pontos e justifiquei as decisões com conceitos do programa?'],
+      ['Organização textual · peso 1,5','Cada argumento tem uma função, com começo, desenvolvimento e conclusão?'],
+      ['Domínio da língua · peso 1','A escrita segue o padrão formal e o vocabulário é preciso?'],
+    ] as const,
+  }
   if (contestId === 'seduc-sp-01-2026') return {
     name:'Professor de Língua Portuguesa da Seduc-SP',scale:10,manualScore:true,
     format:'FGV · duas questões, com até 20 linhas e 10 pontos por resposta. Na prova completa, é preciso obter ao menos 10 pontos somados e nota acima de zero em cada questão.',
@@ -101,6 +129,54 @@ export function contestWritingRubric(contestId: string | undefined) {
 
 const cpnuAdministration = 'https://conhecimento.fgv.br/sites/default/files/concursos/bloco-tematico-5-administracao-bl5-tipo-1.pdf'
 const contestTopics: Record<string, WritingTopic[]> = {
+  'ses-df-01': [
+    {id:'ses-acesso',title:'Acesso aos serviços públicos digitais',label:'SES-DF · Treino autoral · Inclusão digital',
+      guide:['Em até 30 linhas, explique duas causas da exclusão digital, seu efeito sobre o acesso a um serviço e uma forma de avaliar uma solução.',
+        'Compare dificuldade de conexão e dificuldade de uso.','Escolha uma medida que revele quantos pedidos chegam ao fim.'],
+      model:['Quando o agendamento depende de um aplicativo, ter um telefone não garante atendimento. O custo da conexão pode impedir o envio dos documentos, e uma interface pouco acessível pode fazer o usuário abandonar o pedido.',
+        'Uma solução é combinar atendimento assistido nas unidades com um formulário que permita retomar o preenchimento. O primeiro recurso oferece orientação e o segundo evita perder os dados quando a conexão falha.',
+        'Para avaliar a mudança, a administração pode comparar a proporção de pedidos concluídos em cada canal antes e depois do ajuste. A diferença entre regiões ajuda a localizar barreiras persistentes.',
+        'Comentário. A resposta distingue as causas e liga cada medida ao problema que pretende resolver.']},
+    {id:'ses-clima',title:'Calor extremo e desigualdade nas cidades',label:'SES-DF · Treino autoral · Atualidades',
+      guide:['Discuta em até 30 linhas como a organização urbana afeta a exposição ao calor. Apresente uma consequência social, uma medida imediata e uma ação de longo prazo.',
+        'Parta de uma situação urbana concreta.','Diferencie atendimento emergencial de prevenção.'],
+      model:['Uma pessoa que espera o ônibus sob o sol enfrenta um risco que depende, em parte, das escolhas de urbanização. A falta de árvores e de cobertura nos pontos agrava a exposição de quem precisa se deslocar nos horários mais quentes.',
+        'Durante um alerta, as autoridades podem abrir pontos de hidratação próximos a terminais e divulgar seus horários. A medida atende ao risco imediato, mas perde efeito quando o serviço é interrompido.',
+        'A arborização planejada e a instalação de abrigos permanentes reduzem a exposição recorrente. Dar prioridade às rotas com maior espera e menor sombra aproxima o investimento de quem mais precisa dele.',
+        'Comentário. O exemplo do transporte dá unidade aos três aspectos pedidos.']},
+  ],
+  'trt23-08': [
+    {id:'trt-tempo',title:'Disponibilidade digital e tempo de descanso',label:'TRT-23 · Treino autoral · Trabalho',
+      guide:['Texto de apoio. Uma equipe pode resolver problemas a qualquer hora, mas cada alerta também interrompe o descanso de quem o recebe. Em uma dissertação de 20 a 30 linhas, defenda uma posição sobre o efeito da disponibilidade permanente na qualidade do trabalho.',
+        'Diferencie a possibilidade de contato da expectativa de resposta imediata.','Examine uma situação que pareça contrariar sua tese.'],
+      model:['A comunicação instantânea permite coordenar equipes distantes, mas a expectativa de resposta contínua reduz a autonomia que a tecnologia prometia oferecer. Preservar intervalos de descanso favorece a qualidade das decisões.',
+        'Uma mensagem sem indicação de prazo pode levar toda a equipe a interromper o descanso por uma tarefa que só será avaliada no dia seguinte. O custo coletivo dessa incerteza supera o pequeno ganho de rapidez.',
+        'Há serviços em que uma ocorrência exige ação imediata. Ainda assim, uma escala de plantão permite identificar quem deve responder sem manter todos em alerta.',
+        'Comentário. O último parágrafo enfrenta uma objeção sem abandonar a posição inicial.']},
+    {id:'trt-linguagem',title:'Clareza e precisão na comunicação pública',label:'TRT-23 · Treino autoral · Cidadania',
+      guide:['Texto de apoio. Uma explicação abreviada pode ser mais acessível e, ao omitir uma exceção, induzir o leitor ao erro. Redija de 20 a 30 linhas sobre a possibilidade de simplificar a comunicação de instituições públicas sem comprometer a precisão.',
+        'Escolha um ato que exija uma decisão do leitor.','Mostre como conservar ressalvas importantes.'],
+      model:['Uma comunicação pública precisa permite ao cidadão entender o que lhe cabe fazer. A presença de termos técnicos é justificável quando protege uma distinção relevante, desde que o leitor consiga identificar suas consequências.',
+        'Considere uma convocação que apresenta a base normativa antes de indicar o prazo. Um leitor pode conhecer a razão do ato e ainda assim perder a data de entrega. Abrir o texto com a ação esperada reduz esse risco.',
+        'As exceções podem aparecer junto à regra que modificam, com exemplos e referência à norma. Assim, clareza e rigor se reforçam porque a informação permanece íntegra e se torna utilizável.',
+        'Comentário. A reorganização da convocação mostra uma solução para a tensão apresentada no tema.']},
+  ],
+  'seedf-73': [
+    {id:'see-dados',title:'Proteção de dados na secretaria escolar',label:'SEEDF · Treino autoral · Gestão de documentos',
+      guide:['Uma escola deve informar às famílias a situação das matrículas. Em 20 a 30 linhas, explique o risco de divulgar uma lista nominal aberta, proponha um fluxo de consulta e descreva como fiscalizar o acesso.',
+        'Aplique finalidade e necessidade ao caso.','Distinga informação pública do atendimento individual.'],
+      model:['A escola precisa comunicar o resultado da matrícula a cada responsável. A publicação de nomes associados a pendências permite que terceiros conheçam a situação de estudantes sem necessidade para esse atendimento.',
+        'A secretaria pode divulgar o calendário e as instruções de consulta a todos e reservar o resultado individual a um canal com identificação do responsável. No balcão, a equipe deve verificar o vínculo antes de informar a pendência.',
+        'A gestão deve limitar permissões por função, registrar consultas e revisar acessos quando um servidor muda de setor. A conferência periódica desses registros permite investigar usos indevidos.',
+        'Comentário. O texto trata de risco, atendimento e controle em parágrafos separados.']},
+    {id:'see-material',title:'Controle de materiais na escola',label:'SEEDF · Treino autoral · Administração de materiais',
+      guide:['O sistema aponta saldo de papel, mas o almoxarifado está vazio. Em 20 a 30 linhas, explique como investigar a divergência, corrigir os registros e reduzir o risco de nova falta.',
+        'Separe a contagem física da apuração documental.','Considere o tempo entre o pedido e a entrega.'],
+      model:['Um saldo positivo sem material disponível exige apuração antes de qualquer ajuste. A equipe deve refazer a contagem, conferir a unidade utilizada e registrar a data de corte do inventário.',
+        'O confronto das notas de recebimento e das requisições de saída pode revelar que caixas foram lançadas como resmas ou que uma retirada ficou sem registro. A correção deve ser documentada e aprovada segundo a rotina da unidade.',
+        'Para prevenir nova falta, a escola pode registrar as saídas no momento da entrega e programar contagens regulares. Um ponto de reposição que considere consumo e prazo de fornecimento permite agir antes de esgotar o saldo.',
+        'Comentário. A solução conserva o histórico do problema e separa controle de estoque de planejamento da compra.']},
+  ],
   'seduc-sp-01-2026': [
     {id:'seduc-fgv-1',title:'Questão 1 · Inferência e leitura de notícias',label:'Seduc-SP · Língua Portuguesa · FGV · Caderno de treino',
       guide:['Uma turma do 9º ano confunde informação explícita com inferência na leitura de notícias. Em até 20 linhas, proponha uma atividade, explique como ela trata o problema e diga como verificaria a aprendizagem.',
