@@ -205,7 +205,8 @@ export default function NotebookEditor({ blocks, onChange, onPrintPage, storageF
       onMouseDown={event => { if ((event.target as HTMLElement).closest('button')) event.preventDefault() }}>
       <button type="button" className={css.format} aria-label="Título e formatação" aria-expanded={menu === 'format'}
         title="Título e formatação" onClick={() => open('format')}><b>Aa</b><span>Título</span><ChevronDown /></button>
-      {blockMenu && <button type="button" aria-expanded={menu === 'blocks'} onClick={() => open('blocks')}>
+      {blockMenu && <button type="button" className={css.addBlock} title="Adicionar bloco" aria-label="Adicionar bloco"
+        aria-expanded={menu === 'blocks'} onClick={() => open('blocks')}>
         <FilePlus2 /><span>Adicionar bloco</span>
       </button>}
       <button type="button" aria-label="Lista de verificação" title="Lista de verificação" aria-pressed={editor.isActive('taskList')}

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { BookOpen, ChevronDown, Ellipsis, Lightbulb, Maximize2, Menu, Minimize2, Plus, RotateCcw, Star, Target, Trash2 } from 'lucide-react'
+import { BookOpen, ChevronDown, Ellipsis, Lightbulb, Maximize2, Menu, Minimize2, Plus, RotateCcw, Share2, Star, Target, Trash2 } from 'lucide-react'
 import type { Anchor } from '../../lib/annotations'
 import { lessons } from '../../lib/visual-lessons'
 import { descendants, duplicatePages, noteName, pageContent, pageLabel, updatePage, type PageContent, type StudyNote } from '../../lib/note-pages'
@@ -158,14 +158,14 @@ export default function Notes({ scope, notes, selected, onSelect, onChange, onBa
     </aside>
     <div className={css.page}>
       <div className={css.topbar}>
-        <button type="button" className={css.mobileBack} onClick={() => setLayout('list')}><Menu size={17}/>Páginas</button>
+        <button type="button" className={css.mobileBack} aria-label="Páginas" onClick={() => setLayout('list')}><Menu size={17}/><span>Páginas</span></button>
         <span className={css.path}>{note ? pageLabel(notes, note) : 'Caderno de estudo'}</span>
         {note && <>
           <button type="button" aria-label={focus ? 'Sair do modo foco' : 'Modo foco'} title={focus ? 'Sair do modo foco' : 'Modo foco'}
             onClick={() => setFocus(!focus)}>{focus ? <Minimize2 size={18}/> : <Maximize2 size={18}/>}</button>
           <button type="button" aria-label={note.favorite ? 'Remover dos favoritos' : 'Favoritar página'} aria-pressed={Boolean(note.favorite)}
             onClick={() => update({ favorite: !note.favorite })}><Star size={18} fill={note.favorite ? 'currentColor' : 'none'}/></button>
-          <button type="button" aria-expanded={panel === 'share'} onClick={() => toggle('share')}>Compartilhar</button>
+          <button type="button" className={css.share} aria-label="Compartilhar" title="Compartilhar" aria-expanded={panel === 'share'} onClick={() => toggle('share')}><Share2 size={17}/><span>Compartilhar</span></button>
           <button type="button" aria-label="Ações da página" aria-expanded={panel === 'actions'} onClick={() => toggle('actions')}><Ellipsis size={20}/></button>
         </>}
       </div>

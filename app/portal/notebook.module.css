@@ -1,4 +1,5 @@
 .notebook {
+  container: notebook / inline-size;
   --gold: #936000;
   --tint: #fff1c5;
   --rule: 2rem;
@@ -147,15 +148,17 @@
 .rich table { border-collapse: collapse; width: 100%; table-layout: fixed; background: var(--paper); }
 .rich :is(th,td) { border: 1px solid var(--line); padding: 0 .4rem; position: relative; }
 .rich :global(.selectedCell) { background: var(--wash); }
-@media (max-width: 650px) {
+@container notebook (max-width: 40rem) {
   .notebook .toolbar { gap: 0; padding-inline: .25rem; }
-  .toolbar .format { gap: .15rem; padding-inline: .15rem; }
-  .format span, .meta time { display: none; }
-  .toolbar button { min-width: 0; flex: 1; }
-  .toolbar .space { flex: .3; }
-  .format svg { display: none; }
+  .notebook .toolbar > button { flex: 1; min-width: 0; padding-inline: 0; }
+  .format span, .addBlock span, .format svg, .meta time, .toolbar .space { display: none; }
   .rich .content { font-size: 1rem; }
   .status, .meta { padding: .65rem .75rem; }
+}
+@container notebook (max-width: 21rem) {
+  .notebook .toolbar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: .25rem; }
+  .panel { max-height: calc(100dvh - 10rem); }
+  .markChoices { flex-wrap: wrap; }
 }
 @media print {
   .rich { --paper: white; color: #111; }

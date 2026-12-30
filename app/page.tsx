@@ -12,7 +12,8 @@ import publicStyles from './public.module.css'
 import styles from './landing.module.css'
 
 const title = 'Enem e concursos públicos | Trilha da Prova'
-const description = 'Estude para o Enem, PM-SP, TJSP, SEAP-PE, São José dos Pinhais e Seduc-SP com apostilas, simulados, redação e plano de estudo.'
+const contestNames = new Intl.ListFormat('pt-BR').format(publicPreparations.map(item => item.label))
+const description = `Estude para o Enem, ${contestNames} com apostilas, simulados e redação.`
 
 export const metadata: Metadata = {
   title: { absolute: title },
@@ -24,18 +25,22 @@ export const metadata: Metadata = {
 
 const faqs = [
   ['O que é a Trilha da Prova?', 'É um portal independente de preparação para o Enem e para a etapa escrita de concursos públicos selecionados. Reúne apostilas, simulados, treino de redação, anotações e organização da rotina.'],
-  ['Quais concursos têm preparação disponível?', 'PM-SP Aluno-Soldado, TJSP Escrevente do Interior, SEAP-PE Policial Penal, São José dos Pinhais Agente Administrativo (cargo 201) e Seduc-SP Professor de Língua Portuguesa.'],
+  ['Quais concursos têm preparação disponível?', <ul className={styles.faqTracks} key="concursos">
+    {publicPreparations.map(item => <li key={item.href}>
+      <Link href={item.href}>{item.title.includes(item.label) ? item.title : `${item.label} · ${item.title}`}</Link>
+    </li>)}
+  </ul>],
   ['Como funciona a correção dos simulados?', 'Nas questões objetivas, você marca as alternativas e recebe o resultado e as respostas de referência ao entregar. Nos treinos dissertativos, escreva e compare seu raciocínio com a resolução comentada.'],
   ['Consigo baixar a apostila e estudar pelo celular?', 'Sim. Você pode ler a apostila no celular ou tablet e exportar materiais em PDF A4 para estudar offline. No portal, alterne entre leitura e mapa visual e ajuste o tema da folha.'],
   ['Como posso conhecer o portal antes de assinar?', `A prévia pode ser explorada sem conta. Há ${plan.trialDays} dias gratuitos para contas cadastradas.`],
 ] as const
 
 const benefits = [
-  'Apostilas digitais com modo leitura e mapas visuais',
-  'Simulados por disciplina, com gabaritos comentados',
+  'Apostilas em PDF e mapas visuais',
+  'Simulados por disciplina com correção comentada',
   'Treino de redação para o Enem e concursos',
-  'Plano de estudo, agenda e acompanhamento do progresso',
-  'Caderno de notas e acesso pelo celular ou computador',
+  'Plano de estudo, agenda e progresso',
+  'Caderno de notas no celular e no computador',
 ]
 
 const tools = [
@@ -109,18 +114,24 @@ export default function Home() {
       <section className={`${publicStyles.container} ${styles.section}`} aria-labelledby="plano">
         <div className={styles.intro}>
           <h2 id="plano">Escolha seu plano</h2>
-          <p>{plan.trialDays} dias grátis para contas cadastradas.</p>
+          <p>Os dois planos incluem todos os recursos. Cadastre-se e teste por {plan.trialDays} dias grátis.</p>
         </div>
         <div className={styles.plan}>
           {Object.entries(subscriptionPlans).map(([code, offer]) => <div key={code}
             className={styles.planDetail} data-featured={code === 'anual' || undefined}>
             <div className={styles.planTitle}>
               <h3>{offer.name}</h3>
-              {code === 'anual' && <span>{annualDiscount}% de desconto</span>}
+              {code === 'anual' && <span className={styles.discount}><b>{annualDiscount}%</b> de desconto</span>}
             </div>
-            <p className={styles.price}><strong>{offer.price}</strong> <span>por {offer.period}</span></p>
-            {code === 'anual' && <p className={styles.savings}>Economize <strong>{annualSavings}</strong> frente a 12 mensalidades ({annualReference}).</p>}
-            <ul>{benefits.map(benefit => <li key={benefit}><Check size={16} aria-hidden="true"/>{benefit}</li>)}</ul>
+            <p className={styles.price}>
+              <strong><span>R$ </span>{offer.price.replace(/^R\$\s*/, '')}</strong> por {offer.period}
+            </p>
+            <p className={styles.comparison}>
+              {code === 'anual'
+                ? <><strong>Economize {annualSavings}</strong> em relação a 12 mensalidades.</>
+                : <>Pague mês a mês. Em 12 meses, o total é de <strong>{annualReference}</strong>.</>}
+            </p>
+            <ul>{benefits.map(benefit => <li key={benefit}><Check size={18} strokeWidth={2.5} aria-hidden="true"/>{benefit}</li>)}</ul>
             <Link href={`/assinar?plano=${code}`} className={styles.primary}>Ver {offer.name.toLowerCase()} <ArrowRight size={17} aria-hidden="true"/></Link>
           </div>)}
         </div>
@@ -131,7 +142,7 @@ export default function Home() {
           <h2 id="perguntas">Perguntas frequentes</h2>
           <div>{faqs.map(([question, answer]) => <details key={question}>
             <summary>{question}<Plus size={17} aria-hidden="true"/><Minus size={17} aria-hidden="true"/></summary>
-            <p>{answer}</p>
+            {typeof answer === 'string' ? <p>{answer}</p> : answer}
           </details>)}</div>
         </div>
       </section>

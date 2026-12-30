@@ -12,7 +12,7 @@
 .sidebar { border-inline-end: 1px solid var(--line); padding: 1rem .75rem; background: var(--wash); }
 .sidebarTitle { display: grid; align-items: center; gap: .65rem; margin-bottom: .85rem; }
 .sidebarTitle h2 { margin: 0; }
-.page { min-width: 0; }
+.page { min-width: 0; container: note-page / inline-size; }
 .workspace button, .sharedPage button {
   display: inline-flex; align-items: center; justify-content: center; gap: .38rem;
   min-height: 2.55rem; margin: 0; padding: .36rem .55rem; color: inherit;
@@ -35,7 +35,7 @@
 .treeRow .disclosure { min-width: 1.7rem; padding-inline: .2rem; }
 .disclosure[aria-expanded='false'] svg { rotate: -90deg; }
 .topbar { display: flex; align-items: center; justify-content: flex-end; gap: .2rem; flex-wrap: wrap; padding: .65rem .75rem; border-bottom: 1px solid var(--line); }
-.path { flex: 1 1 8rem; color: var(--muted); font-size: .82rem; }
+.path { flex: 1 1 8rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: .82rem; }
 .topbar .mobileBack { display: none; }
 .document { max-width: 52rem; padding: clamp(1rem, 3.5vw, 2.25rem); margin-inline: auto; }
 .cover { height: clamp(4.5rem, 13vw, 9rem); background: linear-gradient(110deg, #242964, #686fe0); }
@@ -67,7 +67,12 @@
   .topbar .mobileBack { display: inline-flex; }
   .workspace[data-focus] .mobileBack { display: none; }
 }
-@media (max-width: 420px) {
-  .topbar { justify-content: flex-start; }
+@container note-page (max-width: 26rem) {
+  .topbar { justify-content: space-between; padding-inline: .45rem; }
+  .topbar button { min-width: 2.6rem; }
+  .share span { display: none; }
   .path { order: -1; flex-basis: 100%; }
+}
+@container note-page (max-width: 18rem) {
+  .mobileBack span { display: none; }
 }
