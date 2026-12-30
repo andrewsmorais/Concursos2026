@@ -12,7 +12,15 @@ export const pmesp2026 = {
 }
 export const sjp2017 = {
   key: '/editais/sjp-2017-gabarito.pdf',
+  notice: '/editais/sjp-2017-edital.pdf',
+  change: '/editais/sjp-2017-retificacao.pdf',
+  reasons: '/editais/sjp-2017-recursos.pdf',
   archive: 'https://editaisconcursos.sjp.pr.gov.br/servicos/editaisconcursos/concurso_detalhes.php?cod=141&tipo=A',
+}
+export const sjpCamara2016 = {
+  paper: '/editais/sjp-camara-2016-prova.pdf',
+  key: '/editais/sjp-camara-2016-gabarito.pdf#page=4',
+  notice: '/editais/sjp-camara-2016-edital.pdf',
 }
 export const seresPe2022 = {
   writingKey: 'https://cdn.cebraspe.org.br/concursos/seres_pe_21/arquivos/seres_pe_21_padro_de_resposta_definitivo.pdf',

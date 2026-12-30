@@ -3,6 +3,8 @@ import { chapterPractice } from '../../lib/study-map'
 import { chapterReferences, type Edition } from '../../lib/study-library'
 import { lessons } from '../../lib/visual-lessons'
 import type { Question } from '../../lib/study'
+import type { sjpHistoricalResult } from '../../lib/contest-booklets'
+import { formatNumber, topicLabels } from '../../lib/study'
 
 const ink = '#17244a'
 const tones = ['#244d9b','#a33229','#16675e','#71500a','#65358c','#225a86']
@@ -84,7 +86,67 @@ export function makePracticePaper(edition:Edition,ids:string[]) {
   return makeQuestionPaper(edition.title,chapterPractice(ids))
 }
 
-export function makeQuestionPaper(title:string, questions:Question[], sections?:[string,number][]) {
+export function makeAnswerCard(title:string, questions:Question[], note?:string, pdf=new jsPDF({unit:'mm',format:'a4',compress:true})) {
+  pdf.setFillColor(ink).rect(0,0,210,33,'F')
+  pdf.setTextColor('#ffffff').setFont('helvetica','bold').setFontSize(17).text('Trilha da Prova   /   Cartão de respostas',15,15)
+  pdf.setFont('helvetica','normal').setFontSize(11).text(title,15,25)
+  pdf.setTextColor(ink).text('Nome _______________________________________     Data _____ / _____ / ______',15,47)
+  pdf.setFontSize(10).text(note ?? 'Preencha um círculo por questão. Depois, passe suas respostas para o simulado no portal.',15,59,{maxWidth:180})
+  const rows = Math.ceil(questions.length / 2)
+  questions.forEach((question,index) => {
+    const x = index < rows ? 15 : 109
+    const y = 78 + index % rows * 7.6
+    if (index % rows % 2 === 0) pdf.setFillColor('#eff2fb').roundedRect(x,y-5,86,7.5,1,1,'F')
+    pdf.setTextColor(ink).setFont('helvetica','bold').setFontSize(10).text(String(question.number ?? index+1).padStart(2,'0'),x+4,y)
+    question.options.forEach((_,i)=>{
+      const center = x+19+i*14
+      pdf.setDrawColor('#5b6887').circle(center,y-1.3,2.8)
+      pdf.setFont('helvetica','normal').setFontSize(8).text(letters[i],center,y-0.35,{align:'center'})
+    })
+  })
+  pdf.setFontSize(10).setTextColor(ink).text('trilhadaprova.com.br    /    Simulado',15,283)
+  return pdf
+}
+
+export function makeHistoricalReview(title:string, questions:Question[], answers:Record<string,{result:string}>,
+  score:NonNullable<ReturnType<typeof sjpHistoricalResult>>) {
+  const pdf = new jsPDF({unit:'mm',format:'a4',compress:true})
+  let y = 0
+  function header() {
+    pdf.setFillColor(ink).rect(0,0,210,33,'F')
+    pdf.setTextColor('#ffffff').setFont('helvetica','bold').setFontSize(17).text('Trilha da Prova   /   Correção',15,15)
+    pdf.setFont('helvetica','normal').setFontSize(11).text(title,15,25)
+    pdf.setTextColor(ink).setFontSize(9).text('São José dos Pinhais   /   Agente Administrativo',15,286)
+    pdf.text(String(pdf.getNumberOfPages()),195,286,{align:'right'})
+    y = 45
+  }
+  header()
+  pdf.setFontSize(14).setFont('helvetica','bold').text(formatNumber(score.total)+' de 100 pontos',15,y)
+  y+=9
+  pdf.setFontSize(10).setFont('helvetica','normal')
+  for (const section of score.sections) {
+    pdf.text(topicLabels[section.subject],15,y)
+    pdf.text(section.hits+' de '+section.count,112,y)
+    pdf.text(formatNumber(section.points)+' pontos',195,y,{align:'right'})
+    y+=6
+  }
+  pdf.text(score.city ? 'Mínimos de 2017 · 50 pontos, 6 acertos específicos e 14 nas demais disciplinas em conjunto.'
+    : 'Mínimo de 2016 · 50 pontos. A nota inclui 1,6 ponto pela questão 15 anulada.',15,y+3)
+  y+=16
+  for (const q of questions) {
+    const lines = wrap(pdf,q.explanation,180,10)
+    if (y + lines.length * 5 + 9 > 277) {pdf.addPage();header()}
+    const answer = answers[q.id]?.result
+    const correct = answer === q.result
+    pdf.setFont('helvetica','bold').setFontSize(10).setTextColor(correct ? '#16675e' : '#a33229')
+    pdf.text('Questão '+q.number+'    /    '+(correct?'Acerto':'Revisar')+'    /    Marcada '+(answer || '-')+'    /    Gabarito '+q.result,15,y)
+    pdf.setTextColor(ink).setFont('helvetica','normal').text(lines,15,y+6,{lineHeightFactor:1.25})
+    y+=lines.length*5+12
+  }
+  return pdf
+}
+
+export function makeQuestionPaper(title:string, questions:Question[], sections?:[string,number][], includeKey=true) {
   const pdf = new jsPDF({unit:'mm',format:'a4',compress:true})
   let y = 0
   function heading(label:string) {
@@ -98,7 +160,8 @@ export function makeQuestionPaper(title:string, questions:Question[], sections?:
     y += lines.length*5+3
   }
   heading(sections ? 'Simulado objetivo' : 'Apostila · Versão prova')
-  block(wrap(pdf,'Questões autorais. Marque uma alternativa por questão. Consulte o gabarito comentado no final.',180,11))
+  block(wrap(pdf,'Questões autorais. Marque uma alternativa por questão. ' + (includeKey
+    ? 'Consulte o gabarito comentado no final.' : 'Registre suas respostas na mesma tentativa do portal. A ordem das alternativas muda a cada tentativa.'),180,11))
   let start = 0
   const labels = new Map(sections?.map(([label,count]) => {
     const entry = [start,label] as const
@@ -115,6 +178,8 @@ export function makeQuestionPaper(title:string, questions:Question[], sections?:
     options.forEach(lines=>block(lines))
     y+=3
   })
+  if (sections) makeAnswerCard(title, questions, undefined, pdf.addPage())
+  if (!includeKey) return pdf
   pdf.addPage()
   heading('Gabarito comentado')
   questions.forEach((question,index)=>block(wrap(pdf,`${index+1}. ${letters[question.options.indexOf(question.result)]} · ${question.explanation}`,180,11)))

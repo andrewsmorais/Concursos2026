@@ -42,7 +42,7 @@ function ContestDetails({ contest, status, selected, onSelect, onAgenda, onBook,
   onSelect: () => void
   onAgenda: () => void
   onBook: () => void
-  onSimulation: () => void
+  onSimulation: (key?:string) => void
 }) {
 
   const book = programs[contest.id]
@@ -71,13 +71,13 @@ function ContestDetails({ contest, status, selected, onSelect, onAgenda, onBook,
       {contest.city && <div><dt>Município</dt><dd>{contest.city}</dd></div>}
     </dl>
     {contest.details && <p>{contest.details}</p>}
-    <ContestPapers contestId={contest.id}/>
+    <ContestPapers contestId={contest.id} onPractice={onSimulation}/>
     <ContestNotices contestId={contest.id}/>
     <div className={styles.actions}>
       <button type="button" className="study-secondary" onClick={onSelect}>{selected ? 'Ver meu plano neste concurso' : 'Focar neste concurso'}</button>
       <button type="button" className="study-secondary" onClick={onAgenda}>{selected ? 'Ver minha agenda' : 'Acompanhar na minha agenda'}</button>
       <button type="button" className="study-secondary" onClick={onBook}>Abrir apostila</button>
-      <button type="button" className="study-secondary" onClick={onSimulation}>Montar simulado</button>
+      <button type="button" className="study-secondary" onClick={() => onSimulation()}>Montar simulado</button>
     </div>
     <div className={styles.links}>
       {notice ? <StudyPdf title={contest.notice} source={notice}>Ler edital</StudyPdf> :
@@ -100,7 +100,7 @@ export default function Agenda({ track, view, selectedContestId, onSelectContest
   onSelectContest: (contest: Contest) => void
   onContestAgenda: (contest: Contest) => void
   onContestBook: (contest: Contest) => void
-  onContestSimulation: (contest: Contest) => void
+  onContestSimulation: (contest: Contest, key?:string) => void
   onTrainEssay: (theme: string) => void
 }) {
   const [year, setYear] = useState(view ? 0 : 2027)
@@ -237,7 +237,7 @@ export default function Agenda({ track, view, selectedContestId, onSelectContest
       contest={contest} status={registrationLabels[registrationStatus(contest, today)]}
       selected={contest.id === selectedContestId} onSelect={() => onSelectContest(contest)}
       onAgenda={() => onContestAgenda(contest)} onBook={() => onContestBook(contest)}
-      onSimulation={() => onContestSimulation(contest)} />)}</ul>}
+      onSimulation={key => onContestSimulation(contest, key)} />)}</ul>}
     {total === 0 && <p>Nenhum registro do catálogo corresponde à busca. Ajuste os filtros ou consulte o Diário Oficial.</p>}
     <a href="https://www.in.gov.br/consulta">Pesquisar mais editais no Diário Oficial da União</a>
   </>

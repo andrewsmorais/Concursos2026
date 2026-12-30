@@ -1,4 +1,5 @@
-import { pmesp2025, pmesp2026, sjp2017, tjsp2025 } from './exam-history-sources'
+import { pmesp2025, pmesp2026, sjp2017, sjpCamara2016, tjsp2025 } from './exam-history-sources'
+import { camaraComments, fundatecDecisions } from './sjp-history'
 import type { ExamSubject } from './exam-history'
 import type { Question } from './study'
 
@@ -9,6 +10,8 @@ type Booklet = {
   paper: string
   key: string
   answers: string
+  optionCount?: 4 | 5
+  note?: string
   sections: readonly [ExamSubject, number][]
 }
 
@@ -38,6 +41,14 @@ export const contestBooklets: Booklet[] = [
     answers:'CBEDACABEABDBCCADABEDBCEDABECEBEDCCEAEAB',
     sections:[['portugues',8],['legislacao',14],['informatica',21],['gerais',28],['especificos',40]],
   },
+  {
+    // Câmara, edital 001/2016, gabarito definitivo p. 4. X keeps the printed numbering.
+    contestId:'sjp-545', prefix:'fauel-sjp-2016-', label:'Câmara · FAUEL 2016 · 39 questões válidas',
+    paper:sjpCamara2016.paper, key:sjpCamara2016.key, optionCount:4,
+    answers:'ABBDDABABCDBACXDACDACAADDADCABDCCACABADA',
+    sections:[['gerais',7],['matematica',17],['portugues',25],['especificos',40]],
+    note:'A questão 15 foi anulada. O cartão passa da 14 para a 16 e a correção acrescenta 1,6 ponto à nota.',
+  },
 ]
 
 const prefix = (booklet: Booklet) => booklet.prefix ?? `vunesp-caderno-${booklet.contestId}-`
@@ -47,15 +58,41 @@ export function contestBookletForId(questionId?: string) {
 }
 
 export const contestBookletQuestions = contestBooklets.flatMap(booklet =>
-  [...booklet.answers].map((answer,index): Question => {
+  [...booklet.answers].flatMap((answer,index): Question[] => {
+    if (answer === 'X') return []
     const number = index + 1
-    return {
+    const comment = booklet.key === sjpCamara2016.key ? camaraComments[number]
+      : booklet.key === sjp2017.key ? fundatecDecisions[number]?.comment : undefined
+    return [{
       id: prefix(booklet) + number,
       number, subject: booklet.sections.find(([,last]) => number <= last)![0],
       prompt: `Marque sua resposta à questão ${number} do caderno.`,
-      options: ['A','B','C','D','E'], result: answer,
-      explanation: `Gabarito publicado para a questão ${number}: alternativa ${answer}.`,
+      options: ['A','B','C','D','E'].slice(0,booklet.optionCount), result: answer,
+      explanation: comment ?? `Gabarito publicado para a questão ${number}: alternativa ${answer}.`,
       tip: 'Releia o enunciado e anote por que a alternativa do gabarito responde à pergunta.',
       exam: { label: booklet.label, url: booklet.paper, key: booklet.key },
-    }
+    }]
   }))
+
+export function questionsForBooklet(booklet: Booklet) {
+  return contestBookletQuestions.filter(item => contestBookletForId(item.id) === booklet)
+}
+
+// Prefeitura 275/2017, items 8.5 and 8.6.1. Câmara 001/2016, items 7.4, 7.5 and 12.13.
+export function sjpHistoricalResult(booklet: Booklet, answers: Record<string, {result:string}>) {
+  const city = booklet.key === sjp2017.key
+  if (!city && booklet.key !== sjpCamara2016.key) return
+  const questions = questionsForBooklet(booklet)
+  const sections = booklet.sections.map(([subject]) => {
+    const items = questions.filter(q => q.subject === subject)
+    const hits = items.filter(q => answers[q.id]?.result === q.result).length
+    const weight = city ? (subject === 'especificos' ? 30 : subject === 'legislacao' ? 15 : 25)
+      : subject === 'especificos' ? 40 : 16
+    return { subject, hits, count:items.length, points:hits * weight / 10, tenths:hits * weight }
+  })
+  const total = (sections.reduce((sum, s) => sum + s.tenths, 0) + (city ? 0 : 16)) / 10
+  const specific = sections.find(s => s.subject === 'especificos')!.hits
+  const other = sections.reduce((sum, s) => sum + s.hits, 0) - specific
+  return { sections, total, specific, other, city, meetsMinimum: total >= 50 && (!city || (specific >= 6 && other >= 14)),
+    notice: (city ? sjp2017 : sjpCamara2016).notice + '#page=10' }
+}

@@ -58,11 +58,11 @@ export const preparationGuides: Record<string, {
     ],
     questions: [
       ['Qual cargo o portal atende?', 'A trilha é para Agente Administrativo, cargo 201, da Prefeitura de São José dos Pinhais. Confira o código e o órgão ao consultar materiais de outras edições.'],
-      ['Provas antigas da prefeitura ajudam?', 'Ajudam a praticar assuntos semelhantes. A prova municipal de 2017 disponível no PCI é da Fundatec. Use o edital da edição atual para confirmar os conteúdos e a distribuição das questões.'],
+      ['Como treinar com as provas anteriores?', 'Em Simulado, abra Prova completa. Para a Prefeitura de 2017, use sua cópia com o cartão de 40 respostas. Para a Câmara de 2016, abra o caderno no portal e responda às 39 questões válidas.'],
     ],
-    history: { label: 'Prova de Agente Administrativo da prefeitura em 2017 no PCI Concursos',
-      url: 'https://www.pciconcursos.com.br/provas/download/agente-administrativo-prefeitura-sao-jose-dos-pinhais-pr-fundatec-2017',
-      context: 'O acervo também retorna provas da Câmara Municipal. Esta referência de 2017 é da prefeitura e pode servir para treino complementar.' },
+    history: { label: 'Treinar com as provas anteriores de São José dos Pinhais',
+      url: '/portal?secao=simulado&prova=sjp-545',
+      context: 'A Prefeitura e a Câmara têm provas diferentes. Confira a correção de cada edição pelos critérios da banca daquele ano e use os simulados autorais para o cargo 201.' },
   },
   'seduc-sp-01-2026': {
     title: 'Como estudar para Professor de Língua Portuguesa da Seduc-SP',

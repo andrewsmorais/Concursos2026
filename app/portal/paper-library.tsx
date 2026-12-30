@@ -3,6 +3,7 @@ import { ExternalLink, LibraryBig } from 'lucide-react'
 import { publishedContests as contests, enemEditions } from '../../lib/exam-catalog'
 import { enemArchive, manual, matrix, papersForContest, publishedPapers as papers, type Reference } from '../../lib/study-library'
 import { internalContestNotice } from '../../lib/contest-documents'
+import { contestBooklets } from '../../lib/contest-booklets'
 import { PersonalBooklet, StudyPdf } from './study-pdf'
 import styles from './portal.module.css'
 import shelf from './book.module.css'
@@ -40,7 +41,7 @@ function PaperFiles({ paper }: { paper: (typeof papers)[number] }) {
   </div>
 }
 
-export function ContestPapers({ contestId }: { contestId: string }) {
+export function ContestPapers({ contestId, onPractice }: { contestId: string; onPractice: (key:string)=>void }) {
   const editions = papersForContest(contestId)
   return <details className={styles.exitNotice}>
     <summary>Provas e gabaritos anteriores</summary>
@@ -48,6 +49,10 @@ export function ContestPapers({ contestId }: { contestId: string }) {
       <strong>{paper.year} · {paper.title}</strong>
       <p className="study-note">{paper.board} · {paper.withoutBooklet ? 'Documentos sem o caderno' : 'Prova e gabarito'}</p>
       <PaperFiles paper={paper}/>
+      {contestBooklets.filter(booklet => booklet.contestId === contestId && paper.files.some(file => file.url === booklet.key))
+        .map(booklet => <button key={booklet.key} type="button" onClick={() => onPractice(booklet.key)}>
+          Responder e corrigir · {paper.year}
+        </button>)}
     </li>)}</ul> : <p>O acervo deste concurso ainda não tem provas anteriores cadastradas.</p>}
   </details>
 }

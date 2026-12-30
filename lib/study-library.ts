@@ -1,4 +1,4 @@
-import { pmesp2025, pmesp2026, seresPe2022, sjp2017, tjsp2025 } from './exam-history-sources'
+import { pmesp2025, pmesp2026, seresPe2022, sjp2017, sjpCamara2016, tjsp2025 } from './exam-history-sources'
 import { pastQuestions, essayPaper } from './exam-history'
 import { isPublishedContest, publishedContests, enemEditions, enemPdf, type Contest } from './exam-catalog'
 import { studySubjects, type Syllabus } from './study-plan'
@@ -352,20 +352,22 @@ export const papers: Paper[] = [
     title: 'Prefeitura de São José dos Pinhais · Agente Administrativo · Cargo 01', year:2017, state:'PR', board:'Fundatec',
     contest:'sjp-545', archive:sjp2017.archive,
     withoutBooklet: true,
-    note: 'O caderno de 2017 não está disponível para download no portal. Para corrigir sua cópia de 40 questões, escolha Fundatec 2017 em Simulado → Prova completa. O cargo atual é o 201.',
+    note: 'O caderno de 2017 não está disponível para download no portal. Use sua cópia para responder às 40 questões e conferir a nota por disciplina. O cargo atual é o 201.',
     files: [
       { label: 'Gabarito definitivo · Cargo 01', url: sjp2017.key },
-      { label: 'Justificativas da banca · Edital 323/2017', url: '/editais/sjp-2017-recursos.pdf' },
-      { label: 'Edital anterior · 275/2017', url: '/editais/sjp-2017-edital.pdf' },
+      { label: 'Justificativas da banca · Edital 323/2017', url: sjp2017.reasons },
+      { label: 'Edital anterior · 275/2017', url: sjp2017.notice },
+      { label: 'Retificação · 278/2017', url: sjp2017.change },
     ],
   },
   {
     title: 'Câmara de São José dos Pinhais · Agente Administrativo', year: 2016, state: 'PR', board: 'FAUEL',
-    contest: 'sjp-545', archive: 'https://www.pciconcursos.com.br/provas/download/agente-administrativo-camara-de-sao-jose-dos-pinhais-pr-fauel-2016',
-    note: 'Treino complementar de outro órgão. Prova da Câmara de 10/07/2016. Na página 4 do gabarito, procure Agente Administrativo. Questão 15 anulada.',
+    contest: 'sjp-545', archive: sjpCamara2016.paper,
+    note: 'Treino complementar de outro órgão. Responda às 39 questões válidas da Câmara. A questão 15 foi anulada e vale 1,6 ponto para todos.',
     files: [
-      { label: 'Prova da Câmara · 40 questões', url: '/editais/sjp-camara-2016-prova.pdf' },
-      { label: 'Gabarito definitivo · Página 4', url: '/editais/sjp-camara-2016-gabarito.pdf#page=4' },
+      { label: 'Prova da Câmara · 40 questões', url: sjpCamara2016.paper },
+      { label: 'Gabarito definitivo · Página 4', url: sjpCamara2016.key },
+      { label: 'Edital da Câmara · 001/2016', url: sjpCamara2016.notice },
     ],
   },
   {

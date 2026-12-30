@@ -1,14 +1,21 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import styles from './portal.module.css'
 
-// Keep personal copies in this reader only, outside the synced study data.
+// The archive and the answer card use the same local copy, never synced with study data.
+const LocalCopy = createContext<{source:string; setSource:(source:string)=>void} | null>(null)
+
+export function PersonalBookletSession({ children }: { children: ReactNode }) {
+  const [source, setSource] = useState('')
+  useEffect(() => () => { if (source) URL.revokeObjectURL(source) }, [source])
+  return <LocalCopy.Provider value={{source, setSource}}>{children}</LocalCopy.Provider>
+}
+
 export function PersonalBooklet({ title }: { title: string }) {
   const input = useRef<HTMLInputElement>(null)
-  const [source, setSource] = useState('')
+  const {source, setSource} = useContext(LocalCopy)!
   const [error, setError] = useState(false)
-  useEffect(() => () => { if (source) URL.revokeObjectURL(source) }, [source])
   return <div>
-    <p className="study-note">Use o caderno impresso ou abra seu PDF neste aparelho. O arquivo fica só nesta tela.</p>
+    <p className="study-note">Use o caderno impresso ou abra seu PDF de 2017. Ele fica apenas nesta aba até você removê-lo ou recarregar a página.</p>
     <input type="file" ref={input} aria-label="PDF do caderno pessoal" style={{ display: 'none' }}
       accept=".pdf,application/pdf" onChange={async event => {
       const file = event.currentTarget.files?.[0]
@@ -26,6 +33,7 @@ export function PersonalBooklet({ title }: { title: string }) {
       <button type="button" className="study-secondary" onClick={() => input.current?.click()}>
         {source ? 'Trocar PDF' : 'Escolher meu PDF'}
       </button>
+      {source && <button type="button" className="study-secondary" onClick={() => { setSource(''); setError(false) }}>Remover PDF</button>}
     </div>
     {error && <p role="alert">Escolha um arquivo PDF válido.</p>}
   </div>
