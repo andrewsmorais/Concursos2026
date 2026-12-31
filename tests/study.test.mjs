@@ -842,3 +842,31 @@ test('cartões de acervo preservam numeração original e pulam as anulações d
     assert.deepEqual(attemptItems({track:'concursos',topic:'misto',count:n,ids:items.map(q=>q.id),optionSeed:83}),items)
   }
 })
+
+test('a borracha alcança pontos e o meio de traços rápidos sem apagar linhas vizinhas',async()=>{
+  const {hitStroke}=await import('../lib/handwriting.ts')
+  assert.ok(hitStroke([2,4],3,5,2))
+  assert.ok(hitStroke([100,50,500,50],304,49,2))
+  assert.equal(hitStroke([100,50,500,50],413,70,14),false)
+  assert.equal(hitStroke([100,50,500,50],530,50,14),false)
+})
+
+test('a leitura recebe uma folha PNG de tamanho conhecido e não aceita respostas incompletas',async()=>{
+  const {isSheetPng,inkWidth,inkHeight,maxSheetBytes,readTranscript,transcriptionRequest}=await import('../lib/handwriting.ts')
+  const {default:sharp}=await import('sharp')
+  const raw=await sharp({create:{width:inkWidth,height:inkHeight,channels:3,background:'white'}}).png().toBuffer()
+  assert.ok(isSheetPng(raw))
+  assert.equal(isSheetPng(raw.subarray(0,-1)),false)
+  assert.equal(isSheetPng(Buffer.from('https://example.org/image.png')),false)
+  assert.equal(isSheetPng(Buffer.concat([raw,Buffer.alloc(maxSheetBytes)])),false)
+  const wrong=Buffer.from(raw)
+  wrong.writeUInt32BE(160,16)
+  assert.equal(isSheetPng(wrong),false)
+  const body=transcriptionRequest('nvidia/model',raw.toString('base64'))
+  assert.equal(body.messages[1].content[1].image_url.url,'data:image/png;base64,'+raw.toString('base64'))
+  const line='Os aluno estuda.\n\n[ilegível]'
+  assert.equal(readTranscript({finish_reason:'stop',message:{content:line}}),line)
+  assert.equal(readTranscript({finish_reason:'length',message:{content:line}}),undefined)
+  assert.equal(readTranscript({finish_reason:'stop',message:{content:'[ilegível]'}}),undefined)
+  assert.equal(readTranscript({finish_reason:'stop',message:{content:'a'.repeat(6001)}}),undefined)
+})

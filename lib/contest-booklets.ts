@@ -65,11 +65,11 @@ export const contestBooklets: Booklet[] = [
     note:'Cargo 101, tipo A. As questões 21, 23, 35 e 38 foram anuladas e ficam fora do treino. Nesta edição a prova era de múltipla escolha.',
   },
   {
-    contestId:'seedf-73', prefix:'seedf-cespe-2017-', label:'SEEDF · Cebraspe 2017 · Apoio Administrativo · 118 válidas',
+    contestId:'seedf-73', prefix:'seedf-cespe-2017-', label:'SEEDF · Cebraspe 2017 · Técnico em Apoio Administrativo · 118 válidas',
     paper:'/editais/seedf-2017.pdf', key:'/editais/seedf-2017-gab.pdf', binary:true,
     answers:'ECCEECECCEECCECECCCEEECCCECECEECCCEECECECECCEECEECCECEECECCECCEEECCECCEECCEEECCECECEEXCCECCCCCEEECXCEECECEECCCCECCEECEEC',
     sections:[['gerais',50],['especificos',120]],
-    note:'Treino histórico de Técnico, cargo 36. Marque C para certo e E para errado. Os itens anulados 86 e 99 ficam fora da contagem de acertos.',
+    note:'Cargo 36 na nomenclatura de 2017, anterior à Lei distrital 7.142/2022. O treino do cargo 73 segue o edital atual da Quadrix. Marque C para certo e E para errado. Os itens anulados 86 e 99 ficam fora da contagem de acertos.',
   },
 ]
 

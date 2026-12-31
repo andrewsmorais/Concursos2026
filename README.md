@@ -23,9 +23,17 @@ Para testar feedback com IA, defina `STUDY_AI_LOCAL=true` no `.env.local` e exec
 
 A correção em produção usa uma credencial de um serviço NVIDIA autorizado para uso comercial. Configure `NVIDIA_PRODUCTION_CHAT_URL` com a URL HTTPS completa de chat completions, `NVIDIA_PRODUCTION_MODEL` e `NVIDIA_PRODUCTION_API_KEY` no servidor. Aplique a migração de cota de redações e use `STUDY_AI_NVIDIA_PRODUCTION=owner` para testar com texto fictício pela conta proprietária. Depois do teste, `STUDY_AI_NVIDIA_PRODUCTION=true` inclui usuários com teste grátis ou assinatura ativa. A cota é de três solicitações por conta e 100 para todo o portal por dia, no horário de Brasília. A solicitação reserva a vaga antes de chamar a API. As credenciais de prototipagem continuam no desenvolvimento local.
 
+### Redação manuscrita
+
+Em Redação → Escrever à mão, use a caneta ou o mouse. A escrita com o dedo é opcional. Selecione a mão para rolar e use o zoom do caderno para ampliar a folha. Os traços e a transcrição provisória ficam no IndexedDB do navegador por conta e tema. Procure o rascunho em Meus textos. A agenda e o histórico recebem a versão em texto após o registro ou a correção. Baixe o PDF A4 para conservar os traços antes de limpar o navegador ou trocar de aparelho.
+
+Em desenvolvimento, configure um modelo compatível com imagens em `NVIDIA_VISION_MODEL` (por padrão usa `NVIDIA_MODEL`). Em produção, configure `NVIDIA_PRODUCTION_VISION_MODEL` no mesmo serviço comercial, com as permissões e a cota da correção. Cada leitura e cada correção consomem uma solicitação, inclusive em caso de falha do provedor. Para testar, peça a leitura de uma folha fictícia, revise as palavras em dúvida e confirme a correção. Só o comando de leitura envia a imagem dos traços. A correção envia o texto conferido. Sem o serviço, é possível transcrever manualmente, checar o português e registrar a versão.
+
 ## Agenda e fontes
 
 A agenda mostra uma seleção de editais oficiais por ano de prova, com busca textual e filtro por UF. O portal abre as cópias disponíveis de editais, cadernos e gabaritos no leitor de PDF. Consulte o ano, a banca e o cargo ao usar provas anteriores.
+
+Nos cadernos pessoais de TRT-23 (2022) e São José dos Pinhais (2017), o PDF permanece na aba. Para reabrir o arquivo em outro treino no mesmo navegador, marque a opção de guardar. Use Remover PDF para excluir a cópia local. Em aparelhos compartilhados, evite guardar documentos no perfil de prévia.
 
 PM-SP Aluno-Soldado, TJSP Escrevente do Interior, SEAP-PE e São José dos Pinhais têm dois simulados objetivos. Cada caderno tem questões próprias, correção por gabarito e PDF A4. A trilha Seduc-SP cobre Língua Portuguesa e Gestão de Sala de Aula, com treino de duas respostas no formato discursivo.
 

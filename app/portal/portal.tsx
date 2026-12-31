@@ -2,8 +2,11 @@
 
 import '@fontsource-variable/inter'
 import Link from 'next/link'
+import dynamic from 'next/dynamic'
+import { deviceKeys } from './device-storage'
+import ink from './handwriting.module.css'
 import { useEffect, useRef, useState } from 'react'
-import { BookOpenText, CalendarDays, ChartNoAxesColumn, ChevronDown, ClipboardList, Files, House, Menu, NotebookPen, Search, Settings, SquarePen, X } from 'lucide-react'
+import { BookOpenText, CalendarDays, ChartNoAxesColumn, ChevronDown, ClipboardList, Files, House, Keyboard, Menu, NotebookPen, PenLine, Search, Settings, SquarePen, X } from 'lucide-react'
 import { flushSync } from 'react-dom'
 import CloudState from './cloud-state'
 import { labels, type Membership } from '../../lib/subscription'
@@ -59,6 +62,8 @@ import type { PortalLanguage } from './portal-language'
 import { signOut } from '../entrar/actions'
 import styles from './portal.module.css'
 
+const Handwriting = dynamic(() => import('./handwriting'), { ssr: false })
+
 type Mode = 'written' | 'objective'
 type ColorTheme = 'light' | 'dark'
 type Section = 'agenda' | 'calendario' | 'simulado' | 'redacao' | 'progresso' | 'plano' | 'perfil' | 'configuracoes' | 'materiais' | 'notas' | 'pesquisar'
@@ -73,6 +78,7 @@ type Attempt = {
 type FinishedAttempt = Attempt & StudyResult
 type EssayVersion = {
   id: number; key: string; theme: string; text: string; blocks?: WritingBlock[]
+  handwritten?: boolean
   feedback?: Partial<Record<'NVIDIA' | 'OpenAI', string>>
   reviewed?: string[]
   assessment?: EssayAssessment
@@ -83,6 +89,7 @@ export type Study = {
   notes?: StudyNote[]
   paperPrefs?: PaperPrefs
   essayPaper?: EssayPaper
+  writeByHand?: boolean
   bookPaperPrefs?: PaperPrefs
   chapterSelection?: Record<string, string[]>
   reads?: Record<string, Record<string, number>>
@@ -146,7 +153,7 @@ function ExamTimer({ timer, onToggle }: { timer: Timer; onToggle: () => void }) 
   </aside>
 }
 
-export default function Portal({ providers, account, access, owner }: { owner?: boolean; access?: Membership; providers: { nvidia: boolean; openai: boolean; lumi:boolean; productionEssay:boolean }; account?: string }) {
+export default function Portal({ providers, account, access, owner }: { owner?: boolean; access?: Membership; providers: { nvidia: boolean; openai: boolean; lumi:boolean; productionEssay:boolean; handwriting:boolean }; account?: string }) {
   const accountStorage = account ? `${storageKey}:${account}` : storageKey
   const [study, setStudy] = useState<Study>(emptyStudy)
   const [ready, setReady] = useState(false)
@@ -568,18 +575,29 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
   const blocks = asBlocks(study.drafts[draftKey])
   const draft = notebookText(blocks)
   const savedVersions = study.essays.filter(item => item.key === draftKey)
+  const inkPrefix = accountStorage + ':ink:' + writingScope + ':'
+  const [inkDrafts, setInkDrafts] = useState<string[]>([])
+  useEffect(() => {
+    if (section !== 'redacao' || writingPanel !== 'drafts') return
+    let current = true
+    deviceKeys(inkPrefix).then(keys => { if (current) setInkDrafts(keys) })
+      .catch(() => { if (current) setInkDrafts([]) })
+    return () => { current = false }
+  }, [section, writingPanel, inkPrefix])
   const recentDrafts = section === 'redacao' ? [writingScope].flatMap(key => {
     const track = key === 'enem' ? 'enem' as const : 'concursos' as const
     const contestId = key.split(':')[1] ?? ''
     return writingTopics(track, contestId, study.customEssayThemes[key] ?? []).flatMap(topic => {
       const writing = study.drafts[`${key}:${topic.id}`]
-      if (!writing) return []
       const sheets = asBlocks(writing)
       const text = notebookText(sheets).trim()
-      if (!text) return []
       const choice = { track, contestId, year: topic.year?.toString() ?? '', topicId: topic.id }
       const label = contests.find(item => item.id === contestId)?.organization ?? tracks[track]
-      return [{ choice, title: topic.title, text, label, modified: Math.max(...sheets.map(sheet => sheet.modified ?? 0)) }]
+      const rows = text ? [{ choice, title: topic.title, text, label, hand: false, modified: Math.max(...sheets.map(sheet => sheet.modified ?? 0)) }] : []
+      if (inkDrafts.includes(inkPrefix + topic.id)) {
+        rows.push({ choice, title: topic.title, label, hand: true, text: 'Manuscrito neste aparelho', modified: 0 })
+      }
+      return rows
     })
   }).sort((a, b) => b.modified - a.modified) : []
 
@@ -617,7 +635,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
 
   function saveEssay(finished=false) {
     if (!draft.trim()) return
-    if (savedVersions[0]?.text === draft && JSON.stringify(asBlocks(savedVersions[0].blocks ?? savedVersions[0].text)) === JSON.stringify(blocks)) {
+    if (!savedVersions[0]?.handwritten && savedVersions[0]?.text === draft && JSON.stringify(asBlocks(savedVersions[0].blocks ?? savedVersions[0].text)) === JSON.stringify(blocks)) {
       if (finished) addEssayToAgenda(savedVersions[0])
       setEssayStatus('Esta versão já está guardada.')
       return
@@ -631,6 +649,19 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
   function saveFeedback(id: number, provider: 'NVIDIA' | 'OpenAI', text: string) {
     setStudy(previous => ({ ...previous, essays: previous.essays.map(item => item.id === id
       ? { ...item, feedback: { ...item.feedback, [provider]: text } } : item) }))
+  }
+
+  function recordManuscript(text: string, feedback?: string) {
+    const saved = savedVersions.find(v => v.handwritten && v.text === text)
+    if (saved) {
+      if (feedback) saveFeedback(saved.id, 'NVIDIA', feedback)
+      addEssayToAgenda(saved)
+      return
+    }
+    const version: EssayVersion = { id: Date.now(), key: draftKey, theme, text, handwritten: true,
+      feedback: feedback ? { NVIDIA: feedback } : undefined }
+    setStudy(previous => ({ ...previous, essays: [version, ...previous.essays] }))
+    addEssayToAgenda(version)
   }
 
   function assessEnemEssay(version: EssayVersion) {
@@ -754,7 +785,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
     </nav>
     {owner && <Link className={styles.owner} href="/super-admin" prefetch={false}>Super Admin ↗</Link>}
   </>
-  return <PersonalBookletSession key={accountStorage}>
+  return <PersonalBookletSession key={accountStorage} storage={accountStorage}>
   <div className={styles.portal} lang={language} data-tone={prefs.tone} data-collapsed={collapsed || undefined} style={{'--page-zoom': prefs.zoom/100} as React.CSSProperties} data-study-portal data-theme={colorTheme} data-writing={track && section === 'redacao' || undefined}>
     <header className={styles.header}>
       <button type="button" className={styles.menuToggle} aria-label={copy.menu} aria-expanded={compactNav ? mobileMenu : !collapsed}
@@ -1256,8 +1287,12 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
             {writingPanel === 'drafts' && <div className={styles.writingPanel}>
               {recentDrafts.length === 0 && <p>Quando você começar a escrever, seus rascunhos aparecerão aqui.</p>}
               {recentDrafts.map(item => <button type="button" className={styles.draftRow}
-                key={`${item.choice.track}:${item.choice.contestId}:${item.choice.topicId}`}
-                onClick={() => { chooseTheme(item.choice); setWritingPanel(undefined) }}>
+                key={`${item.choice.track}:${item.choice.contestId}:${item.choice.topicId}:${item.hand}`}
+                onClick={() => {
+                  chooseTheme(item.choice)
+                  setStudy(previous => ({ ...previous, writeByHand: item.hand }))
+                  setWritingPanel(undefined)
+                }}>
                 <strong>{item.title}</strong><span>{item.label} · {item.text.slice(0, 120)}</span>
               </button>)}
             </div>}
@@ -1287,6 +1322,19 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
               </details>}
             </div>
             {selectedTopic && <>
+            <div className={ink.modes} role="group" aria-label="Como escrever" data-ruled="">
+              {([['Digitar', Keyboard, false], ['Escrever à mão', PenLine, true]] as const).map(([label, Icon, hand]) =>
+                <button type="button" key={label} aria-pressed={Boolean(study.writeByHand) === hand} onClick={() => {
+                  setStudy(previous => ({ ...previous, writeByHand: hand }))
+                  setFinishedEssay('')
+                  setCheckedText('')
+                  setEssayStatus('')
+                }}><Icon size={18}/>{label}</button>)}
+            </div>
+            {study.writeByHand ? <Handwriting key={draftKey} storage={accountStorage + ':ink:' + draftKey}
+              paper={essayPaper} recognize={providers.handwriting} correct={providers.nvidia || providers.productionEssay}
+              production={providers.productionEssay} activity={{ track: writingChoice.track, contestId: writingChoice.contestId, theme }}
+              saved={savedVersions.filter(v => v.handwritten)} record={recordManuscript}/> : <>
             <Notebook key={draftKey} template={essayPaper} storageFailed={storageFailed} blocks={blocks} onPrintPage={page => printWriting({ theme, text: draft, blocks }, page)} onChange={next => {
               setStudy(previous => ({ ...previous, drafts: { ...previous.drafts, [draftKey]: next } }))
               setCheckedText('')
@@ -1321,8 +1369,8 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                 onClick={() => addEssayToAgenda(savedVersions[0])}>
                 {study.studyLog[writingScope]?.some(item => item.id === `redacao:${savedVersions[0].id}`) ? 'Redação registrada na agenda' : 'Registrar redação na agenda'}
               </button>}
-              {savedVersions[0]?.feedback?.NVIDIA ? <FeedbackText label="NVIDIA" text={savedVersions[0].feedback.NVIDIA} />
-                : (providers.nvidia || providers.productionEssay) && savedVersions[0] && <Feedback label="NVIDIA" actionLabel="Corrigir redação com NVIDIA"
+              {savedVersions[0]?.feedback?.NVIDIA ? <FeedbackText label="Corujinha" text={savedVersions[0].feedback.NVIDIA} />
+                : (providers.nvidia || providers.productionEssay) && savedVersions[0] && <Feedback label="NVIDIA" actionLabel="Corrigir com a Corujinha"
                 notice={providers.productionEssay ? 'Ao pedir uma correção, o texto é enviado à NVIDIA. Evite incluir nomes, contatos ou outros dados pessoais.' : undefined}
                 onFeedback={text => saveFeedback(savedVersions[0].id, 'NVIDIA', text)}
                 payload={{ kind: 'essay', track: writingChoice.track, contestId: writingChoice.contestId, theme, answer: draft }} />}
@@ -1335,13 +1383,14 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                   payload={{ kind: 'essay', provider: 'openai', track: writingChoice.track, contestId: writingChoice.contestId, theme, answer: draft }} />
               </details>}
             </>}
+            </>}
             {savedVersions.length > 0 && <>
               <h3>Minhas versões deste tema</h3>
               {writingChoice.track === 'enem' && <EnemAssessmentHistory versions={savedVersions} />}
               {writingRubric && <ContestAssessmentHistory versions={savedVersions} scale={writingRubric.scale} />}
               {savedVersions.length>=2 && <EssayComparison key={draftKey} versions={savedVersions}/>}
               <div className={styles.review}>{savedVersions.map(version => <details key={version.id}>
-                <summary>Versão de {formatStudyDate(version.id)}{version.feedback && ' · Com correção'}</summary>
+                <summary>Versão de {formatStudyDate(version.id)}{version.handwritten && ' · Manuscrito transcrito'}{version.feedback && ' · Com correção'}</summary>
                 <NotebookText blocks={asBlocks(version.blocks ?? version.text)} />
                 {(finishedEssay !== draftKey || version.id !== savedVersions[0].id) && selfReview(version)}
                 {writingChoice.track === 'enem' && (finishedEssay !== draftKey || version.id !== savedVersions[0].id) && assessEnemEssay(version)}

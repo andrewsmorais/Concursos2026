@@ -22,3 +22,18 @@ export function availableFeedback() {
     productionEssay: false,
   }
 }
+
+export function handwritingProvider() {
+  const production = productionEssayProvider()
+  if (production) {
+    const model = process.env.NVIDIA_PRODUCTION_VISION_MODEL?.trim()
+    return model ? { ...production, model, local: false } : undefined
+  }
+  if (!availableFeedback().nvidia) return undefined
+  return {
+    key: process.env.NVIDIA_API_KEY!.trim(),
+    model: process.env.NVIDIA_VISION_MODEL?.trim() || process.env.NVIDIA_MODEL!.trim(),
+    endpoint: 'https://integrate.api.nvidia.com/v1/chat/completions',
+    local: true, ownerOnly: true,
+  }
+}

@@ -273,13 +273,13 @@ export const papers: Paper[] = [
   {
     title:'SEEDF · Técnico de Gestão Educacional · Apoio Administrativo', year:2017, state:'DF', board:'Cebraspe', contest:'seedf-73',
     archive:'https://www.cebraspe.org.br/concursos/SEE_16_DF',
-    note:'Cargo 36 de nível médio. Os dois blocos servem para praticar assuntos em comum com o cargo atual de Analista.',
+    note:'Em 2017 o cargo 36 de Apoio Administrativo era de nível médio. A Lei distrital 7.142/2022, art. 2º, mudou o nome de Técnico para Analista em Políticas Públicas e Gestão Educacional. O cargo 73 agora exige nível superior. Use este caderno para revisar assuntos em comum e os simulados da Quadrix para treinar o formato atual.',
     files:[{label:'Prova · Básicos e específicos',url:'/editais/seedf-2017.pdf'},{label:'Gabarito definitivo · Dois blocos',url:'/editais/seedf-2017-gab.pdf'}],
   },
   {
     title:'TRT-23 · Técnico Judiciário · Área Administrativa',year:2022,state:'MT',board:'FCC',contest:'trt23-08',
     archive:'https://arquivos.qconcursos.com/prova/arquivo_gabarito/89071/fcc-2022-trt-23-regiao-mt-tecnico-judiciario-area-administrativa-gabarito.pdf', withoutBooklet:true,
-    note:'O caderno T17, tipo 001, não está disponível para redistribuição. Abra sua cópia pessoal aqui para corrigir as 60 questões.',
+    note:'O caderno T17, tipo 001, não está disponível para reprodução por restrição da FCC. Use sua cópia para corrigir as 60 questões. Você pode guardar o PDF no próprio aparelho.',
     files:[{label:'Gabarito · T17 · Tipo 001',url:'/editais/trt23-2022-gab.pdf'}],
   },
   {
