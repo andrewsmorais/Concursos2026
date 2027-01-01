@@ -79,7 +79,7 @@ type FinishedAttempt = Attempt & StudyResult
 type EssayVersion = {
   id: number; key: string; theme: string; text: string; blocks?: WritingBlock[]
   handwritten?: boolean
-  feedback?: Partial<Record<'NVIDIA' | 'OpenAI', string>>
+  feedback?: Partial<Record<'NVIDIA' | 'OpenAI' | 'Claude', string>>
   reviewed?: string[]
   assessment?: EssayAssessment
   contestAssessment?: ContestAssessment
@@ -153,7 +153,7 @@ function ExamTimer({ timer, onToggle }: { timer: Timer; onToggle: () => void }) 
   </aside>
 }
 
-export default function Portal({ providers, account, access, owner }: { owner?: boolean; access?: Membership; providers: { nvidia: boolean; openai: boolean; lumi:boolean; productionEssay:boolean; handwriting:boolean }; account?: string }) {
+export default function Portal({ providers, account, access, owner }: { owner?: boolean; access?: Membership; providers: { nvidia: boolean; openai: boolean; lumi:boolean; productionEssay:boolean; claude:boolean }; account?: string }) {
   const accountStorage = account ? `${storageKey}:${account}` : storageKey
   const [study, setStudy] = useState<Study>(emptyStudy)
   const [ready, setReady] = useState(false)
@@ -646,7 +646,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
     setEssayStatus(storageFailed ? 'Versão disponível apenas nesta sessão.' : 'Versão guardada.')
   }
 
-  function saveFeedback(id: number, provider: 'NVIDIA' | 'OpenAI', text: string) {
+  function saveFeedback(id: number, provider: 'NVIDIA' | 'OpenAI' | 'Claude', text: string) {
     setStudy(previous => ({ ...previous, essays: previous.essays.map(item => item.id === id
       ? { ...item, feedback: { ...item.feedback, [provider]: text } } : item) }))
   }
@@ -654,12 +654,12 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
   function recordManuscript(text: string, feedback?: string) {
     const saved = savedVersions.find(v => v.handwritten && v.text === text)
     if (saved) {
-      if (feedback) saveFeedback(saved.id, 'NVIDIA', feedback)
+      if (feedback) saveFeedback(saved.id, 'Claude', feedback)
       addEssayToAgenda(saved)
       return
     }
     const version: EssayVersion = { id: Date.now(), key: draftKey, theme, text, handwritten: true,
-      feedback: feedback ? { NVIDIA: feedback } : undefined }
+      feedback: feedback ? { Claude: feedback } : undefined }
     setStudy(previous => ({ ...previous, essays: [version, ...previous.essays] }))
     addEssayToAgenda(version)
   }
@@ -992,7 +992,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
               </select>
             </div>}
             {!active && <>
-              {(contest || track === 'enem') && <ExamPractice key={'practice-' + scope} contest={contest}
+              {(contest || track === 'enem') && <ExamPractice key={'practice-' + scope} contest={contest} history={scopedHistory}
                 initialDiscipline={track === 'enem' && suggestedSubject ? topicLabels[suggestedSubject] : undefined} onStart={start}/>}
               {track === 'enem' && <details className={styles.exitNotice}>
                 <summary>Prova completa do Enem</summary>
@@ -1332,7 +1332,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                 }}><Icon size={18}/>{label}</button>)}
             </div>
             {study.writeByHand ? <Handwriting key={draftKey} storage={accountStorage + ':ink:' + draftKey}
-              paper={essayPaper} recognize={providers.handwriting} correct={providers.nvidia || providers.productionEssay}
+              paper={essayPaper} claude={providers.claude}
               production={providers.productionEssay} activity={{ track: writingChoice.track, contestId: writingChoice.contestId, theme }}
               saved={savedVersions.filter(v => v.handwritten)} record={recordManuscript}/> : <>
             <Notebook key={draftKey} template={essayPaper} storageFailed={storageFailed} blocks={blocks} onPrintPage={page => printWriting({ theme, text: draft, blocks }, page)} onChange={next => {
@@ -1369,10 +1369,11 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
                 onClick={() => addEssayToAgenda(savedVersions[0])}>
                 {study.studyLog[writingScope]?.some(item => item.id === `redacao:${savedVersions[0].id}`) ? 'Redação registrada na agenda' : 'Registrar redação na agenda'}
               </button>}
-              {savedVersions[0]?.feedback?.NVIDIA ? <FeedbackText label="Corujinha" text={savedVersions[0].feedback.NVIDIA} />
-                : (providers.nvidia || providers.productionEssay) && savedVersions[0] && <Feedback label="NVIDIA" actionLabel="Corrigir com a Corujinha"
-                notice={providers.productionEssay ? 'Ao pedir uma correção, o texto é enviado à NVIDIA. Evite incluir nomes, contatos ou outros dados pessoais.' : undefined}
-                onFeedback={text => saveFeedback(savedVersions[0].id, 'NVIDIA', text)}
+              {savedVersions[0]?.feedback?.NVIDIA && <FeedbackText label="NVIDIA" text={savedVersions[0].feedback.NVIDIA} />}
+              {savedVersions[0]?.feedback?.Claude ? <FeedbackText label="Corujinha" text={savedVersions[0].feedback.Claude} />
+                : providers.claude && savedVersions[0] && <Feedback label="Corujinha" actionLabel="Corrigir com a Corujinha"
+                notice="Ao pedir a correção, o texto e o tema são enviados à Anthropic (Claude). Evite incluir dados pessoais."
+                onFeedback={text => saveFeedback(savedVersions[0].id, 'Claude', text)}
                 payload={{ kind: 'essay', track: writingChoice.track, contestId: writingChoice.contestId, theme, answer: draft }} />}
               {savedVersions[0]?.feedback?.OpenAI ? <FeedbackText label="OpenAI" text={savedVersions[0].feedback.OpenAI} />
                 : providers.openai && <details className={styles.exitNotice}>

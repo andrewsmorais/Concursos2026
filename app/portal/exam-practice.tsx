@@ -9,8 +9,9 @@ const enemBank = [...pastQuestions, ...makeQuestions('enem', 'misto')].map(quest
   question, discipline: topicLabels[question.subject], theme: question.exam?.chapter,
 }))
 
-export default function ExamPractice({ contest, initialDiscipline, onStart }: {
+export default function ExamPractice({ contest, initialDiscipline, history, onStart }: {
   contest?: Contest
+  history: {answers: Record<string, {result: string; reasoning?: string}>}[]
   initialDiscipline?: string
   onStart: (ids: string[], label: string, mode: 'objective' | 'written') => void
 }) {
@@ -26,6 +27,13 @@ export default function ExamPractice({ contest, initialDiscipline, onStart }: {
   const themes = [...new Set(byDiscipline.flatMap(item => item.theme && lessons[item.theme] ? [item.theme] : []))]
     .sort((first, second) => lessons[first].title.localeCompare(lessons[second].title, 'pt-BR'))
   const pool = (theme ? byDiscipline.filter(item => item.theme === theme) : byDiscipline).map(item => item.question)
+  const answered = new Set<string>()
+  for (const attempt of history) {
+    for (const [id, answer] of Object.entries(attempt.answers)) {
+      if ((answer.result?.trim() && answer.result !== 'Em branco') || answer.reasoning?.trim()) answered.add(id)
+    }
+  }
+  const fresh = pool.filter(question => !answered.has(question.id)).length
   const count = quantity ?? String(Math.min(10, pool.length))
   const size = Number(count)
   const max = Math.min(pool.length, 180)
@@ -34,7 +42,7 @@ export default function ExamPractice({ contest, initialDiscipline, onStart }: {
     event.preventDefault()
     if (!Number.isInteger(size) || size < 1 || size > max) return
     const detail = theme ? lessons[theme].title : discipline || 'Matérias misturadas'
-    onStart(drawPractice(pool, size), `${contest?.organization ?? 'Enem'} · ${detail}`, mode)
+    onStart(drawPractice(pool, size, answered), `${contest?.organization ?? 'Enem'} · ${detail}`, mode)
   }}>
     <h3>Montar simulado</h3>
     {!contest && mode === 'objective' && <p className="study-note">Os temas do filtro vêm de questões já aplicadas no Enem. Sem filtro de tema, o treino também inclui questões autorais.</p>}
@@ -82,5 +90,9 @@ export default function ExamPractice({ contest, initialDiscipline, onStart }: {
       <button type="submit" disabled={!pool.length}>Iniciar simulado</button>
       <span id="contest-practice-available" aria-live="polite">{pool.length} {pool.length === 1 ? 'questão disponível' : 'questões disponíveis'}</span>
     </div>
+    {fresh < pool.length && <p className="study-note" aria-live="polite">
+      {fresh === 0 ? 'Você já respondeu a todas as questões desta seleção. Agora pode refazê-las para revisar.'
+        : `Ainda falta responder a ${fresh} ${fresh === 1 ? 'questão' : 'questões'}. O sorteio dá prioridade a ${fresh === 1 ? 'ela' : 'elas'}.`}
+    </p>}
   </form>
 }

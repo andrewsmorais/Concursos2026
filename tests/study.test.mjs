@@ -126,8 +126,8 @@ test('treino personalizado recupera apenas as questões sorteadas para o concurs
     const bank = contestPracticeBank(contest.id)
     assert.ok(bank.length >= 30, contest.id)
     assert.deepEqual(bank.filter(item => !lessons[item.theme]).map(item => item.question.id), [], contest.id)
-    if (contest.id === 'pmes2603') assert.equal(bank.length, 120)
-    if (contest.id === 'tjsp2607') assert.equal(bank.length, 140)
+    if (contest.id === 'pmes2603') assert.equal(bank.length, 125)
+    if (contest.id === 'tjsp2607') assert.equal(bank.length, 145)
     assert.ok(new Set(bank.map(item => item.discipline)).size >= 2, contest.id)
     const { theme: chapter, discipline } = bank.find(item => item.theme && lessons[item.theme])
     const pool = bank.filter(item => item.theme === chapter && item.discipline === discipline).map(item => item.question)
@@ -144,6 +144,42 @@ test('treino personalizado recupera apenas as questões sorteadas para o concurs
   assert.deepEqual(subjects('pmes2603'), ['Administração Pública', 'Atualidades', 'Geografia', 'História', 'Informática', 'Matemática', 'Português'].sort())
   assert.deepEqual(subjects('sjp-545'), ['Conhecimentos específicos', 'Informática', 'Legislação', 'Matemática/Raciocínio Lógico', 'Português'].sort())
   assert.deepEqual(subjects('seduc-sp-01-2026'), ['Gestão de sala de aula', 'Língua Portuguesa'])
+})
+
+test('reforço por edital preserva os dois cadernos e o sorteio prioriza as questões ainda sem resposta', async () => {
+  const { publishedContests } = await import('../lib/exam-catalog.ts')
+  const { objectiveExams } = await import('../lib/study.ts')
+  const known = new Set()
+  for (const { id } of publishedContests) {
+    const exams = objectiveExams(id)
+    assert.equal(exams.length,2)
+    const full = exams.flatMap(e=>e.questions)
+    const bank = contestPracticeBank(id)
+    const questions = bank.map(item=>item.question)
+    assert.deepEqual(questions.slice(0,full.length), full)
+    assert.equal(new Set(questions.map(q=>q.prompt.trim().toLowerCase())).size,bank.length)
+    for (const q of questions) {
+      assert.ok(!known.has(q.id),q.id)
+      known.add(q.id)
+    }
+    const extra = questions.slice(full.length)
+    assert.equal(extra.length,id==='seduc-sp-01-2026'?0:5)
+    for (const q of extra) {
+      assert.equal(new Set(q.options).size,full[0].options.length)
+      assert.ok(q.options.includes(q.result) && q.explanation.length>40)
+      assert.ok(full.some(item=>item.chapter===q.chapter && item.subject===q.subject))
+    }
+    const answered = new Set(questions.slice(0,-3).map(q=>q.id))
+    const draw = drawPractice(questions, 10, answered)
+    assert.equal(new Set(draw).size,10)
+    assert.ok(draw.slice(0,3).every(key=>!answered.has(key)))
+    assert.ok(draw.slice(3).every(key=>answered.has(key)))
+    assert.ok(drawPractice(questions, 2, answered).every(key=>!answered.has(key)))
+    const attempt = {track:'concursos',topic:'misto',ids:draw,count:10,optionSeed:91}
+    const items = attemptItems(attempt)
+    assert.deepEqual(items.map(q=>q.id),draw)
+    assert.deepEqual(attemptItems(JSON.parse(JSON.stringify(attempt))),items)
+  }
 })
 
 test('a revisão dissertativa preserva o treino sem registrar erro ou nota objetiva', () => {
@@ -700,7 +736,7 @@ test('cada segundo caderno preserva a distribuição e não repete as questões 
   const { programs } = await import('../lib/study-library.ts')
   const expected = {
     pmes2603:[20,15,15,5,5], tjsp2607:[16,30,4,4,9,7],
-    'seap-pe-26':[20,40], 'sjp-545':[10,10,5,10,15],
+    'seap-pe-26':[20,40], 'sjp-545':[10,10,5,10,15], 'seduc-sp-01-2026':[10,20],
   }
   for (const [id,counts] of Object.entries(expected)) {
     const [first,second] = objectiveExams(id)
@@ -727,6 +763,10 @@ test('Seduc-SP usa 10 questões de gestão, 20 do componente e rubrica própria 
   const { parseContestAssessment } = await import('../lib/contest-writing.ts')
   const id='seduc-sp-01-2026'
   const [exam]=objectiveExams(id)
+  const bank=contestPracticeBank(id)
+  assert.equal(new Set(bank.map(({question})=>question.prompt)).size,60)
+  assert.equal(bank.filter(item=>item.discipline==='Gestão de sala de aula').length,20)
+  assert.equal(bank.filter(item=>item.discipline==='Língua Portuguesa').length,40)
   assert.deepEqual(exam.sections.map(([,count])=>count),[10,20])
   assert.equal(exam.questions.length,30)
   assert.equal(exam.minimum,15)
@@ -739,6 +779,20 @@ test('Seduc-SP usa 10 questões de gestão, 20 do componente e rubrica própria 
   form.set('score','8,5')
   form.set('next-draft','Explicitar o objetivo da atividade.')
   assert.equal(parseContestAssessment(form,10,rubric.manualScore).score,8.5)
+})
+
+test('os modelos de notas geram páginas editáveis independentes', async () => {
+  const {noteTemplates, templateContent} = await import('../lib/note-templates.ts')
+  assert.equal(Object.keys(noteTemplates).length,6)
+  for (const id of Object.keys(noteTemplates)) {
+    const page = templateContent(id)
+    const original = templateContent(id)
+    assert.ok(page.blocks[0].text.trim())
+    assert.equal(page.blocks[0].doc.type,'doc')
+    page.blocks[0].doc.content.pop()
+    assert.notDeepEqual(page,original)
+    assert.deepEqual(templateContent(id),original)
+  }
 })
 
 test('três editais de maio e junho ligam preparação, programa, capítulos, agenda, redação e simulados', async () => {
@@ -773,7 +827,7 @@ test('três editais de maio e junho ligam preparação, programa, capítulos, ag
     const all=exams.flatMap(e=>e.questions)
     assert.equal(new Set(all.map(q=>q.prompt)).size,all.length)
     assert.equal(new Set(all.map(q=>q.id)).size,all.length)
-    assert.equal(contestPracticeBank(id).length,all.length)
+    assert.equal(contestPracticeBank(id).length,all.length+5)
     for (const exam of exams) {
       assert.deepEqual(exam.sections.map(s=>s[1]),sections)
       assert.deepEqual(new Set(exam.questions.map(q=>q.chapter)),new Set(book.preset))
@@ -852,7 +906,7 @@ test('a borracha alcança pontos e o meio de traços rápidos sem apagar linhas 
 })
 
 test('a leitura recebe uma folha PNG de tamanho conhecido e não aceita respostas incompletas',async()=>{
-  const {isSheetPng,inkWidth,inkHeight,maxSheetBytes,readTranscript,transcriptionRequest}=await import('../lib/handwriting.ts')
+  const {isSheetPng,inkWidth,inkHeight,maxSheetBytes,readTranscript}=await import('../lib/handwriting.ts')
   const {default:sharp}=await import('sharp')
   const raw=await sharp({create:{width:inkWidth,height:inkHeight,channels:3,background:'white'}}).png().toBuffer()
   assert.ok(isSheetPng(raw))
@@ -862,11 +916,8 @@ test('a leitura recebe uma folha PNG de tamanho conhecido e não aceita resposta
   const wrong=Buffer.from(raw)
   wrong.writeUInt32BE(160,16)
   assert.equal(isSheetPng(wrong),false)
-  const body=transcriptionRequest('nvidia/model',raw.toString('base64'))
-  assert.equal(body.messages[1].content[1].image_url.url,'data:image/png;base64,'+raw.toString('base64'))
   const line='Os aluno estuda.\n\n[ilegível]'
-  assert.equal(readTranscript({finish_reason:'stop',message:{content:line}}),line)
-  assert.equal(readTranscript({finish_reason:'length',message:{content:line}}),undefined)
-  assert.equal(readTranscript({finish_reason:'stop',message:{content:'[ilegível]'}}),undefined)
-  assert.equal(readTranscript({finish_reason:'stop',message:{content:'a'.repeat(6001)}}),undefined)
+  assert.equal(readTranscript(line),line)
+  assert.equal(readTranscript('[ilegível]'),undefined)
+  assert.equal(readTranscript('a'.repeat(6001)),undefined)
 })

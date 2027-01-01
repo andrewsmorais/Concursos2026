@@ -9,12 +9,14 @@ import { seapSecond } from './seap-second-exam'
 import { sjpSecond } from './sjp-second-exam'
 import { tjspSecond } from './tjsp-second-exam'
 import { seducObjective } from './seduc-study'
+import { seducSecond } from './seduc-second-exam'
 import { additional, enemAreas, professional, pastQuestions, sciences, type ExamReference, type ExamSubject } from './exam-history'
 import { fullEnemQuestions } from './enem-booklets'
 import { contestBookletForId, contestBookletQuestions } from './contest-booklets'
 import { disciplines, textQuestions, type Discipline } from './question-bank'
 import { enemEditions } from './exam-catalog'
 import { contestProgramRows } from './contest-programs'
+import { extraQuestions, practiceExtras } from './practice-extras'
 
 export const tracks = { enem: 'Enem', concursos: 'Concursos' } as const
 export type Track = keyof typeof tracks
@@ -40,6 +42,10 @@ export const localContestExam = (id?: string) => id && Object.hasOwn(localContes
 type LocalExam = NonNullable<ReturnType<typeof localContestExam>> & {cutoffs?:number[]; weighted?:boolean}
 const pmSections: [string, number][] = [['Português',20],['Matemática',15],['Conhecimentos gerais',15],['Informática',5],['Administração pública',5]]
 const tjSections: [string, number][] = [['Português',16],['Direito',30],['Atualidades',4],['Matemática',4],['Informática',9],['Raciocínio lógico',7]]
+const seducExam: LocalExam = {
+  title:'Seduc-SP · Língua Portuguesa',prefix:'seduc-sp-lp-a-',questions:seducObjective,
+  sections:[['Gestão de sala de aula',10],['Língua Portuguesa',20]],points:1,minimum:15,noZero:false,
+}
 const objectiveByContest: Record<string, [LocalExam, ...LocalExam[]]> = {
   'trt23-08':trt.exams,'ses-df-01':ses.exams,'seedf-73':see.exams,
   pmes2603: [
@@ -52,8 +58,7 @@ const objectiveByContest: Record<string, [LocalExam, ...LocalExam[]]> = {
   ],
   'seap-pe-26': [localContestExams['seap-pe-26'],{...localContestExams['seap-pe-26'],prefix:'seap-pe-26-b-',questions:seapSecond}],
   'sjp-545': [localContestExams['sjp-545'],{...localContestExams['sjp-545'],prefix:'sjp-545-201-b-',questions:sjpSecond}],
-  'seduc-sp-01-2026': [{title:'Seduc-SP · Língua Portuguesa',prefix:'seduc-sp-lp-a-',questions:seducObjective,
-    sections:[['Gestão de sala de aula',10],['Língua Portuguesa',20]],points:1,minimum:15,noZero:false}],
+  'seduc-sp-01-2026': [seducExam,{...seducExam,prefix:'seduc-sp-lp-b-',questions:seducSecond}],
 }
 export function objectiveExams(id?: string) {
   return id && Object.hasOwn(objectiveByContest,id) ? objectiveByContest[id] : undefined
@@ -61,6 +66,7 @@ export function objectiveExams(id?: string) {
 
 export function contestPracticeQuestions(contestId: string): Question[] {
   const questions = objectiveExams(contestId)?.flatMap(exam => exam.questions) ?? []
+  questions.push(...practiceExtras(contestId).map(item => item.question))
   const seen = new Set<string>()
   return questions.filter(question => {
     const key = question.prompt.trim() + '\n' + question.result
@@ -76,6 +82,7 @@ const seapGeneral = new Set(['Português', 'Ética', 'Legislação estadual', 'I
 export function contestPracticeBank(contestId: string) {
   const program = contestProgramRows[contestId as keyof typeof contestProgramRows] ?? []
   const disciplineById = new Map<string, string>()
+  for (const { question, discipline } of practiceExtras(contestId)) disciplineById.set(question.id, discipline)
   for (const exam of objectiveExams(contestId) ?? []) {
     let offset = 0
     for (const [section, size] of exam.sections) {
@@ -201,8 +208,12 @@ function shuffle<T>(list: T[], random = Math.random) {
   return list
 }
 
-export function drawPractice(questions: Question[], count: number) {
-  return shuffle([...questions]).slice(0, count).map(question => question.id)
+export function drawPractice(questions: Question[], count: number, answered?: ReadonlySet<string>) {
+  const ids = shuffle(questions.map(question => question.id))
+  if (!answered?.size) return ids.slice(0, count)
+  const fresh = ids.filter(id => !answered.has(id))
+  if (fresh.length >= count) return fresh.slice(0, count)
+  return [...fresh, ...ids.filter(id => answered.has(id)).slice(0, count - fresh.length)]
 }
 
 // Save the draw on the attempt so that reloads and reviews replay the same questions.
@@ -215,7 +226,7 @@ export function draw(track: Track, topic: Topic, count: number) {
 // Each new attempt keeps its own order across reloads and history. Seed per ID
 // so that a review containing only a subset retains the same answer positions.
 function orderedOptions(question: Question, seed: number): Question {
-  if (question.exam || question.options.includes('Em branco') || !localExamForQuestion(question.id) ||
+  if (question.exam || question.options.includes('Em branco') || (!localExamForQuestion(question.id) && !question.id.startsWith('extra-')) ||
     /(?:todas|nenhuma) (?:as |das )?(?:alternativas |opções )?(?:anteriores|acima)|(?:alternativa|opção) [A-E]\b/i
       .test([question.prompt, ...question.options, question.explanation].join(' '))) return question
   let state = seed
@@ -236,6 +247,7 @@ export function attemptItems(attempt: { track: Track; topic: Topic; count: numbe
   if (attempt.track === 'concursos' && attempt.ids.some(id => id.startsWith('pmes2603-'))) pool.push(...pmesObjective,...pmesArchivedQuestions)
   if (attempt.track === 'concursos' && attempt.ids.some(id => id.startsWith('tjsp2607-v1-'))) pool.push(...tjspObjective)
   if (attempt.track === 'concursos') {
+    if (attempt.ids.some(id => id.startsWith('extra-'))) pool.push(...extraQuestions)
     const localExams = new Set(attempt.ids.map(localExamForQuestion))
     for (const exam of localExams) if (exam) pool.push(...exam.questions)
   }

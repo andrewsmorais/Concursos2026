@@ -11,15 +11,14 @@ import css from './handwriting.module.css'
 type Props = {
   storage: string
   paper: EssayPaper
-  recognize: boolean
-  correct: boolean
+  claude: boolean
   production: boolean
   activity: { track: 'enem' | 'concursos'; contestId?: string; theme: string }
-  saved: { text: string; feedback?: { NVIDIA?: string } }[]
+  saved: { text: string; feedback?: { Claude?: string; NVIDIA?: string } }[]
   record: (text: string, feedback?: string) => void
 }
 
-export default function Handwriting({ storage, paper, recognize, correct, production, activity, saved, record }: Props) {
+export default function Handwriting({ storage, paper, claude, production, activity, saved, record }: Props) {
   const [sheet, setSheet] = useState<Manuscript>()
   const [status, setStatus] = useState('')
   const [review, setReview] = useState(false)
@@ -102,7 +101,7 @@ export default function Handwriting({ storage, paper, recognize, correct, produc
   if (!sheet) return <div data-ruled="" role="status">Abrindo folha…</div>
   const text = sheet.text.trim()
   const previous = !sheet.stale && saved.find(version => version.text === text)
-  const feedback = previous && previous.feedback?.NVIDIA
+  const feedback = previous && (previous.feedback?.Claude ?? previous.feedback?.NVIDIA)
   const hasInk = sheet.strokes.length > 0
   const uncertain = /\[ilegível\]/iu.test(text)
   return <div className={css.handwriting} data-ruled="" aria-busy={Boolean(busy)}>
@@ -112,14 +111,14 @@ export default function Handwriting({ storage, paper, recognize, correct, produc
     <div className={css.review}>
       <div className={css.title}><img src="/marca-coruja.svg" alt="" width="34" height="34"/>
         <h3>Revisar com a Corujinha</h3></div>
-      {recognize ? <p>Ao pedir a leitura, você envia à NVIDIA uma imagem da escrita. Confira o texto antes da correção. Evite dados pessoais.</p>
+      {claude ? <p>Ao pedir a leitura, você envia à Anthropic (Claude) uma imagem da escrita. Confira o texto antes da correção. Evite dados pessoais.</p>
         : <p>Transcreva o que escreveu para revisar o português e guardar sua versão. Também pode usar a escrita à mão do teclado do tablet.</p>}
-      {production && recognize && <p className={css.hint}>A leitura e a correção usam uma solicitação cada do limite diário de três.</p>}
+      {production && claude && <p className={css.hint}>A leitura e a correção usam uma solicitação cada do limite diário de três.</p>}
       <div className={css.options}>
-        {recognize && <button disabled={!hasInk || !!busy} onClick={() => request('read')}>
+        {claude && <button disabled={!hasInk || !!busy} onClick={() => request('read')}>
           {busy === 'read' ? <><LoaderCircle size={17}/>Lendo a folha…</> : 'Ler minha escrita'}
         </button>}
-        {!review && <button className={recognize ? 'study-secondary' : undefined} disabled={!hasInk || !!busy}
+        {!review && <button className={claude ? 'study-secondary' : undefined} disabled={!hasInk || !!busy}
           onClick={openReview}>Transcrever manualmente</button>}
       </div>
       {review && <>
@@ -131,9 +130,9 @@ export default function Handwriting({ storage, paper, recognize, correct, produc
         {uncertain && <p role="alert">Substitua cada “[ilegível]” pelo que você escreveu.</p>}
         {sheet.stale && <p role="status">A folha mudou depois da transcrição. Confira o texto novamente.
           <button className="study-secondary" disabled={!!busy} onClick={() => update({ ...sheet, stale: false })}>Conferi as alterações</button></p>}
-        {correct && !feedback && <p className={css.hint}>Ao corrigir, o texto conferido é enviado à NVIDIA e a versão é registrada na agenda.</p>}
+        {claude && !feedback && <p className={css.hint}>Ao corrigir, o texto conferido e o tema são enviados à Anthropic (Claude) e a versão é registrada na agenda.</p>}
         <div className={css.options}>
-          {correct && !feedback && <button disabled={!text || !!busy || sheet.stale || uncertain} onClick={() => request('correct')}>
+          {claude && !feedback && <button disabled={!text || !!busy || sheet.stale || uncertain} onClick={() => request('correct')}>
             {busy === 'correct' ? 'Corrigindo…' : 'Corrigir com a Corujinha'}
           </button>}
           <button className="study-secondary" disabled={!text || !!busy || sheet.stale || uncertain}

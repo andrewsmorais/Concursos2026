@@ -108,7 +108,7 @@ export const preparationGuides: Record<string, {
     paragraphs: [
       'Planeje a preparação em dois eixos. Em Gestão de Sala de Aula, revise planejamento, participação e avaliação. Para o componente de Língua Portuguesa, alterne interpretação, análise de gêneros, literatura, gramática e reescrita. Registre em uma nota exemplos que você consiga explicar sem consultar o material.',
       'Nas questões técnico-didáticas, pratique a resposta a partir de uma situação de sala de aula. Identifique a dificuldade dos estudantes, proponha uma intervenção, explique o que espera observar e diga como avaliaria o resultado. Uma boa resposta mostra a relação entre o diagnóstico e a ação proposta.',
-      'Use o simulado da trilha para comparar o desempenho nos dois eixos. Depois, pratique as duas propostas discursivas cronometrando o planejamento e a escrita. Releia o enunciado no fim para conferir se cada parte foi respondida.',
+      'Faça o primeiro simulado da Seduc-SP e use as resoluções para identificar o que revisar. Depois da revisão, resolva o segundo caderno com questões diferentes e compare seus acertos por disciplina. Nas duas propostas discursivas, cronometre o planejamento e a escrita. Releia o enunciado para conferir se respondeu a cada parte.',
     ],
     questions: [
       ['A preparação serve para outras disciplinas?', 'Esta trilha cobre o componente de Língua Portuguesa. As disciplinas específicas de outros componentes precisam de estudo próprio, conforme o edital.'],

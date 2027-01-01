@@ -47,7 +47,7 @@ const preparationCopy = {
     slug: 'seduc-sp-professor-lingua-portuguesa', label: 'Seduc-SP', title: 'Professor de Língua Portuguesa',
     summary: 'Prepare-se para gestão de sala de aula, Língua Portuguesa e respostas técnico-didáticas.',
     study: 'Estude planejamento, participação e avaliação pedagógica junto de leitura, literatura, gramática e reescrita. Use o currículo e o programa da disciplina como referência para estruturar as respostas.',
-    practice: 'Faça o caderno de 30 questões, com 10 de gestão e 20 de conhecimentos do componente. Pratique as duas propostas discursivas com foco nas decisões didáticas que o enunciado pede.',
+    practice: 'Resolva dois simulados autorais de 30 questões cada, com 10 de gestão de sala de aula e 20 de Língua Portuguesa. Compare as resoluções comentadas e pratique as duas propostas discursivas.',
   },
 }
 

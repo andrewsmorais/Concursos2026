@@ -19,15 +19,17 @@ Para reproduzir a prévia da porta 3217, execute `npm run dev -- --hostname 127.
 
 No portal, escolha Enem ou Concursos e abra o Simulado. Selecione Português, História, Geografia, Matemática ou uma combinação das quatro, com 10, 15, 20 ou 30 exercícios. Depois de terminar, consulte as resoluções e filtre as questões que você errou. O cronômetro pode ser iniciado e pausado durante o treino. Em Matemática, Porcentagem e Razão e proporção, o modo dissertativo confere o resultado numérico e mostra a resolução junto da justificativa. Em Redação, escolha um tema de edição do Enem, um tema do acervo de concursos ou informe o seu.
 
-Para testar feedback com IA, defina `STUDY_AI_LOCAL=true` no `.env.local` e execute `npm run dev -- --hostname 127.0.0.1`. A NVIDIA usa o `NVIDIA_MODEL` para justificativas e como primeira opção para redação. A revisão adicional pela OpenAI usa `OPENAI_STUDY_MODEL` (padrão `gpt-6.1-terra`). Os provedores são chamados quando você solicita feedback.
+Para testar feedback com IA, defina `STUDY_AI_LOCAL=true` no `.env.local` e execute `npm run dev -- --hostname 127.0.0.1`. A NVIDIA usa o `NVIDIA_MODEL` para justificativas e explicações. A revisão adicional pela OpenAI usa `OPENAI_STUDY_MODEL` (padrão `gpt-6.1-terra`). Os provedores são chamados quando você solicita feedback.
 
-A correção em produção usa uma credencial de um serviço NVIDIA autorizado para uso comercial. Configure `NVIDIA_PRODUCTION_CHAT_URL` com a URL HTTPS completa de chat completions, `NVIDIA_PRODUCTION_MODEL` e `NVIDIA_PRODUCTION_API_KEY` no servidor. Aplique a migração de cota de redações e use `STUDY_AI_NVIDIA_PRODUCTION=owner` para testar com texto fictício pela conta proprietária. Depois do teste, `STUDY_AI_NVIDIA_PRODUCTION=true` inclui usuários com teste grátis ou assinatura ativa. A cota é de três solicitações por conta e 100 para todo o portal por dia, no horário de Brasília. A solicitação reserva a vaga antes de chamar a API. As credenciais de prototipagem continuam no desenvolvimento local.
+A Corujinha usa Claude Haiku 5.5 para transcrever manuscritos e revisar redações. Salve `ANTHROPIC_API_KEY` como segredo no servidor. Em desenvolvimento, use `STUDY_AI_LOCAL=true` somente em localhost. Na Vercel use o ambiente Production. Com a chave, o padrão `STUDY_AI_CLAUDE_PRODUCTION=owner` restringe o teste à conta confirmada indicada por `SUPER_ADMIN_USER_ID`. Use `false` para desligar. A autenticação, a chave privada do Supabase e a migração study_essay_quota devem estar configuradas. Teste uma redação fictícia e verifique o histórico de consumo. Antes de liberar a alunos, confira as [orientações para menores da Anthropic](https://support.claude.com/en/articles/9307344-responsible-use-of-anthropic-s-models-guidelines-for-organizations-serving-minors). Com `STUDY_AI_CLAUDE_PRODUCTION=true` têm acesso também os usuários com teste ou assinatura ativa. Faça novo deploy após mudar as variáveis.
+
+O limite diário é de três solicitações por conta e 100 para todo o portal, no horário de Brasília. O painel estima custos pela variável `ANTHROPIC_BRL_PER_MILLION` com dois números separados por vírgula. O padrão 0.55,2.75 usa um câmbio de referência de R$ 5,50 por dólar. Ajuste conforme a [tarifa do Claude](https://platform.claude.com/docs/en/about-claude/pricing). O provedor recebe apenas a solicitação escolhida. Não há nova cobrança automática por tentativa ou troca silenciosa de provedor.
 
 ### Redação manuscrita
 
 Em Redação → Escrever à mão, use a caneta ou o mouse. A escrita com o dedo é opcional. Selecione a mão para rolar e use o zoom do caderno para ampliar a folha. Os traços e a transcrição provisória ficam no IndexedDB do navegador por conta e tema. Procure o rascunho em Meus textos. A agenda e o histórico recebem a versão em texto após o registro ou a correção. Baixe o PDF A4 para conservar os traços antes de limpar o navegador ou trocar de aparelho.
 
-Em desenvolvimento, configure um modelo compatível com imagens em `NVIDIA_VISION_MODEL` (por padrão usa `NVIDIA_MODEL`). Em produção, configure `NVIDIA_PRODUCTION_VISION_MODEL` no mesmo serviço comercial, com as permissões e a cota da correção. Cada leitura e cada correção consomem uma solicitação, inclusive em caso de falha do provedor. Para testar, peça a leitura de uma folha fictícia, revise as palavras em dúvida e confirme a correção. Só o comando de leitura envia a imagem dos traços. A correção envia o texto conferido. Sem o serviço, é possível transcrever manualmente, checar o português e registrar a versão.
+Cada leitura e cada correção consomem uma solicitação, inclusive em caso de falha do provedor. Para testar, peça a leitura de uma folha fictícia, revise as palavras em dúvida e confirme a correção. Só o comando de leitura envia a imagem dos traços. A correção envia o texto conferido. Sem o serviço, é possível transcrever manualmente, checar o português e registrar a versão.
 
 ## Agenda e fontes
 
@@ -35,7 +37,22 @@ A agenda mostra uma seleção de editais oficiais por ano de prova, com busca te
 
 Nos cadernos pessoais de TRT-23 (2022) e São José dos Pinhais (2017), o PDF permanece na aba. Para reabrir o arquivo em outro treino no mesmo navegador, marque a opção de guardar. Use Remover PDF para excluir a cópia local. Em aparelhos compartilhados, evite guardar documentos no perfil de prévia.
 
-PM-SP Aluno-Soldado, TJSP Escrevente do Interior, SEAP-PE e São José dos Pinhais têm dois simulados objetivos. Cada caderno tem questões próprias, correção por gabarito e PDF A4. A trilha Seduc-SP cobre Língua Portuguesa e Gestão de Sala de Aula, com treino de duas respostas no formato discursivo.
+Os oito concursos publicados têm dois simulados autorais cada. No menu Simulado, escolha o concurso e abra Prova completa para selecionar o caderno. Cada prova mantém a ordem das questões e a pontuação prevista no portal. A correção objetiva é feita por gabarito local.
+
+| Trilha | Questões por caderno | Questões extras no treino por disciplina |
+| --- | --- | --- |
+| PM-SP | 60 | 5 de Informática |
+| TJSP | 70 | 5 de Matemática |
+| SEAP-PE | 60 | 5 de Português |
+| São José dos Pinhais | 50 | 3 de Matemática e 2 de Informática |
+| Seduc-SP | 30 | O segundo caderno acrescenta 10 de Gestão de Sala de Aula e 20 de Língua Portuguesa |
+| TRT-23 | 60 | 5 de Gestão de pessoas |
+| SES-DF | 120 | 5 de Materiais e patrimônio |
+| SEEDF | 120 | 5 de Informática |
+
+O treino por disciplina prioriza questões sem resposta no histórico daquela preparação. Se o aluno pedir mais questões do que restam, o sorteio completa a quantidade com questões de revisão, sem repetir uma questão no mesmo treino. A contagem por concurso inclui assuntos comuns a mais de um edital.
+
+Em Notas, escolha Modelos de notas para criar uma página estruturada ou Nova página para começar do zero. Modelos de folha muda o papel sem substituir o texto, os grifos e os desenhos. Ações da página permite renomear ou enviar a página à lixeira. Restaurar recupera também as subpáginas excluídas com ela.
 
 - PCI Concursos. Solicite autorização escrita para a integração comercial antes de efetuar consultas pelo SaaS. Consulte os [termos de uso](https://www.pciconcursos.com.br/termos-de-uso).
 - Editais do Brasil. Avalie o [canal de parcerias](https://editaisdobrasil.com/parceiros) para acesso comercial e confirme o que pode ser armazenado e exibido.
@@ -83,8 +100,8 @@ O acervo é uma seleção editorial de revisão e tem cobertura parcial. No Enem
 
 Em **Pesquisar concursos**, abra o edital e escolha **Focar neste concurso** para vincular o plano, a agenda e o histórico. Os capítulos de revisão, exercícios e mapas podem ser lidos no portal ou baixados em A4.
 
-- **PM-SP Aluno-Soldado.** 26 capítulos, 28 tópicos no Mapa do edital e um simulado autoral de 60 questões, com correção por disciplina. O acervo inclui a prova Vunesp de setembro de 2026, seu gabarito definitivo e a prova FGV de 2025. Em **Redação**, a proposta anterior da Vunesp vem com roteiro de leitura e há dois temas autorais guiados. [Edital e comunicados](https://www.vunesp.com.br/PMES2603)
-- **TJSP Escrevente do Interior.** 33 capítulos, 31 tópicos no Mapa do edital e um simulado autoral de 70 questões, com os três mínimos da objetiva indicados separadamente. O acervo inclui links para provas anteriores e o caderno e gabarito de 2025. Em **Redação**, há a proposta anterior e três temas autorais guiados. [Edital e comunicados](https://www.vunesp.com.br/TJSP2607)
+- **PM-SP Aluno-Soldado.** 26 capítulos, 28 tópicos no Mapa do edital e dois simulados autorais de 60 questões, com correção por disciplina. O acervo inclui a prova Vunesp de setembro de 2026, seu gabarito definitivo e a prova FGV de 2025. Em **Redação**, a proposta anterior da Vunesp vem com roteiro de leitura e há dois temas autorais guiados. [Edital e comunicados](https://www.vunesp.com.br/PMES2603)
+- **TJSP Escrevente do Interior.** 33 capítulos, 31 tópicos no Mapa do edital e dois simulados autorais de 70 questões, com os três mínimos da objetiva indicados separadamente. O acervo inclui links para provas anteriores e o caderno e gabarito de 2025. Em **Redação**, há a proposta anterior e três temas autorais guiados. [Edital e comunicados](https://www.vunesp.com.br/TJSP2607)
 
 O **Mapa do edital** liga cada tópico resumido aos capítulos correspondentes. As fichas e os exercícios apoiam a revisão, e os links dão acesso ao texto integral das normas. O panorama de Atualidades traz fatos de 2026 com fontes e deve ser complementado à medida que surgirem fatos novos. Na PM-SP, as outras etapas do certame são descritas no edital.
 

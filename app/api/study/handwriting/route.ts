@@ -1,7 +1,5 @@
-import { reserveEssayRequest } from '../../../../lib/essay-access.server'
-import { handwritingProvider } from '../../../../lib/feedback.server'
-import { isSheetPng, maxSheetBytes, readTranscript, transcriptionRequest } from '../../../../lib/handwriting'
-import { recordUsage } from '../../../../lib/usage.server'
+import { claudeAccess, claudeEssay } from '../../../../lib/claude-essay.server'
+import { isSheetPng, maxSheetBytes } from '../../../../lib/handwriting'
 
 export const maxDuration = 60
 
@@ -22,31 +20,11 @@ async function receive(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const provider = handwritingProvider()
-  if (!provider) return reply({ error: 'A leitura automática não está ativa. Você pode conferir o texto manualmente.' }, 503)
+  if (!claudeAccess()) return reply({ error: 'A leitura automática não está ativa. Você pode conferir o texto manualmente.' }, 503)
   if (request.headers.get('sec-fetch-site') === 'cross-site' || request.headers.get('content-type') !== 'image/png') {
     return reply({ error: 'Envie a folha diretamente do caderno.' }, 400)
   }
   const image = await receive(request).catch(() => undefined)
   if (!image || !isSheetPng(image)) return reply({ error: 'Não foi possível ler a imagem da folha.' }, 400)
-  if (!provider.local) {
-    const denied = await reserveEssayRequest(provider.ownerOnly)
-    if (denied) return denied
-  }
-  try {
-    const response = await fetch(provider.endpoint, {
-      method: 'POST', redirect: 'error', cache: 'no-store',
-      headers: { Authorization: 'Bearer ' + provider.key, 'Content-Type': 'application/json' },
-      body: JSON.stringify(transcriptionRequest(provider.model, image.toString('base64'))),
-      signal: AbortSignal.timeout(45000),
-    })
-    if (response.ok) {
-      const data = await response.json()
-      await recordUsage('handwriting', 'NVIDIA', provider.model, data.usage)
-      const text = readTranscript(data.choices?.[0])
-      if (text) return reply({ text })
-      return reply({ error: 'Não consegui reconhecer a folha inteira. Confira a letra ou faça a transcrição manual.' }, 422)
-    }
-  } catch { /* No image, student text or upstream response is logged. */ }
-  return reply({ error: 'A leitura falhou. Tente novamente ou transcreva manualmente.' }, 502)
+  return claudeEssay(request, { kind: 'handwriting', image })
 }

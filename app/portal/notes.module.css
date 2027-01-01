@@ -12,6 +12,57 @@
 .sidebar { border-inline-end: 1px solid var(--line); padding: 1rem .75rem; background: var(--wash); }
 .sidebarTitle { display: grid; align-items: center; gap: .65rem; margin-bottom: .85rem; }
 .sidebarTitle h2 { margin: 0; }
+.sidebarTitle .browse { min-height: 44px; background: var(--paper); border: 1px solid var(--line); }
+.sidebarTitle .browse:hover { border-color: var(--accent); }
+.workspace .gallery {
+  width: min(44rem, calc(100vw - 2rem)); max-height: 88dvh; max-width: none; border-radius: 1rem;
+  padding: 0; border: 1px solid var(--line); background: var(--paper); color: var(--ink); overscroll-behavior: contain;
+}
+.gallery::backdrop { background: rgb(9 12 32 / 50%); }
+:global(html):has(.gallery[open]) { overflow: hidden; }
+.start { padding: clamp(.85rem, 3vw, 1.5rem); }
+.start h2 { font-size: 1.22rem; letter-spacing: -.025em; margin: 0; }
+.start > p { font-size: .9rem; line-height: 1.5; color: var(--muted); margin: .3rem 0 1.1rem; }
+.galleryHeading { display: flex; align-items: center; justify-content: space-between; }
+.galleryHeading button { height: 44px; width: 44px; }
+.templates { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 10rem),1fr)); gap: .75rem; }
+.workspace .templates button {
+  width: 100%; display: grid; grid-template-columns: minmax(0,1fr); overflow-wrap: anywhere; grid-template-rows: 6.25rem auto 1fr; justify-content: stretch;
+  align-items: start; gap: .25rem; border: 1px solid var(--line); border-radius: .75rem; padding: .6rem;
+}
+.workspace .templates button:hover { border-color: var(--accent); }
+.templates small { font-weight: 450; letter-spacing: normal; color: var(--muted); font-size: .78rem; line-height: 1.4; }
+.miniature {
+  --tint: var(--accent);
+  display: grid; gap: .35rem; height: 5.75rem; overflow: hidden; border-radius: .4rem;
+  background: color-mix(in srgb, var(--tint) 10%, var(--paper)); padding: .85rem 12% 0;
+  grid-template-rows: 1.1rem repeat(3,.8rem); position: relative; isolation: isolate;
+}
+.miniature::before {
+  content: ''; position: absolute; inset: .55rem 7% 0; background: var(--paper);
+  border-radius: .35rem .35rem 0 0; z-index: -1; box-shadow: 0 1px 5px #11153716;
+}
+.miniature span:first-child { display: flex; gap: .25rem; color: var(--tint); font-size: .67rem; align-items: center; overflow: hidden; white-space: nowrap; }
+.miniature span:not(:first-child) { background: linear-gradient(var(--line) 3px, transparent 3px 7px, var(--line) 7px 10px, transparent 10px); }
+.miniature[data-model=lesson] span:last-of-type { width: 58%; }
+.miniature:is([data-model=reading],[data-model=cornell]) { --tint: #209381; }
+.miniature:is([data-model=reading],[data-model=cornell]) span:not(:first-child) { background: linear-gradient(90deg,var(--line) 28%,transparent 28% 31%,var(--line) 31%); }
+.miniature[data-model=week] { --tint: #bc791b; }
+.miniature[data-model=week] span:not(:first-child) { background: linear-gradient(var(--line),var(--line)) right center / calc(100% - 18px) 4px no-repeat; }
+.miniature[data-model=week] span:not(:first-child)::before { display: block; content: ''; width: .52rem; height: .52rem; border: 1px solid var(--tint); border-radius: 2px; }
+.miniature[data-model=practice] { --tint: #2882cc; }
+.miniature[data-model=practice] span:not(:first-child) { background: linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0 / 10px 10px,linear-gradient(var(--line) 1px,transparent 1px) 0 0 / 10px 10px; }
+.miniature[data-model=essay] { --tint: #b35683; }
+.miniature[data-model=essay] span:not(:first-child) { border-left: 2px solid var(--tint); }
+.workspace .actions .deletePage { color: #b52d40; }
+:global([data-theme=dark]) .workspace .actions .deletePage { color: #ff99a7; }
+.treeRow > span { overflow-wrap: anywhere; min-width: 0; }
+@media (max-width: 550px) {
+  .templates { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+  .workspace .templates button { padding: .45rem; font-size: .8rem; }
+  .miniature span:first-child { font-size: 0; }
+  .miniature span:first-child::after { content: ''; height: 4px; width: 55%; background: currentColor; border-radius: 3px; }
+}
 .page { min-width: 0; container: note-page / inline-size; }
 .workspace button, .sharedPage button {
   display: inline-flex; align-items: center; justify-content: center; gap: .38rem;

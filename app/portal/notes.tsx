@@ -1,10 +1,12 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { BookOpen, ChevronDown, Ellipsis, Lightbulb, Maximize2, Menu, Minimize2, Plus, RotateCcw, Share2, Star, Target, Trash2 } from 'lucide-react'
+import { BookOpen, ChevronDown, Ellipsis, LayoutGrid, Lightbulb, Maximize2, Menu, Minimize2, Pencil, Plus, RotateCcw, Share2, Star, Target, Trash2, X } from 'lucide-react'
 import type { Anchor } from '../../lib/annotations'
 import { lessons } from '../../lib/visual-lessons'
 import { descendants, duplicatePages, noteName, pageContent, pageLabel, updatePage, type PageContent, type StudyNote } from '../../lib/note-pages'
 import Notebook, { asBlocks, notebookText } from './notebook'
-import NoteSketch, { type NotePaper } from './note-sketch'
+import NoteSketch from './note-sketch'
+import EssayPaperPicker from './essay-paper'
+import { noteTemplates, templateContent, type NoteTemplate } from '../../lib/note-templates'
 import NoteSharing, { SharedNotes } from './note-sharing'
 import css from './notes.module.css'
 
@@ -13,6 +15,22 @@ export type { StudyNote } from '../../lib/note-pages'
 const icons = { livro: BookOpen, ideia: Lightbulb, meta: Target, revisao: RotateCcw }
 const fonts = { sistema: 'Inter Variable, sans-serif', livro: 'Georgia, serif', classica: 'Times New Roman, serif', fixa: 'Courier New, monospace' }
 const coverLabels = { indigo: 'Índigo', verde: 'Verde', ambar: 'Âmbar' }
+
+function Templates({ create }: { create: (template: NoteTemplate) => void }) {
+  return <div className={css.templates}>
+    {(Object.keys(noteTemplates) as NoteTemplate[]).map(id => {
+      const model = noteTemplates[id]
+      const Icon = icons[model.icon]
+      return <button type="button" key={id} aria-label={'Criar ' + model.title} onClick={() => create(id)}>
+        <span className={css.miniature} data-model={id} aria-hidden="true">
+          <span><Icon size={15}/>{model.title}</span>
+          <span/><span/><span/>
+        </span>
+        <strong>{model.title}</strong><small>{model.description}</small>
+      </button>
+    })}
+  </div>
+}
 
 function exportNote(note: StudyNote) {
   const url = URL.createObjectURL(new Blob([JSON.stringify(note)], { type: 'application/json' }))
@@ -72,6 +90,7 @@ export default function Notes({ scope, notes, selected, onSelect, onChange, onBa
   const [reload, setReload] = useState(0)
   const [message, setMessage] = useState('')
   const title = useRef<HTMLInputElement>(null)
+  const gallery = useRef<HTMLDialogElement>(null)
   const moves = useId()
   const note = notes.find(page => page.id === selected && !page.trashed)
   const visible = notes.filter(page => !page.trashed)
@@ -97,7 +116,7 @@ export default function Notes({ scope, notes, selected, onSelect, onChange, onBa
   }, [])
   useEffect(() => {
     if (!focus) return
-    function escape(event: KeyboardEvent) { if (event.key === 'Escape' && !panel) setFocus(false) }
+    function escape(event: KeyboardEvent) { if (event.key === 'Escape' && !panel && !document.querySelector('dialog[open]')) setFocus(false) }
     window.addEventListener('keydown', escape)
     return () => window.removeEventListener('keydown', escape)
   }, [focus, panel])
@@ -109,12 +128,17 @@ export default function Notes({ scope, notes, selected, onSelect, onChange, onBa
     setMessage('')
     onSelect(id)
   }
-  function create(parent?: string) {
-    const page = { ...createNote(), scope, parent }
+  function create(parent?: string, template?: NoteTemplate) {
+    const page = { ...createNote(), ...(template ? templateContent(template) : {}), scope, parent }
     onChange([page, ...notes])
     setView('pages')
     setQuery('')
     open(page.id)
+    if (template) requestAnimationFrame(() => title.current?.select())
+  }
+  function createFromTemplate(template: NoteTemplate) {
+    gallery.current?.close()
+    create(undefined, template)
   }
   function update(change: Partial<PageContent>) {
     if (note) onChange(notes.map(page => page.id === note.id ? updatePage(page, change) : page))
@@ -127,8 +151,11 @@ export default function Notes({ scope, notes, selected, onSelect, onChange, onBa
       const matches = restore ? item.trashed === page.trashed : ids.has(item.id) && !item.trashed
       return matches ? { ...item, updated: Date.now(), trashed: restore ? undefined : page.id } : item
     }))
-    setMessage(restore ? 'Página restaurada.' : 'Página movida para a lixeira.')
-    if (!restore) { onSelect(undefined); setPanel(undefined); setLayout('list'); setFocus(false) }
+    setQuery('')
+    setView('pages')
+    open(restore ? page.id : undefined)
+    setMessage(restore ? 'Página restaurada.' : 'Página excluída. Você pode recuperá-la na Lixeira.')
+    if (!restore) setFocus(false)
   }
   function toggle(next: typeof panel) { setPanel(current => current === next ? undefined : next) }
 
@@ -136,12 +163,16 @@ export default function Notes({ scope, notes, selected, onSelect, onChange, onBa
     <aside className={css.sidebar} aria-label="Páginas do caderno">
       <div className={css.sidebarTitle}><h2 id="study-heading">Notas</h2>
         <button type="button" className={css.primary} onClick={() => create()}><Plus size={17}/>Nova página</button>
+        <button type="button" className={css.browse} aria-haspopup="dialog" onClick={() => gallery.current?.showModal()}>
+          <LayoutGrid size={16}/>Modelos de notas
+        </button>
       </div>
+      {message && !note && <p className={css.quiet} role="status">{message}</p>}
       {view !== 'shared' && <input type="search" aria-label="Buscar nas notas" placeholder="Buscar nas notas" value={query} onChange={event => setQuery(event.target.value)}/>}
       <nav className={css.tabs} aria-label="Filtrar páginas">
         {([['pages', 'Páginas'], ['favorites', 'Favoritas'], ['trash', 'Lixeira'], ...(account ? [['shared', 'Compartilhadas']] : [])] as const)
           .map(([id, label]) => <button key={id} type="button" aria-pressed={view === id} onClick={() => {
-            setView(id as typeof view); setQuery('')
+            setView(id as typeof view); setQuery(''); setMessage('')
             if (id === 'shared') { open(); setLayout('page') }
           }}>{label}</button>)}
       </nav>
@@ -151,11 +182,21 @@ export default function Notes({ scope, notes, selected, onSelect, onChange, onBa
         {onlyTree ? <NoteTree notes={tree} selected={selected} pick={open}/> :
           <ul className={css.tree}>{listing.map(page => <li key={page.id} className={css.treeRow}>
             {view === 'trash' ? <><span>{noteName(page)}</span><button type="button" title="Restaurar página"
-              aria-label={`Restaurar ${noteName(page)}`} onClick={() => trash(page, true)}><RotateCcw size={16}/></button></> :
+              aria-label={`Restaurar ${noteName(page)}`} onClick={() => trash(page, true)}><RotateCcw size={16}/>Restaurar</button></> :
               <button type="button" className={css.treePage} onClick={() => open(page.id)}>{pageLabel(notes, page)}</button>}
           </li>)}</ul>}
       </>}
     </aside>
+    <dialog ref={gallery} className={css.gallery} aria-labelledby="note-gallery-title"
+      onClick={event => { if (event.target === event.currentTarget) gallery.current?.close() }}>
+      <div className={css.start}>
+        <div className={css.galleryHeading}><h2 id="note-gallery-title">Modelos de notas</h2>
+          <button type="button" aria-label="Fechar modelos" onClick={() => gallery.current?.close()}><X size={20}/></button>
+        </div>
+        <p>Escolha um modelo para criar uma nova página. Você pode editar todos os blocos.</p>
+        <Templates create={createFromTemplate}/>
+      </div>
+    </dialog>
     <div className={css.page}>
       <div className={css.topbar}>
         <button type="button" className={css.mobileBack} aria-label="Páginas" onClick={() => setLayout('list')}><Menu size={17}/><span>Páginas</span></button>
@@ -169,13 +210,22 @@ export default function Notes({ scope, notes, selected, onSelect, onChange, onBa
           <button type="button" aria-label="Ações da página" aria-expanded={panel === 'actions'} onClick={() => toggle('actions')}><Ellipsis size={20}/></button>
         </>}
       </div>
-      {message && <p className={css.feedback} role="status">{message}</p>}
+      {message && note && <p className={css.feedback} role="status">{message}</p>}
       {view === 'shared' ? <div className={css.document}><SharedNotes account={account}/></div> :
-        !note && <p className={css.empty}>Escolha uma página ou crie uma nova para começar.</p>}
+        !note && <div className={css.start}>
+          <h2>Comece com um modelo</h2>
+          <p>Escolha uma página na lateral ou crie uma nota com blocos editáveis.</p>
+          <Templates create={createFromTemplate}/>
+        </div>}
       {note && <>
         {panel && <div className={css.actions} aria-label="Opções da página">
           <button className={css.close} type="button" onClick={() => setPanel(undefined)}>Fechar opções</button>
           {panel === 'actions' && <>
+            <button type="button" disabled={note.locked} onClick={() => {
+              setPanel(undefined)
+              title.current?.focus()
+              title.current?.select()
+            }}><Pencil size={16}/>Renomear</button>
             {!note.locked && <button onClick={() => create(note.id)}>Nova subpágina</button>}
             <button onClick={() => setPanel('duplicate')}>Duplicar</button>
             <button type="button" onClick={() => exportNote(note)}>Exportar cópia com versões (.json)</button>
@@ -184,7 +234,7 @@ export default function Notes({ scope, notes, selected, onSelect, onChange, onBa
             <button onClick={() => setPanel('appearance')}>Aparência da página</button>
             <button onClick={() => setPanel('comments')}>Comentários</button>
             <button onClick={() => { update({ locked: !note.locked }); setPanel(undefined) }}>{note.locked ? 'Desbloquear página' : 'Bloquear página'}</button>
-            <button onClick={() => trash(note, false)}><Trash2 size={16}/>Mover para a lixeira</button>
+            <button type="button" className={css.deletePage} disabled={note.locked} onClick={() => trash(note, false)}><Trash2 size={16}/>Excluir página</button>
           </>}
           {panel === 'appearance' && <>
             <label>Ícone<select value={note.icon ?? ''} disabled={note.locked}
@@ -199,10 +249,7 @@ export default function Notes({ scope, notes, selected, onSelect, onChange, onBa
             <label>Fonte<select value={note.font ?? 'sistema'} disabled={note.locked} onChange={event => update({ font: event.target.value as StudyNote['font'] })}>
               <option value="sistema">Inter</option><option value="livro">Georgia</option><option value="classica">Times New Roman</option><option value="fixa">Courier New</option>
             </select></label>
-            <label>Modelo da folha<select value={note.template ?? 'blank'} disabled={note.locked}
-              onChange={event => update({ template: event.target.value as NotePaper })}>
-              <option value="blank">Em branco</option><option value="lined">Pautada</option><option value="grid">Quadriculada</option>
-            </select></label>{paperTools}
+            {paperTools}
           </>}
           {panel === 'move' && <label htmlFor={moves}>Mover página para
             <select id={moves} value={note.parent ?? ''} disabled={note.locked} onChange={event => {
@@ -250,6 +297,7 @@ export default function Notes({ scope, notes, selected, onSelect, onChange, onBa
           <div className={css.appearance}>
             <button type="button" aria-pressed={!drawing} onClick={() => setDrawing(false)}>Escrever</button>
             <button type="button" aria-pressed={drawing} onClick={() => setDrawing(true)}>Desenhar</button>
+            {!note.locked && <EssayPaperPicker value={note.template ?? 'blank'} change={template => update({ template })}/>}
           </div>
           <div hidden={drawing} style={{ '--note-font': fonts[note.font ?? 'sistema'] } as React.CSSProperties}>
             <Notebook key={note.id + ':' + reload} blocks={note.blocks} storageFailed={storageFailed}

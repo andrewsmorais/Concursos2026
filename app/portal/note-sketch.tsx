@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { PenTool } from 'lucide-react'
+import type { EssayPaper } from './essay-paper'
 import styles from './book.module.css'
 
 type Point = [number, number]
 export type InkStroke = { color: string; points: Point[] }
-export type NotePaper = 'lined' | 'grid' | 'blank'
+export type NotePaper = EssayPaper
 
 const pens = [
   ['#172449', 'Azul-escuro'],
@@ -86,6 +87,9 @@ export default function NoteSketch({ strokes, template, onChange, readOnly }: {
       }}
       onPointerUp={event => finish(event.pointerId)}
       onLostPointerCapture={event => finish(event.pointerId)}>
+      {template === 'exam' && <g fill="#667592" fontSize="11" aria-hidden="true" pointerEvents="none">
+        {Array.from({length: 30}, (_, i) => <text key={i} x="9" y={(i + .76) * 500 / 30}>{i+1}</text>)}
+      </g>}
       {[...strokes, ...(draft ? [draft] : [])].map(({color: ink, points}, index) => points.length === 1
         ? <circle key={index} cx={points[0][0]} cy={points[0][1]} r="2.3" fill={ink}/>
         : <polyline key={index} points={points.map(position => position.join(',')).join(' ')} fill="none"
