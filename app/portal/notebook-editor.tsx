@@ -28,6 +28,7 @@ type EditorProps = {
   storageFailed: boolean
   template?: EssayPaper
   blockMenu?: boolean
+  editRequest?: number
   readOnly?: boolean
 }
 
@@ -92,7 +93,7 @@ function FormatPanel({ editor, close }: { editor: Editor; close: () => void }) {
   </>
 }
 
-export default function NotebookEditor({ blocks, onChange, onPrintPage, storageFailed, template, blockMenu, readOnly }: EditorProps) {
+export default function NotebookEditor({ blocks, onChange, onPrintPage, storageFailed, template, blockMenu, editRequest, readOnly }: EditorProps) {
   const [pageId, setPageId] = useState(blocks[0].id)
   const [menu, setMenu] = useState<Menu>()
   const [ruled, setRuled] = useState(true)
@@ -155,6 +156,13 @@ export default function NotebookEditor({ blocks, onChange, onPrintPage, storageF
   }, [sheetId])
 
   useEffect(() => { editor?.setEditable(!readOnly, false) }, [editor, readOnly])
+  const lastEdit = useRef(0)
+  useEffect(() => {
+    if (!editRequest) { lastEdit.current = 0; return }
+    if (!editor || readOnly || lastEdit.current === editRequest) return
+    lastEdit.current = editRequest
+    editor.commands.focus('end')
+  }, [editor, editRequest, readOnly])
   useEffect(() => {
     if (menu === 'blocks') bar.current?.querySelector<HTMLElement>('[data-menu="blocks"] button')?.focus()
   }, [menu])

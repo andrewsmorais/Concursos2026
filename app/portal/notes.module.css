@@ -54,8 +54,6 @@
 .miniature[data-model=practice] span:not(:first-child) { background: linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0 / 10px 10px,linear-gradient(var(--line) 1px,transparent 1px) 0 0 / 10px 10px; }
 .miniature[data-model=essay] { --tint: #b35683; }
 .miniature[data-model=essay] span:not(:first-child) { border-left: 2px solid var(--tint); }
-.workspace .actions .deletePage { color: #b52d40; }
-:global([data-theme=dark]) .workspace .actions .deletePage { color: #ff99a7; }
 .treeRow > span { overflow-wrap: anywhere; min-width: 0; }
 @media (max-width: 550px) {
   .templates { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
@@ -78,7 +76,28 @@
 .tabs, .appearance { display: flex; flex-wrap: wrap; gap: .2rem; margin-block: .48rem; }
 .tabs button { min-height: 2.15rem; font-size: .75rem; }
 .tree { padding: 0; list-style: none; margin: .2rem 0; }
-.tree .tree { margin-left: .8rem; border-inline-start: 1px solid var(--line); padding-inline-start: .2rem; }
+.tree .tree { margin-left: .6rem; border-inline-start: 1px solid var(--line); padding-inline-start: .3rem; }
+.tree .tree .tree .tree { margin-left: 0; padding-left: 0; border: 0; }
+.noteEntry {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 0 .25rem;
+  border-bottom: 1px solid var(--line); padding-block: .2rem;
+}
+.noteEntry .treeRow { flex: 1 1 10rem; }
+.noteStatus {
+  display: flex; align-items: center; justify-content: space-between; gap: .15rem .75rem;
+  flex-wrap: wrap; border-block: 1px solid var(--line); padding-block: .18rem; margin-top: .45rem;
+}
+.noteStatus p { margin-block: .35rem; font-size: .8rem; }
+.noteStatus > button { color: var(--accent); min-height: 44px; }
+.quickActions { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; }
+.workspace .quickActions button {
+  min-height: 44px; font-size: .8rem; font-weight: 600; gap: .32rem;
+  padding: .4rem .3rem; color: var(--accent);
+}
+.workspace :is(.quickActions, .actions) .deletePage { color: #a62338; }
+:global([data-theme=dark]) .workspace :is(.quickActions, .actions) .deletePage { color: #ff99a7; }
+.workspace :is(.quickActions, .actions) .deletePage:hover { background: color-mix(in srgb, currentColor 9%, transparent); }
+.locked { font-size: .75rem; padding: .3rem; color: var(--muted); }
 .treeRow { display: flex; align-items: center; justify-content: space-between; gap: .18rem; min-width: 0; }
 .treeRow .treePage { flex: 1; justify-content: flex-start; min-width: 0; }
 .treePage span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

@@ -348,6 +348,10 @@ test('Lumi distingue reserva, total de edital, busca sem resultado e ajuda local
   assert.equal(localHelp('Como mudar minha foto?',context).go,'configuracoes')
   assert.equal(localHelp('Como funciona o simulado?',context).ask,undefined)
   assert.equal(localHelp('Onde reviso o que errei no simulado?',context).go,'progresso')
+  assert.equal(localHelp('Onde vejo o progresso em Minha rotina?',context).go,'progresso')
+  assert.match(localHelp('Como editar uma nota?',context).text,/Editar/)
+  assert.equal(localHelp('Como excluir uma página?',{today:context.today,enem:true}).go,'notas')
+  assert.match(localHelp('Onde está a lixeira?',context).text,/Restaurar/)
   assert.equal(localHelp('Por que existe a gravidade?',context).ask,true)
 })
 

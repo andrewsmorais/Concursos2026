@@ -122,6 +122,27 @@
 .nav button[aria-current] { background: var(--button-bg); color: #fff; }
 .workspace { padding: clamp(1rem, 4vw, 2rem); margin-top: 1rem; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; }
 .progressWorkspace { margin-top: 1rem; }
+.routineTabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .25rem;
+  max-width: 36rem;
+  padding: .25rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: .85rem;
+}
+.routineTabs button {
+  display: flex; align-items: center; justify-content: center; gap: .45rem;
+  min-height: 44px; padding: .4rem .25rem; background: transparent;
+  font-size: .9rem; line-height: 1.25; color: var(--ink);
+}
+.routineTabs button:hover { background: var(--wash); }
+.routineTabs button[aria-current] { background: var(--button-bg); color: white; }
+@media (max-width: 560px) {
+  .routineTabs button { flex-direction: column; gap: .2rem; font-size: .8rem; text-wrap: balance; }
+  .routineTabs { grid-template-columns: 1fr 1.35fr 1fr; }
+}
 .workspace label { display: block; font-weight: 650; margin: 0.8rem 0; }
 .workspace label[for] { margin-bottom: 0.25rem; }
 .workspace :is(select, textarea, input:not([type='radio'], [type='checkbox'])) {

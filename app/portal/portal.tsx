@@ -119,8 +119,11 @@ const emptyAnswer = { result: '', reasoning: '' }
 const emptyStudy: Study = { drafts: {}, customEssayThemes: {}, studyLog: {}, history: [], essays: [], attempts: {}, plans: {}, profiles: {}, syllabi: {}, followedContests: [] }
 const nav = [
   ['agenda', 'agenda', House], ['simulado', 'exam', ClipboardList], ['redacao', 'essay', SquarePen],
-  ['progresso', 'progress', ChartNoAxesColumn], ['materiais', 'materials', BookOpenText],
+  ['materiais', 'materials', BookOpenText],
   ['notas','notes', NotebookPen], ['configuracoes', 'settings', Settings],
+] as const
+const routine = [
+  ['agenda', 'schedule', CalendarDays], ['plano', 'plan', ClipboardList], ['progresso', 'progress', ChartNoAxesColumn],
 ] as const
 const emptyPersonalProfile: PersonalProfile = { name: '', age: '', email: '', phone: '' }
 const preparationScope = (track: Track, contestId?: string) => track === 'concursos' && contestId ? `concurso:${contestId}` : track
@@ -166,6 +169,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
   const [settingsKey,setSettingsKey] = useState(0)
   const [initialTab, setInitialTab] = useState<'billing' | 'profile' | 'preferences' | 'install' | 'history'>('preferences')
   const [section, setSection] = useState<Section>('agenda')
+  const inRoutine = routine.some(([id]) => section === id)
   const [simulationTarget, setSimulationTarget] = useState<string>()
   const [mobileMenu, setMobileMenu] = useState(false)
   const [compactNav, setCompactNav] = useState(false)
@@ -240,7 +244,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
     if (preview) setPreview(preview)
     const requestedTrack = new URLSearchParams(window.location.search).get('trilha')
     if (requestedTrack === 'enem' || requestedTrack === 'concursos') {
-      setStudy(previous => ({ ...previous, track: previous.track ?? requestedTrack }))
+      setStudy(previous => ({ ...previous, track: requestedTrack }))
       setSection(requestedTrack === 'enem' ? 'calendario' : 'pesquisar')
     }
     const url = new URL(window.location.href)
@@ -256,7 +260,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
       window.history.replaceState(null, '', url)
     }
     if (target === 'agenda' || target === 'plano' || target === 'progresso' || target === 'simulado' || target === 'pesquisar') {
-      setStudy(previous => ({ ...previous, track: previous.track ?? (target === 'pesquisar' ? 'concursos' : 'enem') }))
+      setStudy(previous => ({ ...previous, track: target === 'pesquisar' ? 'concursos' : previous.track ?? 'enem' }))
       setSection(target)
     }
     if (target === 'notas' || target === 'redacao' || target === 'apostila' || target === 'instalar' || target === 'historico') {
@@ -711,7 +715,8 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
 
   function navigate(next: Section, target: string | null = simTarget ?? null) {
     const url = new URL(window.location.href)
-    if (!track) selectTrack(next === 'pesquisar' ? 'concursos' : 'enem')
+    if (next === 'pesquisar' && study.track !== 'concursos') selectTrack('concursos')
+    else if (!track) selectTrack('enem')
     if(next==='configuracoes') setSettingsKey(n=>n+1)
     setInitialTab('preferences')
     const temporary = target && scopedSections.has(next) ? target : undefined
@@ -772,17 +777,17 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
     </fieldset>
     <nav className={styles.nav} aria-label={copy.studyAreas}>
       {nav.map(([id, label, Icon]) => <button key={id} disabled={!ready}
-        aria-current={track && (section === id || (section==='plano' && id==='agenda')) ? 'page' : undefined}
+        aria-current={track && (section === id || (inRoutine && id === 'agenda')) ? 'page' : undefined}
         onClick={() => { if (id === 'notas' && section !== id) setSelectedNote(undefined); navigate(id) }}>
         <Icon size={19} aria-hidden="true"/>{copy[label]}
       </button>)}
       {track === 'enem' && <button type="button" aria-current={section === 'calendario' ? 'page' : undefined}
         onClick={() => navigate('calendario')}><CalendarDays size={19} aria-hidden="true"/>{copy.calendar}</button>}
     </nav>
-    <nav className={styles.nav} aria-label={copy.searchMenu}>
+    {track === 'concursos' && <nav className={styles.nav} aria-label={copy.searchMenu}>
       <button disabled={!ready} aria-current={section === 'pesquisar' ? 'page' : undefined}
         onClick={() => navigate('pesquisar')}><Search size={19} aria-hidden="true"/>{copy.contests}</button>
-    </nav>
+    </nav>}
     {owner && <Link className={styles.owner} href="/super-admin" prefetch={false}>Super Admin ↗</Link>}
   </>
   return <PersonalBookletSession key={accountStorage} storage={accountStorage}>
@@ -859,6 +864,12 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
             </button>}
           <button className="study-secondary" onClick={clearContestFocus}>Limpar foco</button>
         </div>}
+        {inRoutine && <nav className={styles.routineTabs} aria-label={copy.agenda}>
+          {routine.map(([id, label, Icon]) => <button key={id} type="button"
+            aria-current={section === id ? 'page' : undefined} onClick={() => navigate(id)}>
+            <Icon size={18} aria-hidden="true"/>{copy[label]}
+          </button>)}
+        </nav>}
         <section key={restoreId} lang="pt-BR" data-section={section} className={section === 'progresso' ? styles.progressWorkspace : styles.workspace} aria-labelledby="study-heading">
           {section === 'redacao' && <PaperTools key={section} prefs={prefs}
             model={essayPaper} changeModel={essayPaper => setStudy(prev => ({ ...prev, essayPaper }))}
@@ -873,10 +884,6 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
               setBookOpening(scope)
             }}
             onPrint={(note,page) => printWriting({ theme: note.title || 'Notas', text: notebookText(note.blocks), blocks: note.blocks },page)}/>}
-          {(section==='agenda'||section==='plano') && <nav className={styles.profileTabs} aria-label={copy.agenda}>
-            <button type="button" className="study-secondary" aria-current={section==='agenda'?'page':undefined} onClick={()=>navigate('agenda')}>Agenda</button>
-            <button type="button" className="study-secondary" aria-current={section==='plano'?'page':undefined} onClick={()=>navigate('plano')}>Plano de estudo</button>
-          </nav>}
           {section === 'agenda' && <><StudyToday entries={studyLog} key={'today-' + scope} plan={plan} track={track} syllabus={planSyllabus}
             focus={contest ? `${contest.organization} · ${contest.title.split(' · ')[0]}` : tracks[track]}
             profile={study.profiles[scope]} exam={contest?.exam} enabled={Boolean(personalProfile.studySupport)} stats={personalProfile.studySupport ? performanceBySubject(scopedHistory) : []}
@@ -973,7 +980,7 @@ export default function Portal({ providers, account, access, owner }: { owner?: 
           {section === 'progresso' && <Progress results={scopedHistory} entries={studyLog} performance={performanceBySubject(scopedHistory)}
             focus={contest?.organization ?? tracks[track]} exam={contest?.exam} plan={plan}
             essayCount={study.essays.filter(item => item.key.startsWith(`${scope}:`)).length}
-            onPlan={() => navigate('plano')} onAgenda={() => navigate('agenda')} onSimulate={() => navigate('simulado')}
+            onPlan={() => navigate('plano')} onSimulate={() => navigate('simulado')}
             onReview={id => {
               setReviewing(study.history.find(item => item.started === id))
               setMistakesOnly(false)

@@ -26,7 +26,7 @@ const percent = (item: StudyResult) => item.count ? item.correct * 100 / item.co
 const topicName = attemptLabel
 const assessmentMode = (item: StudyResult) => item.mode === 'written' ? 'Dissertativa' : 'Objetiva'
 
-export default function Progress({ entries, performance, results, essayCount, focus, exam, plan, onReview, onPlan, onAgenda, onSimulate }: {
+export default function Progress({ entries, performance, results, essayCount, focus, exam, plan, onReview, onPlan, onSimulate }: {
   entries: StudyLogEntry[]
   performance: TopicPerformance[]
   results: StudyResult[]
@@ -36,7 +36,6 @@ export default function Progress({ entries, performance, results, essayCount, fo
   plan?: StudyPlan
   onReview: (id: number) => void
   onPlan: () => void
-  onAgenda: () => void
   onSimulate: () => void
 }) {
   const today = studyDate()
@@ -60,9 +59,6 @@ export default function Progress({ entries, performance, results, essayCount, fo
       <div>
         <h2 id="study-heading">Meu progresso</h2>
         <p>{focus} · <time dateTime={today}>{formatPlanDate(today)}</time></p>
-      </div>
-      <div className={styles.actions}>
-        <button type="button" className="study-secondary" onClick={onAgenda}>Minha rotina</button>
       </div>
     </div>
 

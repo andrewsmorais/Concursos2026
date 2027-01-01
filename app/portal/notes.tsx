@@ -54,7 +54,21 @@ export function NoteSource({ note }: { note: StudyNote }) {
   </>
 }
 
-function NoteTree({ notes, parent, selected, pick, trail = [] }: {
+type PageActions = { edit: (page: StudyNote) => void; remove: (page: StudyNote) => void }
+
+function NoteActions({ page, edit, remove }: PageActions & { page: StudyNote }) {
+  if (page.locked) return <span className={css.locked}>Bloqueada</span>
+  return <div className={css.quickActions}>
+    <button type="button" aria-label={`Editar ${noteName(page)}`} onClick={() => edit(page)}>
+      <Pencil size={15} aria-hidden="true"/>Editar
+    </button>
+    <button type="button" className={css.deletePage} aria-label={`Excluir ${noteName(page)}`} onClick={() => remove(page)}>
+      <Trash2 size={15} aria-hidden="true"/>Excluir
+    </button>
+  </div>
+}
+
+function NoteTree({ notes, parent, selected, pick, edit, remove, trail = [] }: PageActions & {
   notes: StudyNote[]; parent?: string; selected?: string; pick: (id: string) => void; trail?: string[]
 }) {
   const [closed, setClosed] = useState<string[]>([])
@@ -62,15 +76,19 @@ function NoteTree({ notes, parent, selected, pick, trail = [] }: {
     const nested = notes.some(child => child.parent === page.id && !trail.includes(child.id))
     const Icon = icons[page.icon ?? 'livro']
     return <li key={page.id}>
-      <div className={css.treeRow}>
-        {nested && <button type="button" className={css.disclosure} aria-expanded={!closed.includes(page.id)}
-          aria-label={`Subpáginas de ${noteName(page)}`} onClick={() => setClosed(current =>
-            current.includes(page.id) ? current.filter(id => id !== page.id) : [...current, page.id])}><ChevronDown size={14}/></button>}
-        <button type="button" className={css.treePage} aria-current={selected === page.id ? 'page' : undefined} onClick={() => pick(page.id)}>
-          <Icon size={15} aria-hidden="true"/><span>{noteName(page)}</span>
-        </button>
+      <div className={css.noteEntry}>
+        <div className={css.treeRow}>
+          {nested && <button type="button" className={css.disclosure} aria-expanded={!closed.includes(page.id)}
+            aria-label={`Subpáginas de ${noteName(page)}`} onClick={() => setClosed(current =>
+              current.includes(page.id) ? current.filter(id => id !== page.id) : [...current, page.id])}><ChevronDown size={14}/></button>}
+          <button type="button" className={css.treePage} aria-current={selected === page.id ? 'page' : undefined} onClick={() => pick(page.id)}>
+            <Icon size={15} aria-hidden="true"/><span>{noteName(page)}</span>
+          </button>
+        </div>
+        <NoteActions page={page} edit={edit} remove={remove}/>
       </div>
-      {nested && !closed.includes(page.id) && <NoteTree notes={notes} parent={page.id} selected={selected} pick={pick} trail={[...trail, page.id]}/>}
+      {nested && !closed.includes(page.id) && <NoteTree notes={notes} parent={page.id} selected={selected} pick={pick}
+        edit={edit} remove={remove} trail={[...trail, page.id]}/>}
     </li>
   })}</ul>
 }
@@ -88,6 +106,7 @@ export default function Notes({ scope, notes, selected, onSelect, onChange, onBa
   const [drawing, setDrawing] = useState(false)
   const [panel, setPanel] = useState<'actions' | 'appearance' | 'move' | 'duplicate' | 'history' | 'share' | 'comments'>()
   const [reload, setReload] = useState(0)
+  const [editRequest, setEditRequest] = useState(0)
   const [message, setMessage] = useState('')
   const title = useRef<HTMLInputElement>(null)
   const gallery = useRef<HTMLDialogElement>(null)
@@ -123,10 +142,16 @@ export default function Notes({ scope, notes, selected, onSelect, onChange, onBa
 
   function open(id?: string) {
     setLayout(id ? 'page' : 'list')
+    setEditRequest(0)
     setDrawing(false)
     setPanel(undefined)
     setMessage('')
     onSelect(id)
+  }
+  function edit(page: StudyNote) {
+    if (page.locked || page.trashed) return
+    open(page.id)
+    setEditRequest(editRequest + 1)
   }
   function create(parent?: string, template?: NoteTemplate) {
     const page = { ...createNote(), ...(template ? templateContent(template) : {}), scope, parent }
@@ -143,19 +168,23 @@ export default function Notes({ scope, notes, selected, onSelect, onChange, onBa
   function update(change: Partial<PageContent>) {
     if (note) onChange(notes.map(page => page.id === note.id ? updatePage(page, change) : page))
   }
-  function trash(page: StudyNote, restore: boolean) {
+  function trash(page: StudyNote, restore = false) {
+    if (!restore && page.locked) return
     const ids = descendants(notes, page.id)
     const count = notes.filter(item => item.id !== page.id && ids.has(item.id) && !item.trashed).length
-    if (!restore && count && !window.confirm(`Mover esta página e ${count} subpágina(s) para a lixeira?`)) return
+    const nested = count ? ` e ${count} ${count === 1 ? 'subpágina' : 'subpáginas'}` : ''
+    if (!restore && !window.confirm(`Mover “${noteName(page)}”${nested} para a Lixeira? Você pode restaurar depois.`)) return
     onChange(notes.map(item => {
       const matches = restore ? item.trashed === page.trashed : ids.has(item.id) && !item.trashed
       return matches ? { ...item, updated: Date.now(), trashed: restore ? undefined : page.id } : item
     }))
-    setQuery('')
-    setView('pages')
-    open(restore ? page.id : undefined)
+    if (restore || !note || ids.has(note.id)) {
+      setQuery('')
+      setView('pages')
+      open(restore ? page.id : undefined)
+      if (!restore) setFocus(false)
+    }
     setMessage(restore ? 'Página restaurada.' : 'Página excluída. Você pode recuperá-la na Lixeira.')
-    if (!restore) setFocus(false)
   }
   function toggle(next: typeof panel) { setPanel(current => current === next ? undefined : next) }
 
@@ -167,7 +196,7 @@ export default function Notes({ scope, notes, selected, onSelect, onChange, onBa
           <LayoutGrid size={16}/>Modelos de notas
         </button>
       </div>
-      {message && !note && <p className={css.quiet} role="status">{message}</p>}
+      {message && (!note || layout === 'list') && <p className={css.quiet} role="status">{message}</p>}
       {view !== 'shared' && <input type="search" aria-label="Buscar nas notas" placeholder="Buscar nas notas" value={query} onChange={event => setQuery(event.target.value)}/>}
       <nav className={css.tabs} aria-label="Filtrar páginas">
         {([['pages', 'Páginas'], ['favorites', 'Favoritas'], ['trash', 'Lixeira'], ...(account ? [['shared', 'Compartilhadas']] : [])] as const)
@@ -179,11 +208,17 @@ export default function Notes({ scope, notes, selected, onSelect, onChange, onBa
       {view !== 'shared' && <>
         {!listing.length && <p className={css.quiet}>{needle ? 'Nenhuma página encontrada.' : view === 'trash' ? 'A lixeira está vazia.'
           : view === 'favorites' ? 'Adicione uma estrela para encontrar a página aqui.' : 'Crie uma página ou envie um trecho da apostila.'}</p>}
-        {onlyTree ? <NoteTree notes={tree} selected={selected} pick={open}/> :
-          <ul className={css.tree}>{listing.map(page => <li key={page.id} className={css.treeRow}>
-            {view === 'trash' ? <><span>{noteName(page)}</span><button type="button" title="Restaurar página"
-              aria-label={`Restaurar ${noteName(page)}`} onClick={() => trash(page, true)}><RotateCcw size={16}/>Restaurar</button></> :
-              <button type="button" className={css.treePage} onClick={() => open(page.id)}>{pageLabel(notes, page)}</button>}
+        {onlyTree ? <NoteTree notes={tree} selected={selected} pick={open} edit={edit} remove={trash}/> :
+          <ul className={css.tree}>{listing.map(page => <li key={page.id}>
+            {view === 'trash' ? <div className={css.treeRow}><span>{noteName(page)}</span><button type="button" title="Restaurar página"
+              aria-label={`Restaurar ${noteName(page)}`} onClick={() => trash(page, true)}><RotateCcw size={16}/>Restaurar</button></div> :
+              <div className={css.noteEntry}>
+                <div className={css.treeRow}>
+                  <button type="button" className={css.treePage} aria-current={selected === page.id ? 'page' : undefined}
+                    onClick={() => open(page.id)}><span>{pageLabel(notes, page)}</span></button>
+                </div>
+                <NoteActions page={page} edit={edit} remove={trash}/>
+              </div>}
           </li>)}</ul>}
       </>}
     </aside>
@@ -210,7 +245,7 @@ export default function Notes({ scope, notes, selected, onSelect, onChange, onBa
           <button type="button" aria-label="Ações da página" aria-expanded={panel === 'actions'} onClick={() => toggle('actions')}><Ellipsis size={20}/></button>
         </>}
       </div>
-      {message && note && <p className={css.feedback} role="status">{message}</p>}
+      {message && note && layout === 'page' && <p className={css.feedback} role="status">{message}</p>}
       {view === 'shared' ? <div className={css.document}><SharedNotes account={account}/></div> :
         !note && <div className={css.start}>
           <h2>Comece com um modelo</h2>
@@ -234,7 +269,7 @@ export default function Notes({ scope, notes, selected, onSelect, onChange, onBa
             <button onClick={() => setPanel('appearance')}>Aparência da página</button>
             <button onClick={() => setPanel('comments')}>Comentários</button>
             <button onClick={() => { update({ locked: !note.locked }); setPanel(undefined) }}>{note.locked ? 'Desbloquear página' : 'Bloquear página'}</button>
-            <button type="button" className={css.deletePage} disabled={note.locked} onClick={() => trash(note, false)}><Trash2 size={16}/>Excluir página</button>
+            <button type="button" className={css.deletePage} disabled={note.locked} onClick={() => trash(note)}><Trash2 size={16}/>Excluir página</button>
           </>}
           {panel === 'appearance' && <>
             <label>Ícone<select value={note.icon ?? ''} disabled={note.locked}
@@ -284,8 +319,11 @@ export default function Notes({ scope, notes, selected, onSelect, onChange, onBa
           </div>
           <input className={css.title} ref={title} aria-label="Título da página" maxLength={120} placeholder="Nova página"
             value={note.title} readOnly={note.locked} onChange={event => update({ title: event.target.value })}/>
-          <p className={css.quiet} role="status">{syncStatus}</p>
-          {note.locked && <p className={css.quiet}>Esta página está bloqueada para edição.</p>}
+          <div className={css.noteStatus}>
+            <p className={css.quiet} role="status">{syncStatus}</p>
+            {note.locked ? <button type="button" onClick={() => update({ locked: false })}>Desbloquear para editar</button>
+              : <NoteActions page={note} edit={edit} remove={trash}/>}
+          </div>
           {(note.anchor || note.explanation) && <details className={css.source}>
             <summary>Anotação da apostila</summary><NoteSource note={note}/>
             {note.anchor && <button type="button" onClick={() => onBack(note.anchor!)}>Voltar ao trecho</button>}
@@ -301,7 +339,7 @@ export default function Notes({ scope, notes, selected, onSelect, onChange, onBa
           </div>
           <div hidden={drawing} style={{ '--note-font': fonts[note.font ?? 'sistema'] } as React.CSSProperties}>
             <Notebook key={note.id + ':' + reload} blocks={note.blocks} storageFailed={storageFailed}
-              blockMenu readOnly={note.locked} template={note.template ?? 'blank'} onChange={blocks => update({ blocks })}
+              blockMenu editRequest={editRequest} readOnly={note.locked} template={note.template ?? 'blank'} onChange={blocks => update({ blocks })}
               onPrintPage={page => onPrint(note, page)}/>
           </div>
           {drawing && <NoteSketch key={note.id} strokes={note.strokes ?? []} template={note.template ?? 'blank'}
